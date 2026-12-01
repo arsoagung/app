@@ -235,6 +235,7 @@ button.tx{width:100%;border-radius:18px}button.tx:active{background:var(--surfac
 .kv2 .pill{display:block}
 .pdd{display:flex;align-items:center;gap:10px;text-align:left;cursor:pointer}
 .pdd .t{flex:1;min-width:0}.pdd .t.ph{color:var(--faint)}
+.pdd .t b{display:block;font-weight:600}.pdd .t small{display:block;font-size:11.5px;color:var(--muted);margin-top:1px}.plist .t{flex:1;min-width:0}.plist .t b{display:block;font-weight:600}.plist .t small{display:block;font-size:11.5px;color:var(--muted);font-weight:500;margin-top:1px}.plogo.inc{display:flex;align-items:center;justify-content:center;width:30px;height:30px}.plogo.inc .i{width:16px;height:16px}.ddb{height:auto;min-height:50px;padding:8px 14px}.ddl{max-height:240px;overflow-y:auto}
 .plist{margin-top:6px;background:var(--surface-2);border-radius:14px;overflow:hidden}
 .plist button{display:flex;align-items:center;gap:10px;width:100%;padding:11px 14px;text-align:left;font-weight:600}
 .plist button:active,.plist button.on{background:var(--surface-3)}
@@ -840,18 +841,25 @@ function renderProfil(){
 const fmtIn=s=>{const d=String(s).replace(/\D/g,'');return d?Number(d).toLocaleString('en-US'):''};
 const numIn=s=>Number(String(s).replace(/\D/g,''))||0;
 let fScope=null;
+/* custom dropdown with platform logos; a hidden <select> keeps the value so the form logic stays unchanged */
+const ddItem=a=>a?`${plogo(accPlat(a),30)}<span class="t"><b>${esc(accPlat(a))}</b><small>${esc((goalOf(a.akun)||{}).name||'')}</small></span>`:`<span class="plogo ph inc"><svg class="i"><use href="#i-plus"/></svg></span><span class="t"><b>Income</b><small>No source asset</small></span>`;
+function ddHTML(id,list,sel,income){
+  const opts=(income?`<option value=""${sel===''?' selected':''}>Income</option>`:'')+list.map(a=>`<option value="${a.akun}"${a.akun===sel?' selected':''}>${esc(accLabel(a))}</option>`).join('');
+  const items=(income?[`<button type="button" data-act="ddsel" data-for="${id}" data-v="">${ddItem(null)}</button>`]:[]).concat(list.map(a=>`<button type="button" data-act="ddsel" data-for="${id}" data-v="${esc(a.akun)}">${ddItem(a)}</button>`)).join('');
+  return `<select id="${id}" hidden>${opts}</select><button type="button" class="inp pdd ddb" id="${id}_b" data-act="ddopen" data-for="${id}">${ddItem(sel?M.byAkun[sel]:null)}${icon('down')}</button><div class="plist ddl" id="${id}_l" hidden>${items}</div>`;
+}
 function sheetHTML(pre){
   const act=M.akun.filter(a=>a.aktif),sel=fScope?act.filter(a=>fScope.includes(a.akun)):act;
   const opt=(list,sel)=>list.map(a=>`<option value="${a.akun}"${a.akun===sel?' selected':''}>${esc(accLabel(a))}</option>`).join('');
   const ak=pre&&sel.some(a=>a.akun===pre)?pre:sel[0].akun,tg=cpTarget();
   return `<div class="grab"></div><div class="stitle" id="fTitle">Add top-up</div>
-    <div class="field"><label for="fAk">Asset</label><select class="inp" id="fAk">${opt(sel,ak)}</select></div>
+    <div class="field"><label>Asset</label>${ddHTML('fAk',sel,ak,false)}</div>
     <div class="seg" id="fMode"><button data-act="fmode" data-m="topup">Top-up</button><button data-act="fmode" data-m="wd">Withdraw</button><button data-act="fmode" data-m="upd">Update balance</button></div>
     <div id="fTopWrap"><div class="field"><label for="fNom" id="fNomLbl">Top-up amount</label><input class="inp" id="fNom" inputmode="numeric" placeholder="0" data-money autocomplete="off"></div></div>
     <div class="field"><label for="fSal" id="fSalLbl">Current balance</label><input class="inp" id="fSal" inputmode="numeric" data-money value="${fmtIn(M.val(ak,TODAY_T))}" autocomplete="off"></div>
     <div id="fTopWrap2">
         <div class="field"><label for="fTgl" id="fTglLbl">Top-up date</label><input class="inp" id="fTgl" type="date" value="${TODAY}" max="${TODAY}"></div>
-        <div class="field" id="fDariWrap"><label for="fDari">From</label><select class="inp" id="fDari"><option value="">Income</option>${opt(act,'')}</select></div>
+        <div class="field" id="fDariWrap"><label>From</label>${ddHTML('fDari',act,'',true)}</div>
         <div class="field"><label for="fCat">Notes</label><input class="inp" id="fCat" placeholder="Optional"></div>
     </div>
     <div class="swrow" id="fCpWrap"><span id="fCpLbl">${tg?`Mark as ${tg.name} month-end`:''}</span><button class="sw" id="fCp" role="switch" aria-checked="true" aria-labelledby="fCpLbl" data-act="cp"><i></i></button></div>
@@ -1114,6 +1122,10 @@ document.addEventListener('click',e=>{
   else if(a==='goalsave')saveGoal();
   else if(a==='assetsave')saveAsset();
   else if(a==='aact')el.setAttribute('aria-checked',el.getAttribute('aria-checked')==='true'?'false':'true');
+  else if(a==='ddopen'){const l=$('#'+el.dataset.for+'_l');l.hidden=!l.hidden}
+  else if(a==='ddsel'){const id=el.dataset.for,sl=$('#'+id),v=el.dataset.v;sl.value=v;
+    $('#'+id+'_b').innerHTML=ddItem(v?M.byAkun[v]:null)+icon('down');$('#'+id+'_l').hidden=true;
+    sl.dispatchEvent(new Event('change',{bubbles:true}))}
   else if(a==='platpick'){const l=$('#aPlatList');l.hidden=!l.hidden}
   else if(a==='platsel'){
     const n=el.dataset.p;AS.logo=undefined;
