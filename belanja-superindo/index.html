@@ -152,6 +152,34 @@ h2 small{font-size:12px;font-weight:500;color:var(--muted);text-align:right;lett
 .open+.exp{grid-template-rows:1fr;visibility:visible}
 .exp .inner{padding-top:8px}
 
+/* kertas struk: tepi sobek zigzag. Bayangan di pembungkus karena mask ikut memotong bayangan */
+.paper{filter:drop-shadow(0 5px 12px rgba(23,23,23,.09));min-width:0}
+.slip,.card.slip{background:var(--white);box-shadow:none;--tooth:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg)}
+.card.slip{border-radius:8px 8px 0 0;padding-bottom:27px;-webkit-mask:var(--tooth) 50% 100%/14px 100% repeat-x;mask:var(--tooth) 50% 100%/14px 100% repeat-x}
+.card.slip .row+.row{border-radius:0;background:linear-gradient(90deg,#cbc7c1 55%,#0000 0) 0 0/9px 1px repeat-x}
+.card.slip .inner{background:linear-gradient(90deg,#cbc7c1 55%,#0000 0) 0 7px/9px 1px repeat-x;padding-top:14px}
+
+.receipt{padding:30px 20px 32px;--top:conic-gradient(from 135deg at top,#0000,#000 1deg 89deg,#0000 90deg);-webkit-mask:var(--top) 50% 0/14px 51% repeat-x,var(--tooth) 50% 100%/14px 51% repeat-x;mask:var(--top) 50% 0/14px 51% repeat-x,var(--tooth) 50% 100%/14px 51% repeat-x}
+.r-head{text-align:center}
+.r-head b{display:block;font-size:22px;font-weight:800;letter-spacing:.28em;margin-right:-.28em}
+.r-head span{display:block;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.09em;margin-top:3px;overflow-wrap:anywhere}
+.cut{height:1.5px;margin:14px 0;background:linear-gradient(90deg,#a9a5a0 60%,#0000 0) 0 0/10px 100% repeat-x}
+.cut.double{height:5px;background:linear-gradient(90deg,#a9a5a0 60%,#0000 0) 0 0/10px 1.5px repeat-x,linear-gradient(90deg,#a9a5a0 60%,#0000 0) 0 100%/10px 1.5px repeat-x}
+.r-meta{display:flex;justify-content:space-between;gap:10px;font-size:12px;color:var(--muted)}
+.r-item{display:block;width:100%;padding:7px 0;border-radius:6px}
+.r-item .n{display:block;font-size:12.5px;font-weight:700;text-transform:uppercase;letter-spacing:.02em;overflow-wrap:anywhere}
+.r-item .q{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;color:var(--muted)}
+.r-item .q b{color:var(--ink);font-weight:600;white-space:nowrap}
+.r-item .off{display:block;font-size:11.5px;color:var(--down)}
+.r-line{display:flex;align-items:baseline;gap:8px;font-size:12.5px;padding:3px 0}
+.r-line:before{content:"";order:1;flex:1;min-width:14px;height:2px;background:radial-gradient(circle,#b5b1ac 1px,#0000 1.4px) 0 0/6px 2px repeat-x}
+.r-line b{order:2;white-space:nowrap}
+.r-line.big{font-size:17px;font-weight:800}
+.r-line.big span{text-transform:uppercase;letter-spacing:.04em}
+.r-line.big b{font-size:21px;letter-spacing:-.01em}
+.r-thanks{text-align:center;font-size:11.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.22em;margin:2px 0 14px}
+.barcode{display:block;width:78%;height:46px;margin:0 auto;fill:var(--ink)}
+
 /* menu melayang */
 .dock{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 14px);transform:translateX(-50%);z-index:10;display:flex;gap:6px;padding:6px;border-radius:999px;background:rgba(214,212,209,.78);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
 .dock i{position:absolute;top:6px;left:6px;width:58px;height:58px;border-radius:50%;background:var(--black);transition:transform .36s cubic-bezier(.3,.9,.25,1)}
@@ -462,8 +490,8 @@ function viewReceipts(){
   const places=key=>[...group(M.receipts,r=>r[key])].map(([n,r])=>({n,c:r.length,t:sum(r,x=>x.paid)})).sort((a,b)=>b.t-a.t)
     .map(x=>`<div class="row"><div class="g"><b>${esc(x.n)}</b><span>${x.c} struk</span></div><div class="e"><b>${rp(x.t)}</b></div></div>`).join('');
   return `${title('Riwayat','struk')}<div class="stack two"><div class="col">${months.map(k=>{const open=!!S.openMonths[k],R=inPeriod(M.receipts,k).reverse();
-    return `<section class="card"><button class="mhead ${open?'open':''}" data-act="mopen" data-m="${k}" aria-expanded="${open}"><div class="g"><b>${mName(k)}</b><span>${M.stat[k].n} struk · ${rp(M.stat[k].paid)}</span></div><span class="c">${icon('down')}</span></button>
-    <div class="exp"><div><div class="inner">${R.map(receiptRow).join('')}</div></div></div></section>`}).join('')||'<div class="card empty">Belum ada struk.</div>'}
+    return `<div class="paper"><section class="card slip"><button class="mhead ${open?'open':''}" data-act="mopen" data-m="${k}" aria-expanded="${open}"><div class="g"><b>${mName(k)}</b><span>${M.stat[k].n} struk · ${rp(M.stat[k].paid)}</span></div><span class="c">${icon('down')}</span></button>
+    <div class="exp"><div><div class="inner">${R.map(receiptRow).join('')}</div></div></div></section></div>`}).join('')||'<div class="card empty">Belum ada struk.</div>'}
     </div><div class="col"><section class="card blue"><h2>Cabang <small>semua periode</small></h2>${places('branch')}</section>
     <section class="card peri"><h2>Cara bayar <small>semua periode</small></h2>${places('pay')}</section></div></div>`;
 }
@@ -471,7 +499,6 @@ const VIEWS={home:viewHome,stats:viewStats,items:viewItems,receipts:viewReceipts
 
 /* ---------- bottom sheet ---------- */
 const head=(t,sub)=>`<div class="sh"><div class="g"><h3>${t}</h3>${sub?`<p>${sub}</p>`:''}</div><button class="circle" data-act="close" aria-label="Tutup">${icon('x')}</button></div>`;
-const itemRow=(x,right)=>`<button class="row" data-act="good" data-n="${esc(x.name)}"><div class="g"><b>${esc(x.name)}</b><span>${qtyText([x])} × ${rp(x.price)}${per(x.unit)}</span></div><div class="e"><b>${rp(x.total)}</b>${x.disc?`<span>diskon ${rp(x.disc)}</span>`:''}</div></button>`;
 function goodSheet(name){
   const g=M.good.get(name);if(!g)return '';
   const by=M.months.map(k=>({k,t:sum(g.rows.filter(r=>r.date.startsWith(k)),r=>r.total)})),max=Math.max(1,...by.map(x=>x.t));
@@ -484,12 +511,32 @@ function catSheet(cat){
   const c=catTotals(S.month).find(x=>x.cat===cat);if(!c)return head(esc(cat),'Tidak ada belanja di periode ini');
   return `${head(esc(cat),`${rp(c.total)}, ${periodName(S.month)}`)}<div class="card">${itemsByName(c.rows).map(x=>`<button class="row" data-act="good" data-n="${esc(x.n)}"><div class="g"><b>${esc(x.n)}</b><span>${qtyText(x.r)}</span></div><div class="e"><b>${rp(x.t)}</b><span>${pct(x.t/c.total)}</span></div></button>`).join('')}</div>`;
 }
+/* hiasan saja, bukan barcode yang bisa dipindai */
+function barcode(seed){
+  let h=7;for(const c of seed)h=(h*31+c.charCodeAt(0))>>>0;
+  let x=0,out='';
+  for(let i=0;i<46;i++){h=(h*1103515245+12345)>>>0;const w=1+(h>>>16)%3;out+=`<rect x="${x}" width="${w}" height="40"/>`;x+=w+1+(h>>>24)%2}
+  return `<svg class="barcode" viewBox="0 0 ${x-1} 40" preserveAspectRatio="none" shape-rendering="crispEdges" aria-hidden="true">${out}</svg>`;
+}
 function receiptSheet(no){
   const r=M.byNo.get(no);if(!r)return '';
   const rows=M.items.filter(x=>x.no===no),tot=sum(rows,x=>x.total),diff=r.paid-tot;
-  const line=(a,b)=>`<div class="total"><span>${a}</span><b>${b}</b></div>`;
-  return `${head(esc(r.branch),`${dFull(r.date)}, ${esc(r.time)} · ${esc(r.pay)}`)}<div class="card">${rows.map(x=>itemRow(x)).join('')}</div>
-    <h4>Ringkasan struk</h4>${line('Total barang',rp(tot))}${Math.abs(diff)>=1?line('Pembulatan',rp(diff)):''}${line('Dibayar',rp(r.paid))}${r.saved?line('Hemat',rp(r.saved)):''}`;
+  const line=(a,b,c)=>`<div class="r-line ${c||''}"><span>${a}</span><b>${b}</b></div>`;
+  return `${head('Detail struk')}<div class="paper"><div class="slip receipt">
+    <div class="r-head"><b>SUPERINDO</b><span>${esc(r.branch)}</span></div>
+    <div class="cut"></div>
+    <div class="r-meta"><span>${dFull(r.date)}</span><span>${esc(r.time)}</span></div>
+    <div class="r-meta"><span>No. ${esc(r.no)}</span><span>${esc(r.pay)}</span></div>
+    <div class="cut"></div>
+    ${rows.map(x=>`<button class="r-item" data-act="good" data-n="${esc(x.name)}"><span class="n">${esc(x.name)}</span><span class="q"><span>${qtyText([x])} × ${rp(x.price)}${per(x.unit)}</span><b>${rp(x.total)}</b></span>${x.disc?`<span class="off">diskon ${rp(x.disc)}</span>`:''}</button>`).join('')}
+    <div class="cut"></div>
+    ${line(`Total barang (${rows.length} baris)`,rp(tot))}${Math.abs(diff)>=1?line('Pembulatan',rp(diff)):''}
+    <div class="cut double"></div>
+    ${line('Dibayar',rp(r.paid),'big')}${r.saved?line('Lo hemat',rp(r.saved)):''}
+    <div class="cut"></div>
+    <div class="r-thanks">Terima kasih</div>
+    ${barcode(r.no+r.date+r.time)}
+  </div></div>`;
 }
 function profileSheet(){
   return `${head('Akun','')}<div class="who"><div class="avatar">${avatarHTML()}</div><b>${esc(fullName())}</b><span>${esc((USER&&USER.email)||'')}</span></div>
