@@ -4,8 +4,8 @@
   "description": "Rekap belanja Superindo keluarga.",
   "start_url": "/app/belanja-superindo/",
   "display": "standalone",
-  "background_color": "#eef0ea",
-  "theme_color": "#eef0ea",
+  "background_color": "#F4F2F0",
+  "theme_color": "#F4F2F0",
   "orientation": "portrait",
   "icons": [
     {
