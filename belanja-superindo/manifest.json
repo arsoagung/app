@@ -1,7 +1,7 @@
 {
-  "name": "Belanja Superindo",
+  "name": "Superindo Spending",
   "short_name": "Superindo",
-  "description": "Rekap belanja Superindo keluarga.",
+  "description": "Household Superindo spending summary.",
   "start_url": "/app/belanja-superindo/",
   "display": "standalone",
   "background_color": "#F4F2F0",
