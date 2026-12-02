@@ -184,6 +184,10 @@ h2 small{font-size:12px;font-weight:500;color:var(--muted);text-align:right;lett
 
 /* period stepper */
 .mstep{display:flex;align-items:center;gap:8px;margin-top:20px;max-width:440px}
+.logo{width:var(--s,20px);height:var(--s,20px);border-radius:50%;object-fit:cover;flex:none;vertical-align:middle;background:var(--white)}
+.stores .pill{display:inline-flex;align-items:center;gap:8px}.stores .pill .logo{margin-left:-8px}
+.row .g b .logo{margin-right:7px;margin-top:-2px}
+.r-head .logo{display:block;margin:0 auto 10px}
 .stores{display:flex;gap:8px;margin-top:10px;overflow-x:auto;scrollbar-width:none}.stores::-webkit-scrollbar{display:none}.stores .pill{height:38px;padding:0 16px;font-size:12.5px}
 .mstep .circle{width:46px;height:46px}
 .mstep .circle:disabled{opacity:.35;pointer-events:none}
@@ -386,6 +390,8 @@ function qtyText(rows){
 }
 
 /* ---------- model ---------- */
+const LOGOS={Superindo:'logos/superindo.jpg',Astro:'logos/astro.jpg'};
+const logo=(st,sz)=>LOGOS[st]?`<img class="logo" src="${LOGOS[st]}" alt="" style="--s:${sz||20}px">`:'';
 const curStore=()=>S.tab==='home'?'all':S.store; // beranda selalu semua toko
 function build(){
   const order=(a,b)=>(a.date+a.time).localeCompare(b.date+b.time)||a.no.localeCompare(b.no,undefined,{numeric:true});
@@ -447,10 +453,10 @@ function monthPills(){
 }
 function storeChips(){
   if(M.stores.length<2||S.tab==='home')return '';
-  return `<div class="stores" role="group" aria-label="Store">${['all',...M.stores].map(v=>`<button class="pill ${S.store===v?'on':''}" data-act="store" data-v="${esc(v)}" aria-pressed="${S.store===v}">${v==='all'?'All stores':esc(v)}</button>`).join('')}</div>`;
+  return `<div class="stores" role="group" aria-label="Store">${['all',...M.stores].map(v=>`<button class="pill ${S.store===v?'on':''}" data-act="store" data-v="${esc(v)}" aria-pressed="${S.store===v}">${v==='all'?'All stores':logo(v,24)+esc(v)}</button>`).join('')}</div>`;
 }
 const periodName=k=>k==='all'?'all periods':MONTH[+k.slice(5)-1]+(k===M.cur?' (month to date)':'');
-const receiptRow=r=>`<button class="row" data-act="receipt" data-no="${esc(r.no)}"><div class="d"><b>${+r.date.slice(8)}</b><span>${mShort(r.date.slice(0,7))}</span></div><div class="g"><b>${esc(M.stores.length>1?(r.store===r.place?r.store:r.store+' · '+r.place):r.branch)}</b><span>${esc([r.time,r.pay].filter(Boolean).join(' · '))}</span></div><div class="e"><b>${rp(r.paid)}</b>${r.saved?`<span>saved ${short(r.saved)}</span>`:''}</div></button>`;
+const receiptRow=r=>`<button class="row" data-act="receipt" data-no="${esc(r.no)}"><div class="d"><b>${+r.date.slice(8)}</b><span>${mShort(r.date.slice(0,7))}</span></div><div class="g"><b>${M.stores.length>1?logo(r.store,18):''}${esc(M.stores.length>1?(r.store===r.place?r.store:r.store+' · '+r.place):r.branch)}</b><span>${esc([r.time,r.pay].filter(Boolean).join(' · '))}</span></div><div class="e"><b>${rp(r.paid)}</b>${r.saved?`<span>saved ${short(r.saved)}</span>`:''}</div></button>`;
 
 /* ---------- beranda ---------- */
 function heroHTML(){
@@ -639,7 +645,7 @@ function storeCompare(g){
   const by=[...group(g.rows,r=>r.store)];if(by.length<2)return '';
   const u=g.hist[g.hist.length-1].unit,rows=by.map(([st,rs])=>{const x=rs.filter(r=>r.unit===u);return x.length?{st,avg:sum(x,r=>r.total)/sum(x,r=>r.unit==='gram'?r.qty/1000:r.qty),last:x[x.length-1].price,n:x.length}:null}).filter(Boolean).sort((a,b)=>a.avg-b.avg);
   if(rows.length<2)return '';
-  return `<h4>Price by store, per ${u==='gram'?'kg':'pcs'}</h4><div class="card">${rows.map((x,i)=>`<div class="row"><div class="g"><b>${esc(x.st)}</b><span>${pl(x.n,'purchase')}, last ${rp(x.last)}</span></div><div class="e"><b>${rp(x.avg)}</b><span>${i===0?'lowest average':'+'+rp(x.avg-rows[0].avg)}</span></div></div>`).join('')}</div><p class="note">Average price actually paid after discounts. Delivery and service fees are not included.</p>`;
+  return `<h4>Price by store, per ${u==='gram'?'kg':'pcs'}</h4><div class="card">${rows.map((x,i)=>`<div class="row">${logo(x.st,36)}<div class="g"><b>${esc(x.st)}</b><span>${pl(x.n,'purchase')}, last ${rp(x.last)}</span></div><div class="e"><b>${rp(x.avg)}</b><span>${i===0?'lowest average':'+'+rp(x.avg-rows[0].avg)}</span></div></div>`).join('')}</div><p class="note">Average price actually paid after discounts. Delivery and service fees are not included.</p>`;
 }
 function goodSheet(name){
   const g=M.good.get(name);if(!g)return '';
@@ -665,7 +671,7 @@ function receiptSheet(no){
   const rows=M.items.filter(x=>x.no===no),tot=sum(rows,x=>x.total),diff=r.goods-tot;
   const line=(a,b,c)=>`<div class="r-line ${c||''}"><span>${a}</span><b>${b}</b></div>`;
   return `${head('Receipt details')}<div class="paper"><div class="slip receipt">
-    <div class="r-head"><b>${esc(r.store.toUpperCase())}</b><span>${esc(r.store===r.place?r.branch:r.place)}</span></div>
+    <div class="r-head">${logo(r.store,56)}<b>${esc(r.store.toUpperCase())}</b><span>${esc(r.store===r.place?r.branch:r.place)}</span></div>
     <div class="cut"></div>
     <div class="r-meta"><span>${dFull(r.date)}</span><span>${esc(r.time)}</span></div>
     <div class="r-meta"><span>No. ${esc(r.no)}</span><span>${esc(r.pay)}</span></div>
