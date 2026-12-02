@@ -1,7 +1,7 @@
 {
-  "name": "Superindo Spending",
-  "short_name": "Superindo",
-  "description": "Household Superindo spending summary.",
+  "name": "Belanjaan",
+  "short_name": "Belanjaan",
+  "description": "Household grocery spending summary.",
   "start_url": "/app/belanja-superindo/",
   "display": "standalone",
   "background_color": "#F4F2F0",
