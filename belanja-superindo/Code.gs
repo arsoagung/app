@@ -93,6 +93,8 @@ function readAll_() {
       return {
         no: String(r.v['No Struk']), date: iso_(r.v['Tanggal'], tz), time: r.d['Jam'],
         branch: r.d['Cabang'], pay: r.d['Cara Bayar'],
+        store: String(r.v['Toko'] || 'Superindo'),
+        ship: num_(r.v['Biaya Kirim']), service: num_(r.v['Biaya Layanan']), voucher: Math.abs(num_(r.v['Diskon Voucher'])),
         paid: num_(r.v['Total Dibayar']), saved: Math.abs(num_(r.v['Hemat']))
       };
     });
@@ -103,6 +105,7 @@ function readAll_() {
     .map(function (r) {
       return {
         no: String(r.v['No Struk']), date: iso_(r.v['Tanggal'], tz), name: String(r.v['Nama di Struk']),
+        std: String(r.v['Produk Standar'] || r.v['Nama di Struk']),
         cat: String(r.v['Kategori'] || 'Lainnya'), qty: num_(r.v['Qty']), unit: String(r.v['Satuan']),
         price: num_(r.v['Harga (per pcs atau kg)']), disc: Math.abs(num_(r.v['Diskon'])),
         check: String(r.v['Catatan']).trim().toLowerCase() === 'cek', total: num_(r.v['Total'])

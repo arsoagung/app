@@ -184,6 +184,7 @@ h2 small{font-size:12px;font-weight:500;color:var(--muted);text-align:right;lett
 
 /* period stepper */
 .mstep{display:flex;align-items:center;gap:8px;margin-top:20px;max-width:440px}
+.stores{display:flex;gap:8px;margin-top:10px;overflow-x:auto;scrollbar-width:none}.stores::-webkit-scrollbar{display:none}.stores .pill{height:38px;padding:0 16px;font-size:12.5px}
 .mstep .circle{width:46px;height:46px}
 .mstep .circle:disabled{opacity:.35;pointer-events:none}
 .mlabel{flex:1;min-width:0;height:46px;border-radius:999px;background:var(--white);display:flex;align-items:center;justify-content:center;gap:8px;font-weight:700;font-size:14px;text-align:center}
@@ -354,7 +355,7 @@ const $=s=>document.querySelector(s);
 const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 const MONTH=['January','February','March','April','May','June','July','August','September','October','November','December'];
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
-const S={tab:'home',month:null,filter:'routine',q:'',openMonths:{},hide:store.get('sb_hide')==='1',sheet:null};
+const S={tab:'home',month:null,filter:'routine',q:'',openMonths:{},hide:store.get('sb_hide')==='1',sheet:null,store:store.get('sb_store')||'all'};
 let D=null,M=null,RAW='',USER=null,lastLoad=0,gen=0;
 const CACHE='bsi_data';
 
@@ -387,8 +388,13 @@ function qtyText(rows){
 /* ---------- model ---------- */
 function build(){
   const order=(a,b)=>(a.date+a.time).localeCompare(b.date+b.time)||a.no.localeCompare(b.no,undefined,{numeric:true});
-  const receipts=D.receipts.slice().sort(order),byNo=new Map(receipts.map(r=>[r.no,r]));
-  const items=D.items.slice().sort((a,b)=>a.date.localeCompare(b.date)||a.no.localeCompare(b.no,undefined,{numeric:true}));
+  const allR=D.receipts.map(r=>{const st=r.store||'Superindo',ship=r.ship||0,svc=r.service||0,vch=r.voucher||0;
+    return Object.assign({},r,{store:st,ship,service:svc,voucher:vch,goods:r.paid-ship-svc+vch,place:st==='Superindo'?r.branch:st})});
+  const stores=[...new Set(allR.map(r=>r.store))].sort((a,b)=>a==='Superindo'?-1:b==='Superindo'?1:a.localeCompare(b));
+  if(S.store!=='all'&&!stores.includes(S.store))S.store='all';
+  const receipts=allR.filter(r=>S.store==='all'||r.store===S.store).sort(order),byNo=new Map(receipts.map(r=>[r.no,r]));
+  const items=D.items.filter(x=>byNo.has(x.no)).map(x=>Object.assign({},x,{key:x.std||x.name,store:byNo.get(x.no).store}))
+    .sort((a,b)=>a.date.localeCompare(b.date)||a.no.localeCompare(b.no,undefined,{numeric:true}));
   const cur=D.today.slice(0,7),months=[];
   if(receipts.length){
     let [y,m]=receipts[0].date.slice(0,7).split('-').map(Number);
@@ -397,7 +403,7 @@ function build(){
   }
   const stat={};
   months.forEach(k=>{const r=receipts.filter(x=>x.date.startsWith(k));stat[k]={n:r.length,paid:sum(r,x=>x.paid),saved:sum(r,x=>x.saved)}});
-  const goods=[...group(items,x=>x.name)].map(([name,rows])=>{
+  const goods=[...group(items,x=>x.key)].map(([name,rows])=>{
     const dates=[...new Set(rows.map(r=>r.date))];
     const gaps=dates.slice(1).map((d,i)=>days(dates[i],d));
     const hist=dates.map(d=>{const r=rows.filter(x=>x.date===d).pop();return {date:d,price:r.price,unit:r.unit}});
@@ -407,7 +413,7 @@ function build(){
       last:dates[dates.length-1],gap:gaps.length>=2?Math.round(median(gaps)):null,
       change:prev?{from:prev,to:now,pct:(now.price-prev.price)/prev.price}:null};
   });
-  M={receipts,items,byNo,months,stat,cur,goods,good:new Map(goods.map(g=>[g.name,g]))};
+  M={receipts,items,byNo,months,stat,cur,stores,goods,good:new Map(goods.map(g=>[g.name,g]))};
   const withData=months.filter(k=>stat[k].n);
   if(S.month!=='all'&&!months.includes(S.month))S.month=stat[cur]&&stat[cur].n?cur:withData[withData.length-1]||'all';
 }
@@ -435,10 +441,14 @@ function monthPills(){
   const k=S.month,all=k==='all',i=M.months.indexOf(k),prev=!all&&i>0,next=!all&&i<M.months.length-1;
   return `<div class="mstep"><button class="circle" data-act="mstep" data-d="-1" aria-label="Previous month" ${prev?'':'disabled'}>${icon('left')}</button>
     <button class="mlabel" data-act="mpick" aria-haspopup="dialog" aria-label="Select period"><span>${all?'All periods':mName(k)}</span>${icon('down')}</button>
-    <button class="circle" data-act="mstep" data-d="1" aria-label="Next month" ${next?'':'disabled'}>${icon('right')}</button></div>`;
+    <button class="circle" data-act="mstep" data-d="1" aria-label="Next month" ${next?'':'disabled'}>${icon('right')}</button></div>${storeChips()}`;
+}
+function storeChips(){
+  if(M.stores.length<2)return '';
+  return `<div class="stores" role="group" aria-label="Store">${['all',...M.stores].map(v=>`<button class="pill ${S.store===v?'on':''}" data-act="store" data-v="${esc(v)}" aria-pressed="${S.store===v}">${v==='all'?'All stores':esc(v)}</button>`).join('')}</div>`;
 }
 const periodName=k=>k==='all'?'all periods':MONTH[+k.slice(5)-1]+(k===M.cur?' (month to date)':'');
-const receiptRow=r=>`<button class="row" data-act="receipt" data-no="${esc(r.no)}"><div class="d"><b>${+r.date.slice(8)}</b><span>${mShort(r.date.slice(0,7))}</span></div><div class="g"><b>${esc(r.branch)}</b><span>${esc(r.time)} · ${esc(r.pay)}</span></div><div class="e"><b>${rp(r.paid)}</b>${r.saved?`<span>saved ${short(r.saved)}</span>`:''}</div></button>`;
+const receiptRow=r=>`<button class="row" data-act="receipt" data-no="${esc(r.no)}"><div class="d"><b>${+r.date.slice(8)}</b><span>${mShort(r.date.slice(0,7))}</span></div><div class="g"><b>${esc(M.stores.length>1?(r.store===r.place?r.store:r.store+' · '+r.place):r.branch)}</b><span>${esc([r.time,r.pay].filter(Boolean).join(' · '))}</span></div><div class="e"><b>${rp(r.paid)}</b>${r.saved?`<span>saved ${short(r.saved)}</span>`:''}</div></button>`;
 
 /* ---------- beranda ---------- */
 function heroHTML(){
@@ -449,7 +459,7 @@ function heroHTML(){
   else if(!R.length)cmp='No receipts recorded for this period';
   else if(all)cmp=`${dFull(R[0].date)} to ${dFull(R[R.length-1].date)}`;
   else if(i>0)cmp=`No receipts in ${MONTH[+M.months[i-1].slice(5)-1]}, so a comparison is not available`;
-  return `<section class="card lav hero"><div class="label">Superindo spending, ${periodName(k)}</div>
+  return `<section class="card lav hero"><div class="label">${S.store==='all'?'Spending':esc(S.store)+' spending'}, ${periodName(k)}</div>
     <div class="money" id="total">${rp(paid)}</div><div class="cmp">${cmp}</div>
     <div class="tiles"><div><span>Visits</span><b>${R.length}</b></div><div><span>Avg. per visit</span><b>${R.length?rp(paid/R.length):'-'}</b></div><div><span>Promo savings</span><b>${rp(saved)}</b></div></div></section>`;
 }
@@ -463,7 +473,7 @@ function saveHTML(){
     <div class="tiles"><div><span>${per?'Saved in '+MONTH[+k.slice(5)-1]:'Saved this month'}</span><b>${rp(per?per.saved:cur)}</b></div><div><span>Avg. per receipt</span><b>${rp(all/M.receipts.length)}</b></div></div></section>`;
 }
 function budgetHTML(){
-  const k=S.month;if(k==='all')return '';
+  const k=S.month;if(k==='all'||S.store!=='all')return '';
   const b=D.budget,paid=M.stat[k].paid;
   if(!b)return `<section class="card sage"><div class="cardrow"><div><b>Monthly budget</b><div class="label">Not set</div></div><button class="btn" data-act="bedit">Set budget</button></div></section>`;
   const left=b-paid;let tail=left>=0?`${pct(paid/b)} used`:`${pct(paid/b)} used, ${rp(-left)} over`;
@@ -480,7 +490,7 @@ function insights(){
   const card=(cls,ic,a,b,attr)=>{const tag=attr?'button':'div';return `<${tag} class="in ${cls}" ${attr||''}><div class="ic">${icon(ic)}</div><div class="g"><b>${a}</b><span class="s">${b}</span></div>${attr?icon('right'):''}</${tag}>`};
   const catAttr=c=>`data-act="cat" data-c="${esc(c)}"`;
   const top=cats[0];
-  if(top){const best=[...group(top.rows,r=>r.name)].map(([n,r])=>({n,t:sum(r,x=>x.total)})).sort((a,b)=>b.t-a.t)[0];
+  if(top){const best=[...group(top.rows,r=>r.key)].map(([n,r])=>({n,t:sum(r,x=>x.total)})).sort((a,b)=>b.t-a.t)[0];
     out.push(card('','pie',`${esc(top.cat)} is the largest category at ${pct(top.total/itemTot)}`,`${rp(top.total)}, led by ${esc(best.n)} (${rp(best.t)})`,catAttr(top.cat)))}
   const pm=k==='all'?null:prevMonth(k);
   if(pm){const old=new Map(catTotals(pm).map(c=>[c.cat,c.total]));
@@ -514,7 +524,7 @@ function chartHTML(){
     <div class="bars" id="bars"><div class="bi">${data.map(d=>`<button class="bm ${d.k===S.month?'on':''}" data-act="month" data-m="${d.k}" aria-label="${mName(d.k)}, ${d.n?rp(d.v):'no receipts'}">
       <span class="v">${d.n?short(d.v):'-'}</span><span class="t"><i class="${d.n?'':'none'}" style="${d.n?`height:${Math.max(3,d.v/max*100)}%`:''}"></i></span><span class="l">${mShort(d.k)}</span></button>`).join('')}
       ${avg?`<div class="avg" style="top:${15+6+130*(1-avg/max)}px"></div>`:''}</div></div>
-    <p class="note">Dashed line = average of months with recorded receipts.${empty.length?` No receipts recorded for: ${empty.join(', ')}.`:''} Superindo purchases only.</p></section>`;
+    <p class="note">Dashed line = average of months with recorded receipts.${empty.length?` No receipts recorded for: ${empty.join(', ')}.`:''} ${S.store==='all'?'All stores combined.':esc(S.store)+' only.'}</p></section>`;
 }
 function saveChartHTML(){
   const data=M.months.map(k=>({k,v:M.stat[k].saved,n:M.stat[k].n,b:M.stat[k].paid+M.stat[k].saved}));
@@ -526,12 +536,12 @@ function saveChartHTML(){
       <span class="v">${d.n?short(d.v):'-'}</span><span class="t"><i class="${d.n?'':'none'}" style="${d.n?`height:${Math.max(3,d.v/max*100)}%`:''}"></i></span><span class="l">${mShort(d.k)}</span></button>`).join('')}</div></div>
     <p class="note">Total discounts on receipts each month. The percentage at top right is the share of pre-discount purchase value saved in that period.</p></section>`;
 }
-const itemsByName=rows=>[...group(rows,r=>r.name)].map(([n,r])=>({n,r,t:sum(r,x=>x.total)})).sort((a,b)=>b.t-a.t);
+const itemsByName=rows=>[...group(rows,r=>r.key)].map(([n,r])=>({n,r,t:sum(r,x=>x.total)})).sort((a,b)=>b.t-a.t);
 function catsHTML(){
   const k=S.month,cats=catTotals(k);
   if(!cats.length)return `<section class="card"><h2>Spending by category</h2><div class="empty">No purchases yet. Once new receipts are recorded in the sheet, tap the refresh button.</div></section>`;
   const tot=sum(cats,c=>c.total),max=cats[0].total,pm=k==='all'?null:prevMonth(k),old=pm?new Map(catTotals(pm).map(c=>[c.cat,c.total])):null;
-  const diff=sum(inPeriod(M.receipts,k),r=>r.paid)-tot;
+  const diff=sum(inPeriod(M.receipts,k),r=>r.goods)-tot;
   const K=cats.length>6?5:cats.length,col=i=>i<K?`var(--c${i+1})`:'var(--c0)',DR=70,DC=2*Math.PI*DR,gap=cats.length>1?2.5:0;
   const segs=cats.slice(0,K).map((c,i)=>({v:c.total,c:col(i),cat:c.cat}));
   if(cats.length>K)segs.push({v:sum(cats.slice(K),c=>c.total),c:'var(--c0)',cat:null});
@@ -545,7 +555,7 @@ function catsHTML(){
       return `<button class="cat" data-act="cat" data-c="${esc(c.cat)}"><div class="r"><span class="n"><i class="dot" style="background:${col(ci)}"></i>${esc(c.cat)}</span><span class="a">${rp(c.total)}</span></div>
         <div class="track"><i style="width:${Math.max(1,c.total/max*100)}%;background:${col(ci)}"></i></div>
         <div class="m"><span>${pct(c.total/tot)} · ${pl(itemsByName(c.rows).length,'item')}</span>${delta}</div></button>`}).join('')}
-    ${Math.abs(diff)>=1?`<p class="note">Category total ${rp(tot)}. The ${rp(Math.abs(diff))} difference from the amount paid is due to cashier rounding.</p>`:''}</section>`;
+    ${Math.abs(diff)>=1?`<p class="note">Category total ${rp(tot)}. The ${rp(Math.abs(diff))} difference from the amount paid for goods is due to cashier rounding.</p>`:''}${(()=>{const R=inPeriod(M.receipts,k),f=sum(R,r=>r.ship+r.service-r.voucher);return Math.abs(f)>=1?`<p class="note">Delivery and service fees, net of vouchers (${rp(f)}), are not part of any category.</p>`:''})()}</section>`;
 }
 const viewStats=()=>`${title('Spending','Analysis')}${monthPills()}<div class="stack two"><div class="col">${chartHTML()}${saveChartHTML()}</div><div class="col">${catsHTML()}</div></div>`;
 
@@ -599,7 +609,7 @@ function viewReceipts(){
   return `${title('Receipt','History')}<div class="stack two"><div class="col">${months.map(k=>{const open=!!S.openMonths[k],R=inPeriod(M.receipts,k).reverse();
     return `<div class="paper"><section class="card slip"><button class="mhead ${open?'open':''}" data-act="mopen" data-m="${k}" aria-expanded="${open}"><div class="g"><b>${mName(k)}</b><span>${pl(M.stat[k].n,'receipt')} · ${rp(M.stat[k].paid)}</span></div><span class="c">${icon('down')}</span></button>
     <div class="exp"><div><div class="inner">${R.map(receiptRow).join('')}</div></div></div></section></div>`}).join('')||'<div class="card empty">No receipts yet.</div>'}
-    </div><div class="col"><section class="card blue"><h2>Branches <small>all periods</small></h2>${places('branch')}</section>
+    </div><div class="col"><section class="card blue"><h2>${M.stores.length>1?'Stores and branches':'Branches'} <small>all periods</small></h2>${places('place')}</section>
     <section class="card peri"><h2>Payment methods <small>all periods</small></h2>${places('pay')}</section></div></div>`;
 }
 const VIEWS={home:viewHome,stats:viewStats,items:viewItems,receipts:viewReceipts};
@@ -623,13 +633,19 @@ function priceChart(g){
     <text class="pv" text-anchor="end" x="${last[0].toFixed(1)}" y="${(last[1]-10).toFixed(1)}">${rp(z.price)}</text>
     <text class="pd" x="${L}" y="${H-6}">${dShort(a.date)}</text><text class="pd" text-anchor="end" x="${W-RT}" y="${H-6}">${dShort(z.date)}</text></svg></div>`;
 }
+function storeCompare(g){
+  const by=[...group(g.rows,r=>r.store)];if(by.length<2)return '';
+  const u=g.hist[g.hist.length-1].unit,rows=by.map(([st,rs])=>{const x=rs.filter(r=>r.unit===u);return x.length?{st,avg:sum(x,r=>r.total)/sum(x,r=>r.unit==='gram'?r.qty/1000:r.qty),last:x[x.length-1].price,n:x.length}:null}).filter(Boolean).sort((a,b)=>a.avg-b.avg);
+  if(rows.length<2)return '';
+  return `<h4>Price by store, per ${u==='gram'?'kg':'pcs'}</h4><div class="card">${rows.map((x,i)=>`<div class="row"><div class="g"><b>${esc(x.st)}</b><span>${pl(x.n,'purchase')}, last ${rp(x.last)}</span></div><div class="e"><b>${rp(x.avg)}</b><span>${i===0?'lowest average':'+'+rp(x.avg-rows[0].avg)}</span></div></div>`).join('')}</div><p class="note">Average price actually paid after discounts. Delivery and service fees are not included.</p>`;
+}
 function goodSheet(name){
   const g=M.good.get(name);if(!g)return '';
   const by=M.months.map(k=>({k,t:sum(g.rows.filter(r=>r.date.startsWith(k)),r=>r.total)})),max=Math.max(1,...by.map(x=>x.t));
   return `${head(esc(g.name),esc(g.cat)+chk(g))}
     <div class="card lav"><div class="tiles"><div style="text-align:center"><span>Total</span><b>${rp(g.total)}</b></div><div style="text-align:center"><span>Quantity</span><b>${qtyText(g.rows)}</b></div><div style="text-align:center"><span>${g.gap?'Typical interval':'Last purchased'}</span><b>${g.gap?g.gap+' days':dShort(g.last)}</b></div></div></div>
     <h4>Monthly spend</h4><div class="card peri"><div class="bars"><div class="bi">${by.map(x=>`<div class="bm on"><span class="v">${x.t?short(x.t):''}</span><span class="t"><i class="${x.t?'':'none'}" style="${x.t?`height:${Math.max(4,x.t/max*100)}%`:''}"></i></span><span class="v">${mShort(x.k)}</span></div>`).join('')}</div></div></div>
-    ${priceChart(g)}<h4>Purchase history</h4><div class="card">${g.rows.slice().reverse().map(r=>{const c=M.byNo.get(r.no);return `<div class="row"><div class="g"><b>${dFull(r.date)}</b><span>${qtyText([r])} × ${rp(r.price)}${per(r.unit)}</span><span>${c?esc(c.branch):''}</span></div><div class="e"><b>${rp(r.total)}</b>${r.disc?`<span>discount ${rp(r.disc)}</span>`:''}</div></div>`}).join('')}</div>`;
+    ${storeCompare(g)}${priceChart(g)}<h4>Purchase history</h4><div class="card">${g.rows.slice().reverse().map(r=>{const c=M.byNo.get(r.no);return `<div class="row"><div class="g"><b>${dFull(r.date)}</b><span>${qtyText([r])} × ${rp(r.price)}${per(r.unit)}</span><span>${c?esc(c.store===c.place?c.store:c.store+' · '+c.place):''}</span></div><div class="e"><b>${rp(r.total)}</b>${r.disc?`<span>discount ${rp(r.disc)}</span>`:''}</div></div>`}).join('')}</div>`;
 }
 function catSheet(cat){
   const c=catTotals(S.month).find(x=>x.cat===cat);if(!c)return head(esc(cat),'No purchases in this period');
@@ -644,17 +660,17 @@ function barcode(seed){
 }
 function receiptSheet(no){
   const r=M.byNo.get(no);if(!r)return '';
-  const rows=M.items.filter(x=>x.no===no),tot=sum(rows,x=>x.total),diff=r.paid-tot;
+  const rows=M.items.filter(x=>x.no===no),tot=sum(rows,x=>x.total),diff=r.goods-tot;
   const line=(a,b,c)=>`<div class="r-line ${c||''}"><span>${a}</span><b>${b}</b></div>`;
   return `${head('Receipt details')}<div class="paper"><div class="slip receipt">
-    <div class="r-head"><b>SUPERINDO</b><span>${esc(r.branch)}</span></div>
+    <div class="r-head"><b>${esc(r.store.toUpperCase())}</b><span>${esc(r.store===r.place?r.branch:r.place)}</span></div>
     <div class="cut"></div>
     <div class="r-meta"><span>${dFull(r.date)}</span><span>${esc(r.time)}</span></div>
     <div class="r-meta"><span>No. ${esc(r.no)}</span><span>${esc(r.pay)}</span></div>
     <div class="cut"></div>
-    ${rows.map(x=>`<button class="r-item" data-act="good" data-n="${esc(x.name)}"><span class="n">${esc(x.name)}</span><span class="q"><span>${qtyText([x])} × ${rp(x.price)}${per(x.unit)}</span><b>${rp(x.total)}</b></span>${x.disc?`<span class="off">discount ${rp(x.disc)}</span>`:''}</button>`).join('')}
+    ${rows.map(x=>`<button class="r-item" data-act="good" data-n="${esc(x.key)}"><span class="n">${esc(x.name)}</span><span class="q"><span>${qtyText([x])} × ${rp(x.price)}${per(x.unit)}</span><b>${rp(x.total)}</b></span>${x.disc?`<span class="off">discount ${rp(x.disc)}</span>`:''}</button>`).join('')}
     <div class="cut"></div>
-    ${line(`Items subtotal (${pl(rows.length,'line')})`,rp(tot))}${Math.abs(diff)>=1?line('Rounding',rp(diff)):''}
+    ${line(`Items subtotal (${pl(rows.length,'line')})`,rp(tot))}${Math.abs(diff)>=1?line('Rounding',rp(diff)):''}${r.service?line('Service fee',rp(r.service)):''}${r.ship?line('Delivery fee',rp(r.ship)):''}${r.voucher?line('Voucher',rp(-r.voucher)):''}
     <div class="cut double"></div>
     ${line('Amount paid',rp(r.paid),'big')}${r.saved?line('You saved',rp(r.saved)):''}
     <div class="cut"></div>
@@ -742,6 +758,7 @@ document.addEventListener('click',e=>{
   else if(a==='month'){S.month=b.dataset.m;if(S.sheet)closeSheet();render()}
   else if(a==='mstep'){const j=M.months.indexOf(S.month)+(+b.dataset.d);if(M.months[j]){S.month=M.months[j];render()}}
   else if(a==='mpick')openSheet('month');
+  else if(a==='store'){S.store=b.dataset.v;store.set('sb_store',S.store);build();render()}
   else if(a==='mopen'){const open=b.classList.toggle('open');b.setAttribute('aria-expanded',open);S.openMonths[b.dataset.m]=open}
   else if(a==='filter'){S.filter=b.dataset.v;render()}
   else if(a==='good')openSheet('good',b.dataset.n);
