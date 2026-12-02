@@ -293,11 +293,6 @@ h2 small{font-size:12px;font-weight:500;color:var(--muted);text-align:right;lett
 .toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 100px);transform:translate(-50%,16px);background:var(--black);color:var(--on-black);border-radius:999px;padding:12px 20px;font-size:13px;opacity:0;pointer-events:none;transition:.25s;z-index:30;width:max-content;max-width:90vw;text-align:center}
 .toast.on{opacity:1;transform:translate(-50%,0)}
 
-@media(min-width:900px){
-  .app{max-width:1000px}
-  .stack.two{grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:18px}
-  .pills{flex-wrap:wrap}
-}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 /* smooth cross-fade only while switching theme */
 @media (prefers-reduced-motion:no-preference){html.tx *,html.tx *:before,html.tx *:after{transition:background-color .35s ease,color .35s ease,box-shadow .35s ease!important}}
