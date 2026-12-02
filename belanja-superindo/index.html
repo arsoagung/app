@@ -386,13 +386,15 @@ function qtyText(rows){
 }
 
 /* ---------- model ---------- */
+const curStore=()=>S.tab==='home'?'all':S.store; // beranda selalu semua toko
 function build(){
   const order=(a,b)=>(a.date+a.time).localeCompare(b.date+b.time)||a.no.localeCompare(b.no,undefined,{numeric:true});
   const allR=D.receipts.map(r=>{const st=r.store||'Superindo',ship=r.ship||0,svc=r.service||0,vch=r.voucher||0;
     return Object.assign({},r,{store:st,ship,service:svc,voucher:vch,goods:r.paid-ship-svc+vch,place:st==='Superindo'?r.branch:st})});
   const stores=[...new Set(allR.map(r=>r.store))].sort((a,b)=>a==='Superindo'?-1:b==='Superindo'?1:a.localeCompare(b));
   if(S.store!=='all'&&!stores.includes(S.store))S.store='all';
-  const receipts=allR.filter(r=>S.store==='all'||r.store===S.store).sort(order),byNo=new Map(receipts.map(r=>[r.no,r]));
+  const st=curStore();
+  const receipts=allR.filter(r=>st==='all'||r.store===st).sort(order),byNo=new Map(receipts.map(r=>[r.no,r]));
   const items=D.items.filter(x=>byNo.has(x.no)).map(x=>Object.assign({},x,{key:x.std||x.name,store:byNo.get(x.no).store}))
     .sort((a,b)=>a.date.localeCompare(b.date)||a.no.localeCompare(b.no,undefined,{numeric:true}));
   const cur=D.today.slice(0,7),months=[];
@@ -441,10 +443,10 @@ function monthPills(){
   const k=S.month,all=k==='all',i=M.months.indexOf(k),prev=!all&&i>0,next=!all&&i<M.months.length-1;
   return `<div class="mstep"><button class="circle" data-act="mstep" data-d="-1" aria-label="Previous month" ${prev?'':'disabled'}>${icon('left')}</button>
     <button class="mlabel" data-act="mpick" aria-haspopup="dialog" aria-label="Select period"><span>${all?'All periods':mName(k)}</span>${icon('down')}</button>
-    <button class="circle" data-act="mstep" data-d="1" aria-label="Next month" ${next?'':'disabled'}>${icon('right')}</button></div>${storeChips()}`;
+    <button class="circle" data-act="mstep" data-d="1" aria-label="Next month" ${next?'':'disabled'}>${icon('right')}</button></div>`;
 }
 function storeChips(){
-  if(M.stores.length<2)return '';
+  if(M.stores.length<2||S.tab==='home')return '';
   return `<div class="stores" role="group" aria-label="Store">${['all',...M.stores].map(v=>`<button class="pill ${S.store===v?'on':''}" data-act="store" data-v="${esc(v)}" aria-pressed="${S.store===v}">${v==='all'?'All stores':esc(v)}</button>`).join('')}</div>`;
 }
 const periodName=k=>k==='all'?'all periods':MONTH[+k.slice(5)-1]+(k===M.cur?' (month to date)':'');
@@ -459,7 +461,7 @@ function heroHTML(){
   else if(!R.length)cmp='No receipts recorded for this period';
   else if(all)cmp=`${dFull(R[0].date)} to ${dFull(R[R.length-1].date)}`;
   else if(i>0)cmp=`No receipts in ${MONTH[+M.months[i-1].slice(5)-1]}, so a comparison is not available`;
-  return `<section class="card lav hero"><div class="label">${S.store==='all'?'Spending':esc(S.store)+' spending'}, ${periodName(k)}</div>
+  return `<section class="card lav hero"><div class="label">${curStore()==='all'?'Spending':esc(curStore())+' spending'}, ${periodName(k)}</div>
     <div class="money" id="total">${rp(paid)}</div><div class="cmp">${cmp}</div>
     <div class="tiles"><div><span>Visits</span><b>${R.length}</b></div><div><span>Avg. per visit</span><b>${R.length?rp(paid/R.length):'-'}</b></div><div><span>Promo savings</span><b>${rp(saved)}</b></div></div></section>`;
 }
@@ -473,7 +475,7 @@ function saveHTML(){
     <div class="tiles"><div><span>${per?'Saved in '+MONTH[+k.slice(5)-1]:'Saved this month'}</span><b>${rp(per?per.saved:cur)}</b></div><div><span>Avg. per receipt</span><b>${rp(all/M.receipts.length)}</b></div></div></section>`;
 }
 function budgetHTML(){
-  const k=S.month;if(k==='all'||S.store!=='all')return '';
+  const k=S.month;if(k==='all'||curStore()!=='all')return '';
   const b=D.budget,paid=M.stat[k].paid;
   if(!b)return `<section class="card sage"><div class="cardrow"><div><b>Monthly budget</b><div class="label">Not set</div></div><button class="btn" data-act="bedit">Set budget</button></div></section>`;
   const left=b-paid;let tail=left>=0?`${pct(paid/b)} used`:`${pct(paid/b)} used, ${rp(-left)} over`;
@@ -524,7 +526,7 @@ function chartHTML(){
     <div class="bars" id="bars"><div class="bi">${data.map(d=>`<button class="bm ${d.k===S.month?'on':''}" data-act="month" data-m="${d.k}" aria-label="${mName(d.k)}, ${d.n?rp(d.v):'no receipts'}">
       <span class="v">${d.n?short(d.v):'-'}</span><span class="t"><i class="${d.n?'':'none'}" style="${d.n?`height:${Math.max(3,d.v/max*100)}%`:''}"></i></span><span class="l">${mShort(d.k)}</span></button>`).join('')}
       ${avg?`<div class="avg" style="top:${15+6+130*(1-avg/max)}px"></div>`:''}</div></div>
-    <p class="note">Dashed line = average of months with recorded receipts.${empty.length?` No receipts recorded for: ${empty.join(', ')}.`:''} ${S.store==='all'?'All stores combined.':esc(S.store)+' only.'}</p></section>`;
+    <p class="note">Dashed line = average of months with recorded receipts.${empty.length?` No receipts recorded for: ${empty.join(', ')}.`:''} ${curStore()==='all'?'All stores combined.':esc(curStore())+' only.'}</p></section>`;
 }
 function saveChartHTML(){
   const data=M.months.map(k=>({k,v:M.stat[k].saved,n:M.stat[k].n,b:M.stat[k].paid+M.stat[k].saved}));
@@ -557,7 +559,7 @@ function catsHTML(){
         <div class="m"><span>${pct(c.total/tot)} · ${pl(itemsByName(c.rows).length,'item')}</span>${delta}</div></button>`}).join('')}
     ${Math.abs(diff)>=1?`<p class="note">Category total ${rp(tot)}. The ${rp(Math.abs(diff))} difference from the amount paid for goods is due to cashier rounding.</p>`:''}${(()=>{const R=inPeriod(M.receipts,k),f=sum(R,r=>r.ship+r.service-r.voucher);return Math.abs(f)>=1?`<p class="note">Delivery and service fees, net of vouchers (${rp(f)}), are not part of any category.</p>`:''})()}</section>`;
 }
-const viewStats=()=>`${title('Spending','Analysis')}${monthPills()}<div class="stack two"><div class="col">${chartHTML()}${saveChartHTML()}</div><div class="col">${catsHTML()}</div></div>`;
+const viewStats=()=>`${title('Spending','Analysis')}${monthPills()}${storeChips()}<div class="stack two"><div class="col">${chartHTML()}${saveChartHTML()}</div><div class="col">${catsHTML()}</div></div>`;
 
 /* ---------- barang ---------- */
 function spark(g){
@@ -594,7 +596,7 @@ function viewItems(){
   const n=M.goods.filter(g=>g.check).length;
   if(S.filter==='check'&&!n)S.filter='all';
   const pill=(v,t)=>`<button class="pill ${S.filter===v?'on':''}" data-act="filter" data-v="${v}" aria-pressed="${S.filter===v}">${t}</button>`;
-  return `${title('Purchased','Items')}<div class="stack two"><div class="col">
+  return `${title('Purchased','Items')}${storeChips()}<div class="stack two"><div class="col">
     <label class="search">${icon('search')}<input id="q" type="search" enterkeyhint="search" placeholder="Search items or categories" aria-label="Search items or categories" value="${esc(S.q)}"></label>
     <div class="pills" id="filters">${pill('routine','Frequently bought')}${pill('price','Price changes')}${pill('disc','Top savings')}${pill('all','All')}${n?pill('check','Needs review ('+n+')'):''}</div>
     ${S.filter==='check'?`<div class="banner">${icon('alert')}<div>Correct the category in the <b>Kamus Barang</b> tab, then clear the <b>Catatan</b> column. <a href="${esc(D.sheetUrl)}" target="_blank" rel="noopener">Open sheet</a></div></div>`:''}
@@ -606,7 +608,7 @@ function viewReceipts(){
   const months=M.months.filter(k=>M.stat[k].n).reverse();
   const places=key=>[...group(M.receipts,r=>r[key])].map(([n,r])=>({n,c:r.length,t:sum(r,x=>x.paid)})).sort((a,b)=>b.t-a.t)
     .map(x=>`<div class="row"><div class="g"><b>${esc(x.n)}</b><span>${pl(x.c,'receipt')}</span></div><div class="e"><b>${rp(x.t)}</b></div></div>`).join('');
-  return `${title('Receipt','History')}<div class="stack two"><div class="col">${months.map(k=>{const open=!!S.openMonths[k],R=inPeriod(M.receipts,k).reverse();
+  return `${title('Receipt','History')}${storeChips()}<div class="stack two"><div class="col">${months.map(k=>{const open=!!S.openMonths[k],R=inPeriod(M.receipts,k).reverse();
     return `<div class="paper"><section class="card slip"><button class="mhead ${open?'open':''}" data-act="mopen" data-m="${k}" aria-expanded="${open}"><div class="g"><b>${mName(k)}</b><span>${pl(M.stat[k].n,'receipt')} · ${rp(M.stat[k].paid)}</span></div><span class="c">${icon('down')}</span></button>
     <div class="exp"><div><div class="inner">${R.map(receiptRow).join('')}</div></div></div></section></div>`}).join('')||'<div class="card empty">No receipts yet.</div>'}
     </div><div class="col"><section class="card blue"><h2>${M.stores.length>1?'Stores and branches':'Branches'} <small>all periods</small></h2>${places('place')}</section>
@@ -733,7 +735,7 @@ function render(motion){
 }
 function go(tab){
   if(tab===S.tab){scrollTo({top:0,behavior:'smooth'});return}
-  const dir=TABS.indexOf(tab)>TABS.indexOf(S.tab)?'fwd':'back';S.tab=tab;scrollTo(0,0);render(dir);
+  const dir=TABS.indexOf(tab)>TABS.indexOf(S.tab)?'fwd':'back';S.tab=tab;scrollTo(0,0);build();render(dir);
 }
 let txT;
 function setTheme(t){
