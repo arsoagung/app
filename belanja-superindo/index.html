@@ -68,6 +68,10 @@ h2 small{font-size:12px;font-weight:500;color:var(--muted);text-align:right;lett
 .money{font-weight:800;letter-spacing:-.035em;line-height:1.1;overflow-wrap:anywhere}
 .hero{text-align:center;padding:24px 14px 14px}
 .hero .money{font-size:clamp(34px,11vw,44px);margin:4px 0 8px}
+.save .money{font-size:clamp(30px,9.5vw,38px);margin:2px 0 6px}
+.save .cmp{font-size:12.5px;color:var(--muted-on)}
+.save .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+.save .tiles>div{background:rgba(255,255,255,.6)}
 .hero .cmp{font-size:12.5px;color:var(--muted-on);padding:0 8px}
 .chip{display:inline-block;font-size:12px;font-weight:700;border-radius:999px;padding:4px 11px;background:var(--white);white-space:nowrap}
 .chip.up{color:var(--up)}.chip.down{color:var(--down)}
@@ -376,6 +380,15 @@ function heroHTML(){
     <div class="money" id="total">${rp(paid)}</div><div class="cmp">${cmp}</div>
     <div class="tiles"><div><span>Belanja</span><b>${R.length} kali</b></div><div><span>Rata-rata</span><b>${R.length?rp(paid/R.length):'-'}</b></div><div><span>Hemat promo</span><b>${rp(saved)}</b></div></div></section>`;
 }
+function saveHTML(){
+  const all=sum(M.receipts,r=>r.saved),base=sum(M.receipts,r=>r.paid)+all;
+  if(!M.receipts.length||all<=0)return '';
+  const n=M.receipts.filter(r=>r.saved>0).length,cur=M.stat[M.cur]&&M.stat[M.cur].saved||0;
+  const k=S.month,per=k!=='all'&&M.stat[k]&&M.stat[k].n?M.stat[k]:null;
+  return `<section class="card peri save"><div class="label">Total hemat dari diskon</div>
+    <div class="money">${rp(all)}</div><div class="cmp">Sejak ${dFull(M.receipts[0].date)}, dari ${n} struk. Sekitar ${pct(all/base)} dari nilai belanja sebelum diskon.</div>
+    <div class="tiles"><div><span>${per?'Hemat '+MONTH[+k.slice(5)-1]:'Hemat bulan ini'}</span><b>${rp(per?per.saved:cur)}</b></div><div><span>Rata-rata per struk</span><b>${rp(all/M.receipts.length)}</b></div></div></section>`;
+}
 function budgetHTML(){
   const k=S.month;if(k==='all')return '';
   const b=D.budget,paid=M.stat[k].paid;
@@ -415,7 +428,7 @@ function latestHTML(){
 function viewHome(){
   const first=(fullName().trim().split(/\s+/)[0])||'';
   return `${title('Halo,',esc(first||'selamat datang'))}${monthPills()}
-    <div class="stack two"><div class="col">${heroHTML()}${budgetHTML()}</div><div class="col">${insights()}${latestHTML()}</div></div>`;
+    <div class="stack two"><div class="col">${heroHTML()}${saveHTML()}${budgetHTML()}</div><div class="col">${insights()}${latestHTML()}</div></div>`;
 }
 
 /* ---------- analisis ---------- */
@@ -428,6 +441,16 @@ function chartHTML(){
       <span class="v">${d.n?short(d.v):'-'}</span><span class="t"><i class="${d.n?'':'none'}" style="${d.n?`height:${Math.max(3,d.v/max*100)}%`:''}"></i></span><span class="l">${mShort(d.k)}</span></button>`).join('')}
       ${avg?`<div class="avg" style="top:${15+6+130*(1-avg/max)}px"></div>`:''}</div></div>
     <p class="note">Garis putus-putus = rata-rata bulan yang ada struknya.${empty.length?` Tidak ada struk tercatat: ${empty.join(', ')}.`:''} Hanya belanja Superindo.</p></section>`;
+}
+function saveChartHTML(){
+  const data=M.months.map(k=>({k,v:M.stat[k].saved,n:M.stat[k].n,b:M.stat[k].paid+M.stat[k].saved}));
+  if(!data.some(d=>d.v>0))return '';
+  const max=Math.max(1,...data.map(d=>d.v)),k=S.month;
+  const sel=k==='all'?{v:sum(data,d=>d.v),b:sum(data,d=>d.b),t:'Semua periode'}:(()=>{const d=data.find(x=>x.k===k);return d&&d.n?{v:d.v,b:d.b,t:MONTH[+k.slice(5)-1]}:null})();
+  return `<section class="card sage"><h2>Hemat per bulan <small>${sel?`${sel.t}: ${sel.b?pct(sel.v/sel.b):'0%'}`:''}</small></h2>
+    <div class="bars"><div class="bi">${data.map(d=>`<button class="bm ${d.k===k?'on':''}" data-act="month" data-m="${d.k}" aria-label="${mName(d.k)}, ${d.n?'hemat '+rp(d.v):'tidak ada struk'}">
+      <span class="v">${d.n?short(d.v):'-'}</span><span class="t"><i class="${d.n?'':'none'}" style="${d.n?`height:${Math.max(3,d.v/max*100)}%`:''}"></i></span><span class="l">${mShort(d.k)}</span></button>`).join('')}</div></div>
+    <p class="note">Total diskon di struk tiap bulan. Persen di kanan atas = bagian dari nilai belanja sebelum diskon yang dihemat bulan itu.</p></section>`;
 }
 const itemsByName=rows=>[...group(rows,r=>r.name)].map(([n,r])=>({n,r,t:sum(r,x=>x.total)})).sort((a,b)=>b.t-a.t);
 function catsHTML(){
@@ -444,7 +467,7 @@ function catsHTML(){
         <div class="m"><span>${pct(c.total/tot)} · ${itemsByName(c.rows).length} jenis barang</span>${delta}</div></button>`}).join('')}
     ${Math.abs(diff)>=1?`<p class="note">Total kategori ${rp(tot)}. Selisih ${rp(Math.abs(diff))} dengan total dibayar adalah pembulatan kasir.</p>`:''}</section>`;
 }
-const viewStats=()=>`${title('Analisis','belanja')}${monthPills()}<div class="stack two"><div class="col">${chartHTML()}</div><div class="col">${catsHTML()}</div></div>`;
+const viewStats=()=>`${title('Analisis','belanja')}${monthPills()}<div class="stack two"><div class="col">${chartHTML()}${saveChartHTML()}</div><div class="col">${catsHTML()}</div></div>`;
 
 /* ---------- barang ---------- */
 function spark(g){
@@ -464,6 +487,9 @@ function goodRows(){
   }else if(S.filter==='price'){
     list=list.filter(g=>g.change).sort((a,b)=>b.change.pct-a.change.pct);
     html=list.map(g=>{const c=g.change;return `<button class="row" data-act="good" data-n="${esc(g.name)}"><div class="g"><b>${esc(g.name)}</b><span>${rp(c.from.price)} ke ${rp(c.to.price)}${per(c.to.unit)}</span><span>${dShort(c.from.date)} ke ${dShort(c.to.date)}${chk(g)}</span></div>${spark(g)}<div class="e"><span class="chip ${c.pct>0?'up':'down'}">${c.pct>0?'+':'-'}${pct(Math.abs(c.pct))}</span></div></button>`}).join('');
+  }else if(S.filter==='disc'){
+    list=list.map(g=>({g,d:g.rows.filter(r=>r.disc>0)})).filter(x=>x.d.length).sort((a,b)=>sum(b.d,r=>r.disc)-sum(a.d,r=>r.disc));
+    html=list.map(({g,d})=>`<button class="row" data-act="good" data-n="${esc(g.name)}"><div class="g"><b>${esc(g.name)}</b><span>Kena diskon ${d.length} dari ${g.rows.length} kali beli</span><span>Terakhir ${dShort(d[d.length-1].date)}${chk(g)}</span></div><div class="e"><b>${rp(sum(d,r=>r.disc))}</b><span>hemat</span></div></button>`).join('');
   }else{
     list=list.filter(g=>S.filter!=='check'||g.check).sort((a,b)=>b.total-a.total);
     html=list.map(g=>`<button class="row" data-act="good" data-n="${esc(g.name)}"><div class="g"><b>${esc(g.name)}</b><span>${esc(g.cat)} · ${qtyText(g.rows)}${chk(g)}</span></div><div class="e"><b>${rp(g.total)}</b><span>${g.dates.length}× tanggal</span></div></button>`).join('');
@@ -472,6 +498,7 @@ function goodRows(){
 }
 const FILTER_NOTE={routine:'Barang yang dibeli di minimal 3 tanggal berbeda. Selang hari adalah nilai tengah jarak antar tanggal struk, bukan perkiraan stok di rumah.',
   price:'Harga sebelum diskon: harga terakhir dibanding harga berbeda sebelumnya. Nama di struk sama belum tentu ukurannya sama, dan harga bisa beda antar cabang.',
+  disc:'Barang yang pernah kena diskon, diurutkan dari total hemat terbesar, semua periode.',
   all:'Semua barang, diurutkan dari total belanja terbesar.',check:'Kategorinya masih tebakan dari singkatan di struk.'};
 function viewItems(){
   const n=M.goods.filter(g=>g.check).length;
@@ -479,7 +506,7 @@ function viewItems(){
   const pill=(v,t)=>`<button class="pill ${S.filter===v?'on':''}" data-act="filter" data-v="${v}" aria-pressed="${S.filter===v}">${t}</button>`;
   return `${title('Barang','belanjaan')}<div class="stack two"><div class="col">
     <label class="search">${icon('search')}<input id="q" type="search" enterkeyhint="search" placeholder="Cari barang atau kategori" aria-label="Cari barang atau kategori" value="${esc(S.q)}"></label>
-    <div class="pills" id="filters">${pill('routine','Rutin dibeli')}${pill('price','Harga berubah')}${pill('all','Semua')}${n?pill('check','Perlu cek ('+n+')'):''}</div>
+    <div class="pills" id="filters">${pill('routine','Rutin dibeli')}${pill('price','Harga berubah')}${pill('disc','Paling hemat')}${pill('all','Semua')}${n?pill('check','Perlu cek ('+n+')'):''}</div>
     ${S.filter==='check'?`<div class="banner">${icon('alert')}<div>Betulkan kategorinya di tab <b>Kamus Barang</b>, lalu kosongkan kolom Catatan. <a href="${esc(D.sheetUrl)}" target="_blank" rel="noopener">Buka sheet</a></div></div>`:''}
     </div><div class="col"><section class="card"><div id="goods">${goodRows()}</div><p class="note">${FILTER_NOTE[S.filter]}</p></section></div></div>`;
 }
