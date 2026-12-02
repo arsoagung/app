@@ -35,6 +35,7 @@ var m=document.querySelector('meta[name=theme-color]');if(m)m.content=t==='dark'
   --hair:rgba(23,23,23,.12); --avg:rgba(23,23,23,.38); --perf:#cbc7c1; --cut:#a9a5a0; --dot:#b5b1ac; --dim:#a3a19e; --chev:#9a9794; --grab:#cfccc8;
   --sheet:#F4F2F0; --sheet-card:#fff; --dock:rgba(214,212,209,.78); --dock-ic:#4b4a48; --dock-off:rgba(255,255,255,.35); --scrim:rgba(0,0,0,.32);
   --paper-sh:rgba(23,23,23,.09); --up-bg:#f9ded8; --flat:#8a8784;
+  --c0:#BDB8B2; --c1:#8B74E0; --c2:#7E9A3A; --c3:#4E9DB5; --c4:#D9744F; --c5:#C48F14; --c6:#C06C9E;
 }
 /* dark: same structure as light. Surfaces separate by tone, not by lines. Pastel cards become deep tinted versions of the same hue. */
 html[data-theme=dark]{color-scheme:dark;
@@ -48,6 +49,7 @@ html[data-theme=dark]{color-scheme:dark;
   --hair:rgba(255,255,255,.14); --avg:rgba(255,255,255,.45); --perf:#34323A; --cut:#4A4752; --dot:#55515C; --dim:#6B6872; --chev:#6F6C76; --grab:#3C3A43;
   --sheet:#151418; --sheet-card:#212027; --dock:rgba(34,33,39,.72); --dock-ic:#A9A6B0; --dock-off:rgba(255,255,255,.06); --scrim:rgba(0,0,0,.62);
   --paper-sh:rgba(0,0,0,.5); --up-bg:#3B201C; --flat:#8B8793;
+  --c0:#5A5662; --c1:#A691EA; --c2:#B7C96F; --c3:#6EBBD3; --c4:#F0A184; --c5:#E8C25A; --c6:#DB8FBD;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);overscroll-behavior-y:none}
@@ -180,6 +182,39 @@ h2 small{font-size:12px;font-weight:500;color:var(--muted);text-align:right;lett
 .open+.exp{grid-template-rows:1fr;visibility:visible}
 .exp .inner{padding-top:8px}
 
+/* period stepper */
+.mstep{display:flex;align-items:center;gap:8px;margin-top:20px;max-width:440px}
+.mstep .circle{width:46px;height:46px}
+.mstep .circle:disabled{opacity:.35;pointer-events:none}
+.mlabel{flex:1;min-width:0;height:46px;border-radius:999px;background:var(--white);display:flex;align-items:center;justify-content:center;gap:8px;font-weight:700;font-size:14px;text-align:center}
+.mlabel svg.i{width:18px;height:18px;color:var(--muted)}
+.mgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.mgrid .pill,.pill.mall{padding:0;width:100%}
+.sheet .pill:not(.on){background:var(--sheet-card)}
+
+/* charts */
+.donut{position:relative;width:min(100%,230px);margin:4px auto 16px}
+.donut svg{display:block;width:100%;height:auto;transform:rotate(-90deg)}
+.donut .s{fill:none;stroke-width:26;cursor:pointer;transition:stroke-width .2s}
+.donut .s:active{stroke-width:31}
+.dc{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;text-align:center}
+.dc span{font-size:11.5px;color:var(--muted)}
+.dc b{font-size:22px;font-weight:800;letter-spacing:-.03em;margin-top:2px}
+.cat .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:9px;vertical-align:1px}
+.ring{position:relative;width:88px;height:88px;flex:none}
+.ring svg{display:block;width:100%;height:100%;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:9}
+.ring .rt{stroke:var(--track-on)}
+.ring .rp{stroke:var(--olive);stroke-linecap:round}
+.ring.over .rp{stroke:var(--up)}
+.ring b{position:absolute;inset:0;display:grid;place-items:center;font-size:16px;font-weight:800;letter-spacing:-.02em}
+.bt{font-size:12.5px;color:var(--muted-on);margin-top:6px}
+.cardrow.bf{margin-top:14px;align-items:center}
+.btn.sm{min-height:36px;padding:0 16px;font-size:12.5px}
+.pchart{display:block;width:100%;height:auto;overflow:visible}
+.pchart .pv{font-size:11px;font-weight:700;fill:var(--ink)}
+.pchart .pd{font-size:10.5px;font-weight:600;fill:var(--muted-on)}
+
 /* kertas struk: tepi sobek zigzag. Bayangan di pembungkus karena mask ikut memotong bayangan */
 .paper{filter:drop-shadow(0 5px 12px var(--paper-sh));min-width:0}
 .slip,.card.slip{background:var(--white);box-shadow:none;--tooth:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg)}
@@ -283,6 +318,7 @@ html #auth-root .au-spin{border-color:var(--lav);border-top-color:var(--black)}
   <symbol id="i-eyeoff" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><path d="M4 4l16 16"/></symbol>
   <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.500A8.500 8.500 0 1 1 9.500 4a6.500 6.500 0 0 0 10.500 10.500z"/></symbol>
   <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.500v2M12 19.500v2M2.500 12h2M19.500 12h2M5.300 5.300l1.400 1.400M17.300 17.300l1.400 1.400M5.300 18.700l1.400-1.400M17.300 6.700l1.400-1.400"/></symbol>
+  <symbol id="i-left" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
   <symbol id="i-right" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
   <symbol id="i-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
   <symbol id="i-up" viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></symbol>
@@ -396,7 +432,10 @@ function topHTML(){
 function stampText(){const last=M.receipts[M.receipts.length-1];return last?'Last receipt '+dFull(last.date):'No receipts yet'}
 const title=(a,b)=>`<h1 class="hello">${a}<b>${b}</b></h1><p class="stamp">${stampText()}</p>`;
 function monthPills(){
-  return `<div class="pills" id="months">${M.months.map(k=>`<button class="pill ${S.month===k?'on':''} ${M.stat[k].n?'':'dim'}" data-act="month" data-m="${k}" aria-pressed="${S.month===k}">${MONTH[+k.slice(5)-1]}${k.slice(0,4)!==M.cur.slice(0,4)?' '+k.slice(0,4):''}</button>`).join('')}<button class="pill ${S.month==='all'?'on':''}" data-act="month" data-m="all" aria-pressed="${S.month==='all'}">All</button></div>`;
+  const k=S.month,all=k==='all',i=M.months.indexOf(k),prev=!all&&i>0,next=!all&&i<M.months.length-1;
+  return `<div class="mstep"><button class="circle" data-act="mstep" data-d="-1" aria-label="Previous month" ${prev?'':'disabled'}>${icon('left')}</button>
+    <button class="mlabel" data-act="mpick" aria-haspopup="dialog" aria-label="Select period"><span>${all?'All periods':mName(k)}</span>${icon('down')}</button>
+    <button class="circle" data-act="mstep" data-d="1" aria-label="Next month" ${next?'':'disabled'}>${icon('right')}</button></div>`;
 }
 const periodName=k=>k==='all'?'all periods':MONTH[+k.slice(5)-1]+(k===M.cur?' (month to date)':'');
 const receiptRow=r=>`<button class="row" data-act="receipt" data-no="${esc(r.no)}"><div class="d"><b>${+r.date.slice(8)}</b><span>${mShort(r.date.slice(0,7))}</span></div><div class="g"><b>${esc(r.branch)}</b><span>${esc(r.time)} · ${esc(r.pay)}</span></div><div class="e"><b>${rp(r.paid)}</b>${r.saved?`<span>saved ${short(r.saved)}</span>`:''}</div></button>`;
@@ -427,12 +466,13 @@ function budgetHTML(){
   const k=S.month;if(k==='all')return '';
   const b=D.budget,paid=M.stat[k].paid;
   if(!b)return `<section class="card sage"><div class="cardrow"><div><b>Monthly budget</b><div class="label">Not set</div></div><button class="btn" data-act="bedit">Set budget</button></div></section>`;
-  const left=b-paid;let tail=`${pct(paid/b)} used`;
+  const left=b-paid;let tail=left>=0?`${pct(paid/b)} used`:`${pct(paid/b)} used, ${rp(-left)} over`;
   if(k===M.cur&&left>0){const [y,m,d]=D.today.split('-').map(Number),rem=new Date(y,m,0).getDate()-d+1;
     tail=rem>=7?`${pl(rem,'day')} left, about ${rp(left/(rem/7))} per week`:`${pl(rem,'day')} left`}
-  return `<section class="card sage"><div class="cardrow"><div><div class="label">${left>=0?'Remaining budget':'Over budget'}</div><div class="money">${rp(Math.abs(left))}</div></div><button class="btn white" data-act="bedit">Edit</button></div>
-    <div class="meter ${left<0?'over':''}" role="img" aria-label="${pct(paid/b)} of budget used"><i style="width:${Math.min(100,paid/b*100)}%"></i></div>
-    <div class="cardrow small"><span>${tail}</span><span>Budget ${rp(b)}</span></div></section>`;
+  const RR=36,CC=2*Math.PI*RR,f=Math.min(1,paid/b);
+  const ring=`<div class="ring ${left<0?'over':''}" role="img" aria-label="${pct(paid/b)} of budget used"><svg viewBox="0 0 88 88" aria-hidden="true"><circle class="rt" cx="44" cy="44" r="${RR}"/>${f>0?`<circle class="rp" cx="44" cy="44" r="${RR}" stroke-dasharray="${(f*CC).toFixed(1)} ${CC.toFixed(1)}"/>`:''}</svg><b>${pct(paid/b)}</b></div>`;
+  return `<section class="card sage"><div class="cardrow"><div><div class="label">${left>=0?'Remaining budget':'Over budget'}</div><div class="money">${rp(Math.abs(left))}</div><div class="bt">${tail}</div></div>${ring}</div>
+    <div class="cardrow small bf"><span>Budget ${rp(b)}</span><button class="btn white sm" data-act="bedit">Edit budget</button></div></section>`;
 }
 function insights(){
   const k=S.month,R=inPeriod(M.receipts,k);if(!R.length)return '';
@@ -492,12 +532,18 @@ function catsHTML(){
   if(!cats.length)return `<section class="card"><h2>Spending by category</h2><div class="empty">No purchases yet. Once new receipts are recorded in the sheet, tap the refresh button.</div></section>`;
   const tot=sum(cats,c=>c.total),max=cats[0].total,pm=k==='all'?null:prevMonth(k),old=pm?new Map(catTotals(pm).map(c=>[c.cat,c.total])):null;
   const diff=sum(inPeriod(M.receipts,k),r=>r.paid)-tot;
-  return `<section class="card"><h2>Spending by category <small>${pl(cats.length,'category','categories')}</small></h2>
-    ${cats.map(c=>{
+  const K=cats.length>6?5:cats.length,col=i=>i<K?`var(--c${i+1})`:'var(--c0)',DR=70,DC=2*Math.PI*DR,gap=cats.length>1?2.5:0;
+  const segs=cats.slice(0,K).map((c,i)=>({v:c.total,c:col(i),cat:c.cat}));
+  if(cats.length>K)segs.push({v:sum(cats.slice(K),c=>c.total),c:'var(--c0)',cat:null});
+  let off=0;
+  const arcs=segs.map(sg=>{const len=Math.max(0,sg.v/tot*DC-gap),a=`<circle class="s" cx="100" cy="100" r="${DR}" style="stroke:${sg.c}" stroke-dasharray="${len.toFixed(2)} ${(DC-len).toFixed(2)}" stroke-dashoffset="${(-off).toFixed(2)}"${sg.cat?` data-act="cat" data-c="${esc(sg.cat)}"`:''}/>`;off+=sg.v/tot*DC;return a}).join('');
+  const donut=`<div class="donut"><svg viewBox="0 0 200 200" aria-hidden="true">${arcs}</svg><div class="dc"><span>Total spend</span><b>${S.hide?'Rp ••••':'Rp'+short(tot)}</b></div></div>`;
+  return `<section class="card"><h2>Spending by category <small>${pl(cats.length,'category','categories')}</small></h2>${donut}
+    ${cats.map((c,ci)=>{
       let delta='';
       if(old){const d=c.total-(old.get(c.cat)||0);delta=!old.has(c.cat)?`<span>none in ${mShort(pm)}</span>`:d?`<span class="${d>0?'up':'down'}">${d>0?'+':'-'}${S.hide?'••':short(Math.abs(d))} vs ${mShort(pm)}</span>`:`<span>unchanged from ${mShort(pm)}</span>`}
-      return `<button class="cat" data-act="cat" data-c="${esc(c.cat)}"><div class="r"><span class="n">${esc(c.cat)}</span><span class="a">${rp(c.total)}</span></div>
-        <div class="track"><i style="width:${Math.max(1,c.total/max*100)}%"></i></div>
+      return `<button class="cat" data-act="cat" data-c="${esc(c.cat)}"><div class="r"><span class="n"><i class="dot" style="background:${col(ci)}"></i>${esc(c.cat)}</span><span class="a">${rp(c.total)}</span></div>
+        <div class="track"><i style="width:${Math.max(1,c.total/max*100)}%;background:${col(ci)}"></i></div>
         <div class="m"><span>${pct(c.total/tot)} · ${pl(itemsByName(c.rows).length,'item')}</span>${delta}</div></button>`}).join('')}
     ${Math.abs(diff)>=1?`<p class="note">Category total ${rp(tot)}. The ${rp(Math.abs(diff))} difference from the amount paid is due to cashier rounding.</p>`:''}</section>`;
 }
@@ -560,13 +606,30 @@ const VIEWS={home:viewHome,stats:viewStats,items:viewItems,receipts:viewReceipts
 
 /* ---------- bottom sheet ---------- */
 const head=(t,sub)=>`<div class="sh"><div class="g"><h3>${t}</h3>${sub?`<p>${sub}</p>`:''}</div><button class="circle" data-act="close" aria-label="Close">${icon('x')}</button></div>`;
+function priceChart(g){
+  const h=g.hist.filter(p=>p.unit===g.hist[g.hist.length-1].unit);if(h.length<2)return '';
+  const W=320,H=140,L=14,RT=14,T=26,B=24,v=h.map(p=>p.price),lo=Math.min(...v),hi=Math.max(...v);
+  const t0=Date.parse(h[0].date),t1=Date.parse(h[h.length-1].date);
+  const X=p=>L+(Date.parse(p.date)-t0)/(t1-t0)*(W-L-RT),Y=p=>hi===lo?T+(H-T-B)/2:T+(1-(p.price-lo)/(hi-lo))*(H-T-B);
+  const pts=h.map(p=>[X(p),Y(p)]),line=pts.map((q,i)=>(i?'L':'M')+q[0].toFixed(1)+' '+q[1].toFixed(1)).join(' ');
+  const area=line+` L${pts[pts.length-1][0].toFixed(1)} ${H-B} L${pts[0][0].toFixed(1)} ${H-B} Z`;
+  const c=g.change?(g.change.pct>0?'var(--up)':'var(--down)'):'var(--ink)',a=h[0],z=h[h.length-1],last=pts[pts.length-1];
+  return `<h4>Price trend, per ${z.unit==='gram'?'kg':'pcs'}</h4><div class="card peri"><svg class="pchart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Price trend from ${rp(a.price)} to ${rp(z.price)}">
+    <defs><linearGradient id="pg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:${c};stop-opacity:.24"/><stop offset="1" style="stop-color:${c};stop-opacity:0"/></linearGradient></defs>
+    <path d="${area}" fill="url(#pg)"/>
+    <path d="${line}" fill="none" style="stroke:${c}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+    ${pts.map((q,i)=>`<circle cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="${i===pts.length-1?5:3}" style="fill:${c}"/>`).join('')}
+    <text class="pv" x="${pts[0][0].toFixed(1)}" y="${(pts[0][1]-10).toFixed(1)}">${rp(a.price)}</text>
+    <text class="pv" text-anchor="end" x="${last[0].toFixed(1)}" y="${(last[1]-10).toFixed(1)}">${rp(z.price)}</text>
+    <text class="pd" x="${L}" y="${H-6}">${dShort(a.date)}</text><text class="pd" text-anchor="end" x="${W-RT}" y="${H-6}">${dShort(z.date)}</text></svg></div>`;
+}
 function goodSheet(name){
   const g=M.good.get(name);if(!g)return '';
   const by=M.months.map(k=>({k,t:sum(g.rows.filter(r=>r.date.startsWith(k)),r=>r.total)})),max=Math.max(1,...by.map(x=>x.t));
   return `${head(esc(g.name),esc(g.cat)+chk(g))}
     <div class="card lav"><div class="tiles"><div style="text-align:center"><span>Total</span><b>${rp(g.total)}</b></div><div style="text-align:center"><span>Quantity</span><b>${qtyText(g.rows)}</b></div><div style="text-align:center"><span>${g.gap?'Typical interval':'Last purchased'}</span><b>${g.gap?g.gap+' days':dShort(g.last)}</b></div></div></div>
     <h4>Monthly spend</h4><div class="card peri"><div class="bars"><div class="bi">${by.map(x=>`<div class="bm on"><span class="v">${x.t?short(x.t):''}</span><span class="t"><i class="${x.t?'':'none'}" style="${x.t?`height:${Math.max(4,x.t/max*100)}%`:''}"></i></span><span class="v">${mShort(x.k)}</span></div>`).join('')}</div></div></div>
-    <h4>Purchase history</h4><div class="card">${g.rows.slice().reverse().map(r=>{const c=M.byNo.get(r.no);return `<div class="row"><div class="g"><b>${dFull(r.date)}</b><span>${qtyText([r])} × ${rp(r.price)}${per(r.unit)}</span><span>${c?esc(c.branch):''}</span></div><div class="e"><b>${rp(r.total)}</b>${r.disc?`<span>discount ${rp(r.disc)}</span>`:''}</div></div>`}).join('')}</div>`;
+    ${priceChart(g)}<h4>Purchase history</h4><div class="card">${g.rows.slice().reverse().map(r=>{const c=M.byNo.get(r.no);return `<div class="row"><div class="g"><b>${dFull(r.date)}</b><span>${qtyText([r])} × ${rp(r.price)}${per(r.unit)}</span><span>${c?esc(c.branch):''}</span></div><div class="e"><b>${rp(r.total)}</b>${r.disc?`<span>discount ${rp(r.disc)}</span>`:''}</div></div>`}).join('')}</div>`;
 }
 function catSheet(cat){
   const c=catTotals(S.month).find(x=>x.cat===cat);if(!c)return head(esc(cat),'No purchases in this period');
@@ -609,7 +672,13 @@ function budgetSheet(){
     <form id="bform"><label class="field"><b>Rp</b><input id="binp" inputmode="numeric" autocomplete="off" aria-label="Monthly budget in rupiah" placeholder="0" value="${D.budget?nf(D.budget):''}"></label>
     ${avg?`<p class="note">Average of ${pl(m.length,'month')} with receipts: ${rp(avg)}</p>`:''}<p></p><button class="btn wide" id="bsave">Save budget</button></form>`;
 }
-const SHEETS={good:goodSheet,receipt:receiptSheet,cat:catSheet,profile:profileSheet,budget:budgetSheet};
+function monthSheet(){
+  const years=[...new Set(M.months.map(k=>k.slice(0,4)))].reverse();
+  return `${head('Select period','')}
+    <button class="pill mall ${S.month==='all'?'on':''}" data-act="month" data-m="all" aria-pressed="${S.month==='all'}">All periods</button>
+    ${years.map(y=>`<h4>${y}</h4><div class="mgrid">${M.months.filter(k=>k.startsWith(y)).map(k=>`<button class="pill ${S.month===k?'on':''} ${M.stat[k].n?'':'dim'}" data-act="month" data-m="${k}" aria-pressed="${S.month===k}">${MON[+k.slice(5)-1]}</button>`).join('')}</div>`).join('')}`;
+}
+const SHEETS={month:monthSheet,good:goodSheet,receipt:receiptSheet,cat:catSheet,profile:profileSheet,budget:budgetSheet};
 let returnFocus=null;
 function openSheet(type,key){
   const el=$('#sheet');if(!S.sheet)returnFocus=document.activeElement;
@@ -670,7 +739,9 @@ document.addEventListener('click',e=>{
   if(!M)return;
   if(a==='tab')go(b.dataset.v);
   else if(a==='hide'){S.hide=!S.hide;store.set('sb_hide',S.hide?'1':'0');render();paintSheet()}
-  else if(a==='month'){S.month=b.dataset.m;render()}
+  else if(a==='month'){S.month=b.dataset.m;if(S.sheet)closeSheet();render()}
+  else if(a==='mstep'){const j=M.months.indexOf(S.month)+(+b.dataset.d);if(M.months[j]){S.month=M.months[j];render()}}
+  else if(a==='mpick')openSheet('month');
   else if(a==='mopen'){const open=b.classList.toggle('open');b.setAttribute('aria-expanded',open);S.openMonths[b.dataset.m]=open}
   else if(a==='filter'){S.filter=b.dataset.v;render()}
   else if(a==='good')openSheet('good',b.dataset.n);
