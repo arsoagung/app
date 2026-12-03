@@ -99,7 +99,15 @@
     '#auth-root .au-login,#auth-root .au-retry{display:none;width:100%;flex-direction:column;align-items:center}',
     '#auth-root[data-state="loading"] .au-load{display:flex}',
     '#auth-root[data-state="login"] .au-login{display:flex}',
-    '#auth-root[data-state="retry"] .au-retry{display:flex}'
+    '#auth-root[data-state="retry"] .au-retry{display:flex}',
+    /* tema terang — cuma kalau app minta lewat Auth.init({ theme: 'light' }) */
+    '#auth-root[data-theme="light"]{background:#ECECF0;color:#17171B}',
+    '#auth-root[data-theme="light"] .au-ico{background:#282830;color:#fff}',
+    '#auth-root[data-theme="light"] .au-tag,#auth-root[data-theme="light"] .au-link,#auth-root[data-theme="light"] .au-load{color:#6A6A73}',
+    '#auth-root[data-theme="light"] .au-btn{background:#282830;color:#fff;border-radius:999px}',
+    '#auth-root[data-theme="light"] .au-msg{color:#B8245A}',
+    '#auth-root[data-theme="light"] .au-foot{color:#6A6A73}',
+    '#auth-root[data-theme="light"] .au-spin{border-color:rgba(23,23,27,.12);border-top-color:var(--acc)}'
   ].join('');
 
   var G_ICON = '<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.9 32.6 29.4 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.1 8 3l6-6C34.4 5.1 29.5 3 24 3 12.4 3 3 12.4 3 24s9.4 21 21 21 21-9.4 21-21c0-1.4-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.6 15.8 18.9 13 24 13c3.1 0 5.8 1.1 8 3l6-6C34.4 6.1 29.5 4 24 4 16.3 4 9.6 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.3 0 10.1-2 13.7-5.4l-6.3-5.3C29.3 34.9 26.8 36 24 36c-5.3 0-9.8-3.4-11.4-8.1l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.4-2.4 4.4-4.4 5.8l6.3 5.3C40.9 36.6 43 30.9 43 24c0-1.4-.1-2.4-.4-3.5z"/></svg>';
@@ -133,6 +141,7 @@
     root.setAttribute('aria-label', T.signInTitle + opts.name);
     root.style.setProperty('--acc', opts.accent || '#c8f135');
     root.dataset.state = 'loading';
+    if (opts.theme) root.dataset.theme = opts.theme;
     root.innerHTML =
       '<div class="au-wrap">' +
         '<div class="au-ico">' + (opts.icon || '') + '</div>' +
