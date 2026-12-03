@@ -94,6 +94,7 @@ h2 small{font-size:12px;font-weight:500;color:var(--muted);text-align:right;lett
 .money{font-weight:800;letter-spacing:-.035em;line-height:1.1;overflow-wrap:anywhere}
 .hero{text-align:center;padding:24px 14px 14px}
 .hero .money{font-size:clamp(34px,11vw,44px);margin:4px 0 8px}
+.save{text-align:center}.save .gr{color:var(--down)}
 .save .money{font-size:clamp(30px,9.5vw,38px);margin:2px 0 6px}
 .save .cmp{font-size:12.5px;color:var(--muted-on)}
 .save .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -464,16 +465,18 @@ function heroHTML(){
   else if(i>0)cmp=`No receipts in ${MONTH[+M.months[i-1].slice(5)-1]}, so a comparison is not available`;
   return `<section class="card lav hero"><div class="label">${curStore()==='all'?'Spending':esc(curStore())+' spending'}, ${periodName(k)}</div>
     <div class="money" id="total">${rp(paid)}</div><div class="cmp">${cmp}</div>
-    <div class="tiles"><div><span>Visits</span><b>${R.length}</b></div><div><span>Avg. per visit</span><b>${R.length?rp(paid/R.length):'-'}</b></div><div><span>Promo savings</span><b>${rp(saved)}</b></div></div></section>`;
+    <div class="tiles"><div><span>Purchases</span><b>${R.length}</b></div><div><span>Avg. per purchase</span><b>${R.length?rp(paid/R.length):'-'}</b></div><div><span>Promo savings</span><b>${rp(saved)}</b></div></div></section>`;
 }
 function saveHTML(){
-  const all=sum(M.receipts,r=>r.saved),base=sum(M.receipts,r=>r.paid)+all;
-  if(!M.receipts.length||all<=0)return '';
-  const n=M.receipts.filter(r=>r.saved>0).length,cur=M.stat[M.cur]&&M.stat[M.cur].saved||0;
-  const k=S.month,per=k!=='all'&&M.stat[k]&&M.stat[k].n?M.stat[k]:null;
-  return `<section class="card peri save"><div class="label">Total savings from discounts</div>
-    <div class="money">${rp(all)}</div><div class="cmp">Since ${dFull(M.receipts[0].date)}, across ${pl(n,'receipt')}. Approximately ${pct(all/base)} of the pre-discount purchase value.</div>
-    <div class="tiles"><div><span>${per?'Saved in '+MONTH[+k.slice(5)-1]:'Saved this month'}</span><b>${rp(per?per.saved:cur)}</b></div><div><span>Avg. per receipt</span><b>${rp(all/M.receipts.length)}</b></div></div></section>`;
+  const life=sum(M.receipts,r=>r.saved);
+  if(!M.receipts.length||life<=0)return '';
+  const k=S.month,all=k==='all',R=inPeriod(M.receipts,k),amt=all?life:sum(R,r=>r.saved),base=sum(R,r=>r.paid)+amt;
+  const n=R.filter(r=>r.saved>0).length,cur=M.stat[M.cur]&&M.stat[M.cur].saved||0;
+  const note=all?`Since ${dFull(M.receipts[0].date)}, across ${pl(n,'receipt')}.`:`${periodName(k)}, across ${pl(n,'receipt')}.`;
+  const t1=all?['This month',cur]:['All-time total',life];
+  return `<section class="card peri save"><div class="label">Total discounts</div>
+    <div class="money"><span class="gr">Rp</span>${rp(amt).replace(/^(-?)Rp/,'$1')}</div><div class="cmp">${note}${base>0?` Approximately ${pct(amt/base)} of the pre-discount purchase value.`:''}</div>
+    <div class="tiles"><div><span>${t1[0]}</span><b>${rp(t1[1])}</b></div><div><span>Avg. per receipt</span><b>${R.length?rp(amt/R.length):'-'}</b></div></div></section>`;
 }
 function budgetHTML(){
   const k=S.month;if(k==='all'||curStore()!=='all')return '';
