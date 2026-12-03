@@ -475,7 +475,7 @@ function saveHTML(){
   const note=all?`Since ${dFull(M.receipts[0].date)}, across ${pl(n,'receipt')}.`:`${periodName(k)}, across ${pl(n,'receipt')}.`;
   const t1=all?['This month',cur]:['All-time total',life];
   return `<section class="card peri save"><div class="label">Total discounts</div>
-    <div class="money"><span class="gr">Rp</span>${rp(amt).replace(/^(-?)Rp/,'$1')}</div><div class="cmp">${note}${base>0?` Approximately ${pct(amt/base)} of the pre-discount purchase value.`:''}</div>
+    <div class="money gr">${rp(amt)}</div><div class="cmp">${note}${base>0?` Approximately ${pct(amt/base)} of the pre-discount purchase value.`:''}</div>
     <div class="tiles"><div><span>${t1[0]}</span><b>${rp(t1[1])}</b></div><div><span>Avg. per receipt</span><b>${R.length?rp(amt/R.length):'-'}</b></div></div></section>`;
 }
 function budgetHTML(){
