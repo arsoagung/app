@@ -11,7 +11,7 @@
 
    Naikkan VERSION kalau mau buang semua cache lama.
    ═══════════════════════════════════════════════════════════════════ */
-const VERSION = 'v2';
+const VERSION = 'v3';
 const SHELL = 'shell-' + VERSION;
 const LIB   = 'lib-' + VERSION;
 const NET_TIMEOUT = 4000;
@@ -28,6 +28,7 @@ const PRECACHE = [
   'karnote/',  'karnote/index.html',
   'sehatin/',  'sehatin/index.html',
   'puasain/',  'puasain/index.html',
+  'bill-reminder/', 'bill-reminder/index.html',
   'jurnal-keuangan/', 'jurnal-keuangan/index.html',
   'ekspektasi-hidup/', 'ekspektasi-hidup/index.html',
   'sehatin/js/shared.js', 'sehatin/js/data.js'

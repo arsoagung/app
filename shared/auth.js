@@ -185,7 +185,7 @@
   /* true = boleh, false = ditolak, null = gagal ngecek (jaringan dsb) */
   async function isAllowed() {
     try {
-      var r = await client.rpc('is_allowed');
+      var r = await client.rpc((opts && opts.check) || 'is_allowed');
       if (r.error) return null;
       return r.data === true;
     } catch (e) { return null; }
@@ -193,14 +193,16 @@
 
   /* Saat offline whitelist gak bisa dicek. Kalau akun ini pernah lolos < 30 hari lalu,
      tetap boleh buka app (data di server tetap dijaga RLS, jadi aman). */
+  /* app dengan daftar anggota sendiri (opts.check) punya cache verifikasi terpisah */
+  function verifiedKey() { return opts && opts.check ? VERIFIED_KEY + '_' + opts.check : VERIFIED_KEY; }
   function verifiedRecently(id) {
     try {
-      var v = JSON.parse(localStorage.getItem(VERIFIED_KEY) || 'null');
+      var v = JSON.parse(localStorage.getItem(verifiedKey()) || 'null');
       return !!(v && v.id === id && Date.now() - v.t < VERIFIED_MAX_AGE);
     } catch (e) { return false; }
   }
   function markVerified(id) {
-    try { localStorage.setItem(VERIFIED_KEY, JSON.stringify({ id: id, t: Date.now() })); } catch (e) {}
+    try { localStorage.setItem(verifiedKey(), JSON.stringify({ id: id, t: Date.now() })); } catch (e) {}
   }
 
   async function admit(u) {
