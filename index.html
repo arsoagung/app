@@ -13,16 +13,15 @@
 <style>
 :root{--bg:#121211;--text:#f2f0ea;--text2:#8d8b84;--spring:cubic-bezier(.34,1.56,.64,1);--ease:cubic-bezier(.22,1,.36,1);}
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
-html,body{height:100%;background:var(--bg);color:var(--text);font-family:'Plus Jakarta Sans',-apple-system,BlinkMacSystemFont,sans-serif;-webkit-font-smoothing:antialiased;}
-body{display:flex;align-items:center;justify-content:center;padding:max(24px,env(safe-area-inset-top)) 24px max(24px,env(safe-area-inset-bottom));background:radial-gradient(90% 50% at 50% 0%,rgba(255,255,255,.07),transparent 65%),var(--bg);}
-main{width:100%;max-width:380px;}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:26px 22px;}
-.app{display:flex;flex-direction:column;align-items:center;gap:11px;text-decoration:none;color:inherit;animation:in .7s var(--ease) both;animation-delay:calc(var(--i) * 70ms + 60ms);}
-.app:last-child:nth-child(odd){grid-column:1/-1;width:calc(50% - 11px);justify-self:center;}
-.tile{width:100%;aspect-ratio:1;border-radius:34%;display:flex;align-items:center;justify-content:center;background:var(--bgc);color:var(--fg);box-shadow:0 20px 36px -18px var(--glow),inset 0 1px 0 rgba(255,255,255,.18);transition:transform .5s var(--spring),box-shadow .3s;}
-.tile svg{width:46%;height:46%;}
+html,body{min-height:100%;background:var(--bg);color:var(--text);font-family:'Plus Jakarta Sans',-apple-system,BlinkMacSystemFont,sans-serif;-webkit-font-smoothing:antialiased;}
+body{min-height:100vh;min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:max(24px,env(safe-area-inset-top)) 18px max(24px,env(safe-area-inset-bottom));background:radial-gradient(90% 50% at 50% 0%,rgba(255,255,255,.07),transparent 65%),var(--bg);}
+main{width:100%;max-width:440px;}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px 14px;}
+.app{display:flex;flex-direction:column;align-items:center;gap:8px;text-decoration:none;color:inherit;animation:in .7s var(--ease) both;animation-delay:calc(var(--i) * 30ms + 60ms);}
+.tile{width:100%;aspect-ratio:1;border-radius:34%;display:flex;align-items:center;justify-content:center;background:var(--bgc);color:var(--fg);box-shadow:0 12px 22px -12px var(--glow),inset 0 1px 0 rgba(255,255,255,.18);transition:transform .5s var(--spring),box-shadow .3s;}
+.tile svg{width:48%;height:48%;}
 .app:active .tile{transform:scale(.88);}
-.name{font-size:13.5px;font-weight:700;letter-spacing:-.1px;}
+.name{font-size:11px;font-weight:700;letter-spacing:-.1px;line-height:1.3;text-align:center;}
 @keyframes in{from{opacity:0;transform:translateY(22px) scale(.9);}to{opacity:1;transform:none;}}
 @media (hover:hover){.app:hover .tile{transform:scale(1.05);}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition-duration:.01s!important;}}
@@ -72,6 +71,84 @@ main{width:100%;max-width:380px;}
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="8" opacity=".3"/><path d="M12 4a8 8 0 1 1-8 8"/><circle cx="12" cy="12" r="1.8" fill="currentColor" stroke="none"/></svg>
       </div>
       <span class="name">Puasain</span>
+    </a>
+    <a class="app" href="belanja-superindo/" style="--i:7">
+      <div class="tile" style="--bgc:#ff6b5e;--fg:#210604;--glow:rgba(255,107,94,.5)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8h14l-1 12H6L5 8z"/><path d="M9 10V7a3 3 0 0 1 6 0v3"/></svg>
+      </div>
+      <span class="name">Belanjaan</span>
+    </a>
+    <a class="app" href="face-cam/" style="--i:8">
+      <div class="tile" style="--bgc:#5ec8ff;--fg:#04141d;--glow:rgba(94,200,255,.5)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 14s1.5 2 4 2 4-2 4-2M9 9.5h.01M15 9.5h.01"/></svg>
+      </div>
+      <span class="name">Face Cam</span>
+    </a>
+    <a class="app" href="umur-cam/" style="--i:9">
+      <div class="tile" style="--bgc:#a8e6a1;--fg:#08190a;--glow:rgba(168,230,161,.5)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
+      </div>
+      <span class="name">Umur Cam</span>
+    </a>
+    <a class="app" href="plat-cam/" style="--i:10">
+      <div class="tile" style="--bgc:#f4f1e8;--fg:#151513;--glow:rgba(244,241,232,.5)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="10" rx="2"/><path d="M7 12h3M14 12h3"/></svg>
+      </div>
+      <span class="name">Plat Cam</span>
+    </a>
+    <a class="app" href="maknapositif/" style="--i:11">
+      <div class="tile" style="--bgc:#2dd4bf;--fg:#04201c;--glow:rgba(45,212,191,.5)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-8-4.6-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 9c0 6.4-8 11-8 11z"/></svg>
+      </div>
+      <span class="name">Makna Positif</span>
+    </a>
+    <a class="app" href="ep-hiv.html" style="--i:12">
+      <div class="tile" style="--bgc:#6aa8ff;--fg:#06132a;--glow:rgba(106,168,255,.5)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+      </div>
+      <span class="name">Editorial Plan</span>
+    </a>
+    <a class="app" href="/mpi/tebak-kata/" style="--i:13">
+      <div class="tile" style="--bgc:#ff9f43;--fg:#241203;--glow:rgba(255,159,67,.5)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4V5z"/><path d="M9.5 9a2.5 2.5 0 1 1 2.5 2.5M12 13.5h.01"/></svg>
+      </div>
+      <span class="name">Tebak Kata</span>
+    </a>
+    <a class="app" href="/mpi/astronimation/" style="--i:14">
+      <div class="tile" style="--bgc:#4f5bd5;--fg:#fff;--glow:rgba(79,91,213,.5)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><ellipse cx="12" cy="12" rx="10" ry="4.5" transform="rotate(-20 12 12)"/></svg>
+      </div>
+      <span class="name">Astronimation</span>
+    </a>
+    <a class="app" href="/mpi/skor/" style="--i:15">
+      <div class="tile" style="--bgc:#f9d648;--fg:#1f1803;--glow:rgba(249,214,72,.5)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 20v-6M12 20V4M18 20v-10"/></svg>
+      </div>
+      <span class="name">Skor</span>
+    </a>
+    <a class="app" href="/satisfying/orbit-bounce.html" style="--i:16">
+      <div class="tile" style="--bgc:#ff7ac6;--fg:#260618;--glow:rgba(255,122,198,.5)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="15" cy="9" r="2.5"/></svg>
+      </div>
+      <span class="name">Orbit Bounce</span>
+    </a>
+    <a class="app" href="/satisfying/pendulum-wave.html" style="--i:17">
+      <div class="tile" style="--bgc:#9d8cff;--fg:#100a2b;--glow:rgba(157,140,255,.5)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h18M6 4v9M12 4v13M18 4v7"/><circle cx="6" cy="15" r="2"/><circle cx="12" cy="19" r="2"/><circle cx="18" cy="13" r="2"/></svg>
+      </div>
+      <span class="name">Pendulum Wave</span>
+    </a>
+    <a class="app" href="/satisfying/petri-duel.html" style="--i:18">
+      <div class="tile" style="--bgc:#7ee081;--fg:#071a08;--glow:rgba(126,224,129,.5)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="9" cy="10" r="2.5"/><circle cx="15" cy="15" r="1.8"/></svg>
+      </div>
+      <span class="name">Petri Duel</span>
+    </a>
+    <a class="app" href="/satisfying/samurai-split.html" style="--i:19">
+      <div class="tile" style="--bgc:#e5484d;--fg:#fff;--glow:rgba(229,72,77,.5)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20L20 4M14 4h6v6M4 14l6 6"/></svg>
+      </div>
+      <span class="name">Samurai Split</span>
     </a>
   </div>
 </main>
