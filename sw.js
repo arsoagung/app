@@ -11,7 +11,7 @@
 
    Naikkan VERSION kalau mau buang semua cache lama.
    ═══════════════════════════════════════════════════════════════════ */
-const VERSION = 'v3';
+const VERSION = 'v4';
 const SHELL = 'shell-' + VERSION;
 const LIB   = 'lib-' + VERSION;
 const NET_TIMEOUT = 4000;
@@ -31,7 +31,18 @@ const PRECACHE = [
   'bill-reminder/', 'bill-reminder/index.html',
   'jurnal-keuangan/', 'jurnal-keuangan/index.html',
   'ekspektasi-hidup/', 'ekspektasi-hidup/index.html',
-  'sehatin/js/shared.js', 'sehatin/js/data.js'
+  'sehatin/js/shared.js', 'sehatin/js/data.js',
+  'editor-pdf/',
+  'editor-pdf/index.html',
+  'editor-pdf/app.css',
+  'editor-pdf/js/inti.js',
+  'editor-pdf/js/dokumen.js',
+  'editor-pdf/js/teks.js',
+  'editor-pdf/js/objek.js',
+  'editor-pdf/js/halaman.js',
+  'editor-pdf/js/export.js',
+  'editor-pdf/js/drive.js',
+  'editor-pdf/js/main.js'
 ];
 const LIB_PRECACHE = [SDK, XLSX];
 
