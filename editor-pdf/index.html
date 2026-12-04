@@ -316,7 +316,7 @@ body.home #side,body.home #pages{display:none}
         <select class="fs" id="fontSel"></select>
         <button class="btn" id="btnSplitLines" data-i="lines" title="Paragraf ini diedit baris per baris" hidden>Pecah per baris</button>
         <button class="btn" id="btnJoinLines" data-i="para" title="Baris yang dipilih digabung jadi satu paragraf" hidden>Gabung jadi paragraf</button>
-        <button class="btn ic" id="btnFont" data-i="file" title="Font: pakai font sendiri (.ttf / .otf)" aria-label="Font"></button>
+        <button class="btn ic" id="btnFont" data-i="file" title="Upload font (.ttf / .otf), boleh pilih beberapa sekaligus" aria-label="Font"></button>
         <div class="size">
           <button class="btn ic" id="szMinus" data-i="minus" title="Perkecil"></button>
           <input id="sizeIn" type="number" min="4" max="300" step="0.5" value="12">
@@ -394,7 +394,7 @@ body.home #side,body.home #pages{display:none}
 
 <input type="file" id="fileIn" accept="application/pdf" hidden>
 <input type="file" id="multiIn" accept="application/pdf" multiple hidden>
-<input type="file" id="fontIn" accept=".ttf,.otf" hidden>
+<input type="file" id="fontIn" accept=".ttf,.otf" multiple hidden>
 <input type="file" id="imgIn" accept="image/*" hidden>
 <input type="file" id="insIn" accept="application/pdf" multiple hidden>
 <div class="pop" id="signPop" hidden></div>
@@ -498,7 +498,125 @@ function fontBytes(file){
     .then(r => { if(!r.ok) throw new Error('font ' + file + ' gagal diambil'); return r.arrayBuffer(); })
     .then(b => new Uint8Array(b)).catch(e => { delete fontData[file]; throw e; }));
 }
+
+/* ---------- font asli: dari komputer (Chrome), upload sendiri, atau bawaan dokumen ---------- */
+const fams = new Map();      // nama keluarga -> {mac, up, doc: [regular, bold, italic, bolditalic], cache, faces, pseudo}
+let macFaces = [], macState = 0;   // 0 belum, 1 memuat, 2 siap
+const norm = x => x.toLowerCase().replace(/[^a-z0-9]/g, '');
+const isLocal = key => key.startsWith('l:');
+function styleIdx(style){
+  const t = norm(style || 'regular').replace(/oblique/g, 'italic').replace(/regular|book|roman|normal/g, '');
+  return {'':0, bold:1, italic:2, bolditalic:3, italicbold:3}[t] ?? -1;
+}
+function famOf(name, pseudo){
+  let f = fams.get(name);
+  if(!f) fams.set(name, f = {mac:[], up:[], doc:[], cache:[], faces:[], pseudo: !!pseudo});
+  return f;
+}
+const srcOf = (f, v) => f.mac[v] || f.up[v] || f.doc[v];
+const pickStyle = (f, v) => [v, ...(v === 3 ? [1, 2] : []), 0, 1, 2, 3].find(i => srcOf(f, i));
+function famBytes(name, v){
+  const f = fams.get(name), i = pickStyle(f, v);
+  return f.cache[i] || (f.cache[i] = Promise.resolve(srcOf(f, i)()).catch(e => { delete f.cache[i]; throw e; }));
+}
+function hasStyle(key, k){
+  const f = fams.get(key.slice(2)); if(!f) return false;
+  return !!(k === 'bold' ? srcOf(f, 1) || srcOf(f, 3) : srcOf(f, 2) || srcOf(f, 3));
+}
+function invalidate(name){
+  const f = fams.get(name); if(!f) return;
+  f.faces.forEach(x => document.fonts.delete(x)); f.faces = []; f.cache = []; delete fontReady['l:' + name];
+}
+const cssName = name => 'EP l ' + name.replace(/["\\]/g, '');
+// macOS menyimpan sebagian font sebagai koleksi (.ttc); PDF butuh satu wajah huruf saja
+function faceFromTTC(u8, ps){
+  const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+  if(u8.length < 12 || dv.getUint32(0) !== 0x74746366) return u8;
+  const list = fontkit.create(u8).fonts;
+  const at = Math.max(0, list.findIndex(x => x.postscriptName === ps));
+  const off = dv.getUint32(12 + 4 * at), n = dv.getUint16(off + 4), head = 12 + 16 * n;
+  const recs = [...Array(n)].map((_, i) => off + 12 + 16 * i);
+  const out = new Uint8Array(head + recs.reduce((t, r) => t + ((dv.getUint32(r + 12) + 3) & ~3), 0)), o = new DataView(out.buffer);
+  out.set(u8.subarray(off, off + 12));
+  let pos = head;
+  recs.forEach((r, i) => {
+    const from = dv.getUint32(r + 8), len = dv.getUint32(r + 12), w = 12 + 16 * i;
+    out.set(u8.subarray(r, r + 8), w); o.setUint32(w + 8, pos); o.setUint32(w + 12, len);
+    out.set(u8.subarray(from, from + len), pos); pos += (len + 3) & ~3;
+  });
+  return out;
+}
+async function loadMacFonts(){
+  if(!window.queryLocalFonts || macState) return;
+  macState = 1;
+  try{
+    const list = await window.queryLocalFonts();
+    if(!list.length){ macState = 0; return; }
+    for(const fd of list){
+      if(!fd.family || fd.family[0] === '.') continue;
+      let v = styleIdx(fd.style), name = fd.family;
+      if(v < 0){ v = 0; name = fd.fullName; }     // Light, Medium, dll. berdiri sendiri
+      famOf(name, name !== fd.family).mac[v] = async () => faceFromTTC(new Uint8Array(await (await fd.blob()).arrayBuffer()), fd.postscriptName);
+      macFaces.push({ps: norm(fd.postscriptName), name});
+    }
+    macState = 2;
+    [...fams.keys()].forEach(invalidate);
+    fontsChanged();
+  }catch(e){ console.warn(e); macState = 0; }
+}
+function matchFamily(src){
+  if(!src) return null;
+  src = src.replace(/-\d+$/, '');   // sebagian pembuat PDF menempel angka acak di belakang nama
+  const n = norm(src), face = macFaces.find(f => f.ps === n);
+  if(face) return face.name;
+  const base = norm(src.split(/[,-]/)[0].replace(/(PSMT|PS|MT)$/, ''));
+  for(const name of fams.keys()) if(norm(name) === base) return name;
+  return null;
+}
+// teks yang belum disentuh selalu mengikuti font terbaik yang tersedia sekarang
+function upgradeBlocks(blocks){
+  let changed = false;
+  for(const b of blocks){
+    if(b.isNew || b.edited || !b.src) continue;
+    const m = matchFamily(b.src), want = m ? 'l:' + m : (b.sub || b.font);
+    if(b.font !== want){ b.font = want; if(b.def) b.def.font = want; changed = true; }
+  }
+  return changed;
+}
+const allBlocks = () => Object.values(state.data).flatMap(D => D.blocks);
+async function fontsChanged(){
+  refreshFontSelect();
+  if(!state.pdf) return;
+  upgradeBlocks(allBlocks());
+  await ensureFonts(allBlocks());
+  const typing = document.activeElement && document.activeElement.classList.contains('tb');
+  if(!typing){ clearSel(); remountAll(); } else allBlocks().forEach(styleBlock);
+  if(state.selSet.length) syncToolbar();
+}
+/* koleksi font upload, disimpan di browser ini */
+function libTx(mode, fn){
+  return new Promise((res, rej) => {
+    const r = indexedDB.open('editorpdf-fonts', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('f', {keyPath:'id'});
+    r.onerror = () => rej(r.error);
+    r.onsuccess = () => {
+      const db = r.result, t = db.transaction('f', mode), q = fn(t.objectStore('f'));
+      t.oncomplete = () => { db.close(); res(q.result); };
+      t.onerror = () => { db.close(); rej(t.error); };
+    };
+  });
+}
+function addUpload(rec){ famOf(rec.family, rec.pseudo).up[rec.v] = () => rec.bytes; invalidate(rec.family); }
+
 function ensureFont(key){
+  if(isLocal(key)){
+    const name = key.slice(2), f = fams.get(name);
+    if(!f) return Promise.resolve();
+    return fontReady[key] || (fontReady[key] = Promise.all(VARIANT.map(async (v, i) => {
+      const ff = new FontFace(cssName(name), (await famBytes(name, i)).slice().buffer, {weight: i % 2 ? '700' : '400', style: i > 1 ? 'italic' : 'normal'});
+      await ff.load(); document.fonts.add(ff); f.faces.push(ff);
+    })).catch(e => { delete fontReady[key]; throw e; }));
+  }
   if(!WEB[key]) return Promise.resolve();
   return fontReady[key] || (fontReady[key] = Promise.all(VARIANT.map(async (v, i) => {
     const ff = new FontFace('EP ' + key, (await fontBytes(key + '-' + v)).slice().buffer, {weight: i % 2 ? '700' : '400', style: i > 1 ? 'italic' : 'normal'});
@@ -506,9 +624,10 @@ function ensureFont(key){
   })).catch(e => { delete fontReady[key]; throw e; }));
 }
 const ensureFonts = blocks => Promise.all([...new Set(blocks.map(b => b.font))].map(ensureFont))
-  .catch(e => { console.warn(e); toast('Font pengganti gagal dimuat, cek koneksi', 4000); });
+  .catch(e => { console.warn(e); toast('Ada font yang gagal dimuat', 4000); });
 
 function cssFamily(key){
+  if(isLocal(key)) return `"${cssName(key.slice(2))}",Arial,sans-serif`;
   if(WEB[key]) return `"EP ${key}",${WEB[key]}`;
   if(key === 'Times') return '"Times New Roman",Times,serif';
   if(key === 'Courier') return '"Courier New",Courier,monospace';
@@ -559,6 +678,7 @@ function restore(str){
   const s = JSON.parse(str), prevSig = JSON.stringify(state.pages);
   state.pages = s.pages; state.data = {};
   for(const n in s.data) state.data[n] = s.data[n];
+  upgradeBlocks(allBlocks());
   clearSel();
   const ok = state.pages.every(p => { const d = state.dom[p.src]; return !d || !d.layer || state.data[p.src]; });
   if(prevSig !== JSON.stringify(state.pages) || !ok){ const st = stage.scrollTop; buildPages(); buildThumbs(); stage.scrollTop = st; }
@@ -879,11 +999,13 @@ async function renderPage(n){
     const blocks = await extractBlocks(n, page, vp, ctx, os);
     if(gen !== state.gen) return;
     if(!state.data[n]){
+      upgradeBlocks(blocks);
       state.data[n] = {blocks, shapes: state.stash[n] || []}; delete state.stash[n];
       registerExtracted(n);
     }
   }
   if(gen !== state.gen) return;
+  upgradeBlocks(state.data[n] ? state.data[n].blocks : []);
   await ensureFonts(state.data[n] ? state.data[n].blocks : []);
   if(gen !== state.gen) return;
   const layer = document.createElement('div'); layer.className = 'layer';
@@ -919,8 +1041,9 @@ async function extractBlocks(n, page, vp, ctx, os){
     else if(/times ?new ?roman|tinos|liberation ?serif/i.test(name)) font = 'Tinos';
     else if(/mono|courier|consol/i.test(name) || gen === 'monospace') font = 'Courier';
     else if((/times|serif|georgia|garamond|minion|cambria|roman|palatino|bookman/i.test(name) && !/sans/i.test(name)) || gen === 'serif') font = 'Times';
+    const src = name.replace(/^[A-Z]{6}\+/, ''), real = matchFamily(src);
     return finfo[fn] = {
-      font,
+      font: real ? 'l:' + real : font, sub: font, src,
       bold: b || /bold|black|heavy|semibold|demi/i.test(name),
       italic: i || /italic|oblique/i.test(name)
     };
@@ -996,7 +1119,7 @@ function makeBlock(n, ls, lhPt, x0, indent){
     id: ++uidN, page: n, text, orig: text, parts: ls,
     x: x0, y: F.y, w, fs, indent: indent || 0, bw: flow ? w + F.fs * 0.35 : null, hard: cnt > 1 && !flow,
     n: cnt, lhr: cnt > 1 ? Math.min(3, Math.max(1, lhPt / F.fs)) : 1.2, align: justify ? 'justify' : 'left',
-    font: F.fi.font, bold: F.fi.bold, italic: F.fi.italic,
+    font: F.fi.font, sub: F.fi.sub, src: F.fi.src, bold: F.fi.bold, italic: F.fi.italic,
     color: '#000000', bg: '#ffffff', edited: false, isNew: false
   };
 }
@@ -1549,9 +1672,19 @@ function startMarquee(ev, n){
 /* ================= toolbar ================= */
 function refreshFontSelect(){
   const s = $('#fontSel'), v = s.value;
-  s.innerHTML = '<optgroup label="Bawaan PDF"><option value="Helvetica">Sans (Helvetica)</option><option value="Times">Serif (Times)</option><option value="Courier">Mono (Courier)</option></optgroup>'
-    + '<optgroup label="Setara font Office"><option value="Carlito">Carlito (Calibri)</option><option value="Arimo">Arimo (Arial)</option><option value="Tinos">Tinos (Times New Roman)</option></optgroup>'
-    + (state.custom.length ? '<optgroup label="Font sendiri">' + state.custom.map((c,i) => `<option value="c${i}">${c.name.replace(/</g,'&lt;')}</option>`).join('') + '</optgroup>' : '');
+  const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+  const group = (label, names) => names.length ? `<optgroup label="${label}">` + names.map(n => `<option value="l:${esc(n)}">${esc(n)}</option>`).join('') + '</optgroup>' : '';
+  const names = [...fams.keys()].sort((a, b) => a.localeCompare(b)), used = new Set(allBlocks().map(b => b.font));
+  const main = ['Arial', 'Calibri', 'Times New Roman'].filter(n => fams.has(n)), rest = names.filter(n => !main.includes(n));
+  const up = rest.filter(n => fams.get(n).up.length), mac = rest.filter(n => !up.includes(n) && fams.get(n).mac.length && (!fams.get(n).pseudo || used.has('l:' + n)));
+  const doc = rest.filter(n => !fams.get(n).up.length && !fams.get(n).mac.length);
+  s.innerHTML = '<option id="optSrc" disabled hidden></option>'
+    + group('Font asli', main) + group('Font upload', up) + group('Font dokumen', doc)
+    + '<optgroup label="Bawaan PDF"><option value="Helvetica">Sans (Helvetica)</option><option value="Times">Serif (Times)</option><option value="Courier">Mono (Courier)</option></optgroup>'
+    + '<optgroup label="Pengganti font Office"><option value="Carlito">Carlito (mirip Calibri)</option><option value="Arimo">Arimo (mirip Arial)</option><option value="Tinos">Tinos (mirip Times New Roman)</option></optgroup>'
+    + (state.custom.length ? '<optgroup label="Font sendiri">' + state.custom.map((c,i) => `<option value="c${i}">${esc(c.name)}</option>`).join('') + '</optgroup>' : '')
+    + group('Font komputer', mac)
+    + (window.queryLocalFonts && macState !== 2 ? '<option value="mac:ask">Ambil font dari komputer…</option>' : '');
   if(v) s.value = v;
 }
 refreshFontSelect();
@@ -1584,11 +1717,14 @@ function fillToolbar(){
   const b = bl[bl.length - 1];
   if(!b) return;
   $('#fontSel').value = b.font;
+  const os = $('#optSrc'); os.hidden = !b.src; os.textContent = b.src ? 'Asli di PDF: ' + b.src : '';
+  $('#fontSel').title = b.src ? 'Font asli di PDF: ' + b.src : 'Font';
   if(document.activeElement !== $('#sizeIn')) $('#sizeIn').value = +b.fs.toFixed(1);
   if(document.activeElement !== $('#lhIn')) $('#lhIn').value = +b.lhr.toFixed(2);
   const cust = b.font[0] === 'c';
   $('#btnB').classList.toggle('on', b.bold); $('#btnI').classList.toggle('on', b.italic);
-  $('#btnB').classList.toggle('dim', cust); $('#btnI').classList.toggle('dim', cust);
+  const off = k => cust || (isLocal(b.font) && !b[k] && !hasStyle(b.font, k));
+  $('#btnB').classList.toggle('dim', off('bold')); $('#btnI').classList.toggle('dim', off('italic'));
   ['alL','alC','alR','alJ'].forEach((id, i) => $('#' + id).classList.toggle('on', (b.align || 'left') === ['left','center','right','justify'][i]));
   $('#colorIn').value = b.color;
 }
@@ -1604,13 +1740,24 @@ function mutateShape(fn){
   sh.forEach(s => { fn(s); styleShape(s); });
   markDirty(); syncToolbar();
 }
-function toggle(k){ mutate(b => { if(b.font[0] !== 'c') b[k] = !b[k]; }); }
+function toggle(k){
+  mutate(b => {
+    if(b.font[0] === 'c') return;
+    if(isLocal(b.font) && !b[k] && !hasStyle(b.font, k)){ toast('File ' + (k === 'bold' ? 'Bold' : 'Italic') + ' buat font ini belum ada'); return; }
+    b[k] = !b[k];
+  });
+}
 
 // tombol toolbar jangan nyuri fokus dari teks
 document.querySelectorAll('.fmt .btn').forEach(x => x.addEventListener('mousedown', e => e.preventDefault()));
 
 $('#fontSel').onchange = async e => {
   const key = e.target.value;
+  if(key === 'mac:ask'){
+    await loadMacFonts(); syncToolbar();
+    if(macState !== 2) toast('Font komputer belum bisa dibaca. Cek izin "Fonts" di ikon sebelah alamat web', 5000);
+    return;
+  }
   try{ await ensureFont(key); }catch(err){ toast('Font gagal dimuat, cek koneksi', 4000); return; }
   mutate(b => { b.font = key; if(b.font[0] === 'c'){ b.bold = false; b.italic = false; } });
 };
@@ -1759,6 +1906,7 @@ function setTool(t){
   if(t === 'select' || t === 'edit') baseTool = t;
   const draw = t && t !== 'select' && t !== 'edit' && before !== t ? t : null;
   state.tool = draw || (baseTool === 'select' ? 'select' : null);
+  if(!state.tool || t === 'text') loadMacFonts();   // izin font diminta saat mulai berurusan sama teks
   for(const k in toolBtn) $(toolBtn[k]).classList.toggle('on', state.tool === k);
   $('#btnEdit').classList.toggle('on', !state.tool);
   stage.classList.toggle('adding', !!state.tool && state.tool !== 'select');
@@ -1845,23 +1993,31 @@ function placeText(ev, n){
   const sel = getSelection(); sel.removeAllRanges(); sel.addRange(rg);
 }
 
-/* ================= font sendiri ================= */
+/* ================= upload font ================= */
 $('#btnFont').onclick = () => $('#fontIn').click();
 $('#fontIn').onchange = async e => {
-  const file = e.target.files[0]; e.target.value = '';
-  if(!file) return;
-  try{
-    const buf = await file.arrayBuffer();
-    const idx = state.custom.length, family = 'CF' + idx + '_' + Date.now();
-    const ff = new FontFace(family, buf.slice(0)); await ff.load(); document.fonts.add(ff);
-    const name = file.name.replace(/\.(ttf|otf)$/i, '');
-    state.custom.push({name, bytes: new Uint8Array(buf), family});
-    refreshFontSelect();
-    if(state.selSet.some(o => !o.kind)) mutate(b => { b.font = 'c' + idx; b.bold = false; b.italic = false; });
-    toast('Font "' + name + '" ditambahkan');
-  }catch(err){
-    toast('Font nggak bisa dibaca, coba file .ttf lain', 4000);
+  const files = [...e.target.files]; e.target.value = '';
+  const added = [], bad = [];
+  for(const file of files){
+    try{
+      const bytes = new Uint8Array(await file.arrayBuffer()), info = fontkit.create(bytes);
+      await new FontFace('EP cek', bytes.slice().buffer).load();
+      let v = styleIdx(info.subfamilyName), family = info.familyName, pseudo = false;
+      if(v < 0){ v = 0; family = info.fullName; pseudo = true; }
+      const rec = {id: family + '|' + v, family, v, pseudo: false, bytes};
+      addUpload(rec); added.push(family);
+      try{ await libTx('readwrite', st => st.put(rec)); }catch(err){ console.warn(err); }
+    }catch(err){ console.warn(err); bad.push(file.name); }
   }
+  if(!added.length){ if(bad.length) toast('Font nggak bisa dibaca, coba file .ttf / .otf lain', 4000); return; }
+  const key = 'l:' + added[0], chosen = state.selSet.filter(o => !o.kind);
+  await fontsChanged();
+  try{ await ensureFont(key); }catch(err){ console.warn(err); }
+  if(chosen.length){
+    clearSel(); chosen.forEach(o => { const b = allBlocks().find(x => x.id === o.id); if(b && b.el) addSel(b); });
+    mutate(b => { b.font = key; b.bold = b.bold && hasStyle(key, 'bold'); b.italic = b.italic && hasStyle(key, 'italic'); });
+  }
+  toast('Font ' + [...new Set(added)].join(', ') + ' tersimpan di browser ini' + (bad.length ? '. Gagal: ' + bad.join(', ') : ''), 4500);
 };
 
 let leaving = false;
@@ -2197,9 +2353,15 @@ async function buildPdf(){
       if(!cache[file]) cache[file] = await doc.embedFont(await fontBytes(file), EMBED);
       return {f:cache[file], isStd:false};
     }
+    if(isLocal(b.font) && fams.has(b.font.slice(2))){
+      const name = b.font.slice(2), i = pickStyle(fams.get(name), (b.bold ? 1 : 0) + (b.italic ? 2 : 0)), key = b.font + '|' + i;
+      if(!cache[key]) cache[key] = await doc.embedFont(await famBytes(name, i), EMBED);
+      return {f:cache[key], isStd:false};
+    }
     if(b.font[0] !== 'c'){
-      const idx = (b.bold ? 1 : 0) + (b.italic ? 2 : 0), key = b.font + idx;
-      if(!cache[key]) cache[key] = await doc.embedFont(StandardFonts[std[b.font][idx]]);
+      const idx = (b.bold ? 1 : 0) + (b.italic ? 2 : 0), base = std[b.font] ? b.font : 'Helvetica', key = base + idx;
+      if(base !== b.font) substituted = true;
+      if(!cache[key]) cache[key] = await doc.embedFont(StandardFonts[std[base][idx]]);
       return {f:cache[key], isStd:true};
     }
     if(!cache[b.font]) cache[b.font] = await doc.embedFont(state.custom[+b.font.slice(1)].bytes, EMBED);
@@ -2463,9 +2625,17 @@ async function serializeProject(){
   const images = {}, custom = [];
   for(const id of used){ const im = state.images[id]; size += im.bytes.length; images[id] = {mime: im.mime, w: im.w, h: im.h, b64: await toB64(new Blob([im.bytes]))}; }
   for(const c of state.custom){ size += c.bytes.length; custom.push({name: c.name, b64: await toB64(new Blob([c.bytes]))}); }
+  // font asli yang dipakai ikut disimpan, supaya tampil sama di perangkat lain
+  const need = new Map(), local = [];
+  for(const b of allBlocks()){
+    if(!b.edited || !isLocal(b.font) || !fams.has(b.font.slice(2))) continue;
+    const family = b.font.slice(2), f = fams.get(family);
+    for(const want of [0, (b.bold ? 1 : 0) + (b.italic ? 2 : 0)]){ const v = pickStyle(f, want); need.set(family + '|' + v, {family, v, pseudo: f.pseudo}); }
+  }
+  for(const r of need.values()){ const bytes = await famBytes(r.family, r.v); size += bytes.length; local.push({...r, b64: await toB64(new Blob([bytes]))}); }
   const stash = {};
   for(const n in state.stash) stash[n] = state.stash[n].map(pickO);
-  return {size, json: JSON.stringify({v:1, pages: state_.pages, data: state_.data, stash, group: state.group, fresh: state.fresh, altered: state.altered, uid: uidN, images, custom})};
+  return {size, json: JSON.stringify({v:1, pages: state_.pages, data: state_.data, stash, group: state.group, fresh: state.fresh, altered: state.altered, uid: uidN, images, custom, local})};
 }
 
 // font harus terdaftar dulu sebelum halaman digambar
@@ -2552,6 +2722,10 @@ async function openDoc(item){
     toast('Mengambil dari Drive…', 60000);
     const d = await api('load', {id: item.id}), p = JSON.parse(d.edit);
     p.fonts = await loadFonts(p.custom || []);
+    for(const r of p.local || []){
+      const f = famOf(r.family, r.pseudo), bytes = fromB64(r.b64);
+      if(!srcOf(f, r.v)){ f.doc[r.v] = () => bytes; invalidate(r.family); }
+    }
     await loadFile(new File([fromB64(d.pdf)], d.name + '.pdf', {type:'application/pdf'}), p, {driveId: item.id});
   }catch(err){ console.error(err); toast('Gagal membuka: ' + err.message, 6000); }
   finally{ opening = false; }
@@ -2700,6 +2874,14 @@ document.addEventListener('keydown', e => {
     markDirty();
   }
 });
+
+/* font: koleksi upload, plus font komputer kalau izinnya sudah pernah diberikan */
+libTx('readonly', st => st.getAll()).then(rs => { rs.forEach(addUpload); if(rs.length) fontsChanged(); }).catch(e => console.warn(e));
+if(navigator.permissions) navigator.permissions.query({name:'local-fonts'}).then(p => {
+  if(p.state !== 'granted') return;
+  loadMacFonts();
+  addEventListener('pointerdown', () => loadMacFonts(), {once:true, capture:true});
+}).catch(() => {});
 </script>
 </body>
 </html>
