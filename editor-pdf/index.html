@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#262626">
 <title>Editor PDF</title>
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -30,7 +32,8 @@ body{margin:0;display:flex;flex-direction:column;background:var(--bg);color:var(
 .bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:10px 16px;background:var(--panel);
   box-shadow:0 2px 18px rgba(0,0,0,.45);position:relative;z-index:6}
 .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:15px;margin-right:6px}
-.logo{width:32px;height:32px;border-radius:10px;background:#E5322D;color:#fff;display:grid;place-items:center}
+.logo{width:34px;height:34px;display:block}
+.brand{cursor:pointer;border:0;background:none;padding:0;color:inherit;font-family:inherit}
 .grp{display:flex;align-items:center;gap:6px}
 .grp.right{margin-left:auto}
 .row2{flex-basis:100%;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
@@ -69,7 +72,7 @@ input[type=range]{width:96px;accent-color:var(--accent);cursor:pointer}
 
 /* ---------- layout ---------- */
 .work{flex:1;display:flex;min-height:0}
-#side{width:184px;flex:none;background:var(--panel);overflow-y:auto;padding:14px 12px;box-shadow:2px 0 18px rgba(0,0,0,.35);position:relative;z-index:4}
+#side{order:2;width:184px;flex:none;background:var(--panel);overflow-y:auto;padding:14px 12px;box-shadow:-2px 0 18px rgba(0,0,0,.35);position:relative;z-index:4}
 .th{position:relative;margin-bottom:10px;cursor:grab;text-align:center;border-radius:10px;padding:8px 6px 6px;transition:background .12s}
 .th:hover{background:var(--soft)}
 .th.over{background:var(--accent-soft)}
@@ -144,8 +147,9 @@ input[type=range]{width:96px;accent-color:var(--accent);cursor:pointer}
 .card .rm{position:absolute;top:16px;right:16px;width:30px;height:30px;border:0;border-radius:9px;background:rgba(15,15,15,.82);color:#fff;display:grid;place-items:center;cursor:pointer;opacity:0}
 .card:hover .rm,.card .rm:focus-visible{opacity:1}
 @media (hover:none){.card .rm{opacity:1}}
-#hist{position:fixed;inset:0;z-index:15;background:rgba(10,10,10,.97);overflow:auto;padding:28px 24px;display:flex;flex-direction:column;align-items:center}
-#hist .top{width:min(900px,100%);display:flex;justify-content:flex-end;margin-bottom:8px}
+#btnBack{flex:none;margin-bottom:16px}
+body.home .row2{flex-basis:auto;margin-left:auto}
+body.home .fmt,body.home #btnFont,body.home #btnGroup,body.home #btnSave,body.home #side,body.home #pages,body.home .bar .grp:not(:first-of-type){display:none}
 
 #toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,20px);background:var(--ink);color:var(--bg);padding:11px 18px;border-radius:12px;
   font-weight:600;font-size:13px;opacity:0;pointer-events:none;transition:all .25s;z-index:20;max-width:90vw}
@@ -163,19 +167,19 @@ input[type=range]{width:96px;accent-color:var(--accent);cursor:pointer}
 <body>
 
 <header class="bar">
-  <div class="brand"><div class="logo" data-i="type"></div>Editor PDF</div>
+  <button class="brand" id="brand" title="Beranda"><img class="logo" src="icon-192.png" alt="">Editor PDF</button>
 
   <div class="grp">
-    <button class="btn" id="btnOpen" data-i="upload">Buka PDF</button>
-    <button class="btn" id="btnSide" data-i="pages" disabled title="Panel halaman: putar, hapus, urutkan">Halaman</button>
+    <button class="btn ic" id="btnHome" data-i="home" title="Beranda" aria-label="Beranda"></button>
+    <button class="btn ic" id="btnOpen" data-i="upload" title="Buka PDF" aria-label="Buka PDF"></button>
   </div>
 
   <div class="grp">
-    <button class="btn" id="btnAdd" data-i="type" disabled title="Klik di halaman buat naruh teks baru">Teks</button>
-    <button class="btn" id="btnRect" data-i="square" disabled title="Drag di halaman buat bikin kotak">Kotak</button>
-    <button class="btn" id="btnHl" data-i="pen" disabled title="Drag di atas teks buat menyorot">Sorot</button>
-    <button class="btn" id="btnImg" data-i="image" disabled title="Sisipkan gambar (PNG / JPG)">Gambar</button>
-    <button class="btn" id="btnRedact" data-i="eyeoff" disabled title="Drag buat menghitamkan area. Halaman itu diratakan jadi gambar saat disimpan">Redaksi</button>
+    <button class="btn ic" id="btnAdd" data-i="type" disabled title="Teks: klik di halaman buat naruh teks baru" aria-label="Teks"></button>
+    <button class="btn ic" id="btnRect" data-i="square" disabled title="Kotak: drag di halaman buat bikin kotak" aria-label="Kotak"></button>
+    <button class="btn ic" id="btnHl" data-i="pen" disabled title="Sorot: drag di atas teks buat menyorot" aria-label="Sorot"></button>
+    <button class="btn ic" id="btnImg" data-i="image" disabled title="Gambar: sisipkan PNG / JPG" aria-label="Gambar"></button>
+    <button class="btn ic" id="btnRedact" data-i="eyeoff" disabled title="Redaksi: drag buat menghitamkan area. Halaman itu diratakan jadi gambar saat disimpan" aria-label="Redaksi"></button>
   </div>
 
   <div class="grp">
@@ -184,6 +188,7 @@ input[type=range]{width:96px;accent-color:var(--accent);cursor:pointer}
   </div>
 
   <div class="grp right">
+    <button class="btn ic" id="btnSide" data-i="panel" disabled title="Panel halaman: putar, hapus, urutkan" aria-label="Halaman"></button>
     <button class="btn ic" id="zOut" data-i="minus" title="Zoom out"></button>
     <span class="zoomLbl" id="zoomLbl">100%</span>
     <button class="btn ic" id="zIn" data-i="plus" title="Zoom in"></button>
@@ -229,11 +234,10 @@ input[type=range]{width:96px;accent-color:var(--accent);cursor:pointer}
       <button class="btn ic" id="btnReset" data-i="reset" title="Kembalikan ke teks asli" hidden></button>
       <button class="btn ic" id="btnDel" data-i="trash" title="Hapus (Delete)"></button>
     </div>
-    <button class="btn" id="btnFont" data-i="file" title="Pakai font sendiri (.ttf / .otf)">Font</button>
-    <button class="btn on" id="btnGroup" data-i="para" title="Gabung baris jadi paragraf (mati = edit per baris)">Paragraf</button>
+    <button class="btn ic" id="btnFont" data-i="file" title="Font: pakai font sendiri (.ttf / .otf)" aria-label="Font"></button>
+    <button class="btn ic on" id="btnGroup" data-i="para" title="Paragraf: gabung baris jadi paragraf (mati = edit per baris)" aria-label="Paragraf"></button>
     <div class="cloud">
-      <button class="btn" id="btnSave" data-i="cloud" disabled title="Simpan ke Google Drive, bisa diedit lagi nanti">Simpan</button>
-      <button class="btn" id="btnHist" data-i="clock" title="Dokumen yang tersimpan di Drive">Riwayat</button>
+      <button class="btn ic" id="btnSave" data-i="cloud" disabled title="Simpan ke Drive" aria-label="Simpan"></button>
       <button class="btn ic" id="btnOut" data-i="logout" title="Keluar"></button>
     </div>
   </div>
@@ -243,6 +247,7 @@ input[type=range]{width:96px;accent-color:var(--accent);cursor:pointer}
   <aside id="side" hidden><div id="thumbs"></div></aside>
   <main id="stage">
     <div id="empty">
+      <button class="btn primary" id="btnBack" data-i="back" hidden>Kembali ke dokumen</button>
       <div class="drop">
         <div class="big" data-i="filebig"></div>
         <h2>Tarik PDF ke sini</h2>
@@ -255,8 +260,6 @@ input[type=range]{width:96px;accent-color:var(--accent);cursor:pointer}
     <div id="pages"></div>
   </main>
 </div>
-
-<div id="hist" hidden><div class="top"><button class="btn" id="histClose">Tutup</button></div><section class="hs"></section></div>
 
 <input type="file" id="fileIn" accept="application/pdf" hidden>
 <input type="file" id="fontIn" accept=".ttf,.otf" hidden>
@@ -287,6 +290,9 @@ const P = {
   cloud:'<path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/>',
   clock:'<circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/>',
   logout:'<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/>',
+  home:'<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h5v-6h4v6h5V9.5"/>',
+  panel:'<rect x="3" y="3" width="18" height="18" rx="2"/><line x1="15" y1="3" x2="15" y2="21"/>',
+  back:'<line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/>',
   chevron:'<polyline points="6 9 12 15 18 9"/>',
   upload:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>',
   download:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>',
@@ -317,7 +323,7 @@ const P = {
 const svg = (p, s = 17) => `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
 document.querySelectorAll('[data-i]').forEach(el => {
   const big = el.dataset.i === 'filebig';
-  el.insertAdjacentHTML('afterbegin', svg(P[el.dataset.i], big ? 32 : (el.classList.contains('logo') ? 18 : 17)));
+  el.insertAdjacentHTML('afterbegin', svg(P[el.dataset.i], big ? 32 : (17)));
 });
 
 /* ================= util ================= */
@@ -416,7 +422,7 @@ async function loadFile(file, saved){
     for(let i = 1; i <= state.pdf.numPages; i++){ state.pageObjs[i] = await state.pdf.getPage(i); state.pages.push({src:i, rot:0}); }
     const v = state.pageObjs[1].getViewport({scale:1});
     state.scale = Math.max(.6, Math.min(1.6, (stage.clientWidth - 48) / v.width));
-    $('#empty').hidden = true;
+    document.body.classList.remove('home'); $('#empty').hidden = true;
     ['#btnDl','#btnDlMore','#btnAdd','#btnRect','#btnHl','#btnImg','#btnRedact','#btnSide'].forEach(s => $(s).disabled = false);
     $('#side').hidden = false; $('#btnSide').classList.add('on');
     state.driveId = null; state.cloudDirty = false; state.rev = 0;
@@ -1432,6 +1438,25 @@ $('#dlMenu').onclick = e => {
 document.addEventListener('mousedown', e => { if(!e.target.closest('.dl')) $('#dlMenu').hidden = true; }, true);
 document.addEventListener('keydown', e => { if(e.key === 'Escape') $('#dlMenu').hidden = true; });
 
+/* ================= beranda ================= */
+let homeScroll = 0;
+const atHome = () => document.body.classList.contains('home');
+function showHome(){
+  if(state.pdf && !atHome()){
+    homeScroll = stage.scrollTop;
+    setTool(null); clearSel();
+    if(document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    document.body.classList.add('home');
+    $('#empty').hidden = false; $('#btnBack').hidden = false; stage.scrollTop = 0;
+  }
+  refreshList();
+}
+function hideHome(){
+  if(!atHome()) return;
+  document.body.classList.remove('home');
+  $('#empty').hidden = true; stage.scrollTop = homeScroll;
+}
+
 /* ================= simpan ke Drive & riwayat ================= */
 const GAS_URL = 'https://script.google.com/macros/s/AKfycbzsRI1ytPKG7l7OO_8v2_FUL1xiM_NmFTv-LOfpJ0kRPNEQASZQxHtZW1xOWYHAuvXp6A/exec';   // deploy editor-pdf/Code.gs
 const MAX_SAVE = 25 * 1024 * 1024;        // batas PDF + gambar + font per dokumen
@@ -1541,7 +1566,7 @@ async function openDoc(item){
     const d = await api('load', {id: item.id}), p = JSON.parse(d.edit);
     p.fonts = await loadFonts(p.custom || []);
     if(await loadFile(new File([fromB64(d.pdf)], d.name + '.pdf', {type:'application/pdf'}), p)){
-      state.driveId = item.id; $('#hist').hidden = true;
+      state.driveId = item.id;
     }
   }catch(err){ console.error(err); toast('Gagal membuka: ' + err.message, 6000); }
 }
@@ -1590,13 +1615,12 @@ async function refreshList(){
 }
 
 $('#btnSave').onclick = saveDrive;
-$('#btnHist').onclick = () => { clearSel(); $('#hist').hidden = false; refreshList(); };
-$('#histClose').onclick = () => $('#hist').hidden = true;
-document.addEventListener('keydown', e => { if(e.key === 'Escape') $('#hist').hidden = true; });
+$('#btnHome').onclick = $('#brand').onclick = () => showHome();
+$('#btnBack').onclick = () => hideHome();
 $('#btnOut').onclick = () => { if(!state.cloudDirty || confirm('Ada perubahan yang belum disimpan ke Drive. Tetap keluar?')) Auth.signOut(); };
 
 Auth.init({
-  name:'Editor PDF', tagline:'Edit PDF, simpan ke Drive', accent:'#1473E6', icon: svg(P.type, 38),
+  name:'Editor PDF', tagline:'Edit PDF, simpan ke Drive', accent:'#D30910', icon: '<img src="icon-192.png" alt="" style="width:100%;height:100%">',
   onSignIn: () => refreshList(),
   onSignOut: () => { state.dirty = false; location.reload(); }
 });
@@ -1610,7 +1634,7 @@ document.addEventListener('keydown', e => {
     exportPdf();
     return;
   }
-  if(!state.pdf) return;
+  if(!state.pdf || atHome()) return;
   if(mod && k === 'z'){ e.preventDefault(); if(e.shiftKey) redo(); else undo(); return; }
   if(mod && k === 'y'){ e.preventDefault(); redo(); return; }
   const a = document.activeElement;
