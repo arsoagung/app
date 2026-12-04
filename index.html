@@ -22,6 +22,12 @@ main{width:100%;max-width:440px;}
 .tile svg{width:48%;height:48%;}
 .app:active .tile{transform:scale(.88);}
 .name{font-size:11px;font-weight:700;letter-spacing:-.1px;line-height:1.3;text-align:center;}
+.cheer{display:flex;align-items:center;gap:14px;max-width:360px;margin:0 auto 24px;padding:18px;border-radius:28px;background:linear-gradient(135deg,#ffd978,#ff9f6b);color:#2a1503;animation:in .7s var(--ease) both;}
+.medal{width:52px;height:52px;flex-shrink:0;border-radius:18px;background:rgba(42,21,3,.12);display:flex;align-items:center;justify-content:center;}
+.medal svg{width:28px;height:28px;}
+h1{font-size:19px;font-weight:800;letter-spacing:-.4px;margin-bottom:3px;}
+.cheer p{font-size:12.5px;font-weight:600;line-height:1.5;}
+.cheer b{font-weight:800;font-variant-numeric:tabular-nums;}
 .folders{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 18px;max-width:360px;margin:0 auto;}
 .folder{display:flex;flex-direction:column;align-items:center;text-decoration:none;color:inherit;animation:in .7s var(--ease) both;animation-delay:calc(var(--i) * 60ms + 60ms);}
 .box{width:100%;aspect-ratio:1;border-radius:30%;background:rgba(255,255,255,.07);display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:9%;padding:15%;transition:transform .5s var(--spring),background .3s;}
@@ -50,6 +56,15 @@ body.locked{overflow:hidden;}
 </head>
 <body>
 <main>
+  <header class="cheer">
+    <div class="medal" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4h8v5a4 4 0 0 1-8 0V4zM8 6H4v1a4 4 0 0 0 4 4M16 6h4v1a4 4 0 0 1-4 4M12 13v4M8 20h8M10 17h4v3h-4z"/></svg>
+    </div>
+    <div>
+      <h1>Selamat, Arso!</h1>
+      <p><b id="total">22</b> aplikasi udah lo bikin. Skill lo beneran nambah, bangga dikit boleh.</p>
+    </div>
+  </header>
   <nav class="folders" aria-label="Kategori aplikasi">
     <a class="folder" href="#jurnal" style="--i:0">
       <div class="box" aria-hidden="true"></div>
@@ -267,6 +282,9 @@ body.locked{overflow:hidden;}
     f.addEventListener('click', function () { opened = true; last = f; });
   });
 
+  /* jumlah aplikasi dihitung otomatis dari isi folder */
+  document.getElementById('total').textContent = document.querySelectorAll('.panel .app').length;
+
   function render() {
     var id = location.hash.slice(1), active = null;
     panels.forEach(function (p) {
@@ -275,6 +293,7 @@ body.locked{overflow:hidden;}
     });
     document.body.classList.toggle('locked', !!active);
     document.querySelector('.folders').inert = !!active;
+    document.querySelector('.cheer').inert = !!active;
     if (active) active.querySelector('.close').focus({ preventScroll: true });
     else if (last) last.focus({ preventScroll: true });
   }
