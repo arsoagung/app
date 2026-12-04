@@ -152,7 +152,8 @@ input[type=range]{width:96px;accent-color:var(--accent);cursor:pointer}
 .textLayer[data-main-rotation="90"]{transform:rotate(90deg) translateY(-100%)}
 .textLayer[data-main-rotation="180"]{transform:rotate(180deg) translate(-100%,-100%)}
 .textLayer[data-main-rotation="270"]{transform:rotate(270deg) translateX(-100%)}
-.picking .sh,.picking .tb,.picking #mh,.picking .wk{pointer-events:none}
+.picking .tb,.picking #mh,.picking .wk,.picking .sh.hl{pointer-events:none}
+.picking .sh:not(.hl){z-index:4}
 .picking .tb:not(.ed){display:none}
 .picking .tb.ed{pointer-events:auto;z-index:4;user-select:text;-webkit-user-select:text;-webkit-user-modify:read-only;cursor:text;box-shadow:none}
 
@@ -175,7 +176,7 @@ input[type=range]{width:96px;accent-color:var(--accent);cursor:pointer}
 
 /* ---------- empty ---------- */
 #empty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;overflow:auto;padding:24px}
-.mk{width:min(900px,100%);margin:auto 0;flex:none;padding:24px 0}
+.mk{width:min(900px,100%);margin:0 0 auto;flex:none;padding:clamp(0px,4vh,48px) 0 24px}
 .mk h2{margin:0 0 24px;text-align:center;font-size:26px;font-weight:700}
 .mkbody{display:flex;gap:20px;align-items:stretch}
 .modes{display:flex;flex-direction:column;gap:6px;width:190px;flex:none}
@@ -192,7 +193,7 @@ input[type=range]{width:96px;accent-color:var(--accent);cursor:pointer}
 @media (max-width:640px){.mkbody{flex-direction:column;gap:12px}.modes{width:auto;flex-direction:row;overflow-x:auto}.modes button{flex:1 0 auto;justify-content:center;height:40px;padding:0 8px;font-size:13px}.modes button svg{display:none}}
 
 /* ---------- susun file sebelum digabung ---------- */
-.arr{width:min(900px,100%);margin:auto 0;flex:none;padding:8px 0 20px}
+.arr{width:min(900px,100%);margin:0 0 auto;flex:none;padding:clamp(8px,5vh,56px) 0 20px}
 .arr h2{margin:0 0 6px;font-size:22px}
 .arr p{margin:0 0 20px;color:var(--muted);line-height:1.6}
 .agrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}
@@ -214,6 +215,12 @@ input[type=range]{width:96px;accent-color:var(--accent);cursor:pointer}
 
 /* ---------- riwayat (Drive) ---------- */
 .btn.dirtyc::after{content:'';width:7px;height:7px;border-radius:50%;background:var(--accent-ink)}
+#btnSave.synced{color:#4ADE80}
+#btnSave.busy:disabled{opacity:1}
+#btnSave.busy::after{display:none}
+.ring{width:20px;height:20px;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:3;stroke:var(--soft2)}
+.ring .val{stroke:var(--accent-ink);stroke-linecap:round;stroke-dasharray:56.55;transition:stroke-dashoffset .3s linear}
 .hs{flex:1;min-width:0;min-height:308px;max-height:max(308px,calc(100vh - 300px));overflow-y:auto;padding:18px;border-radius:24px;background:#1C1C1C;display:flex;flex-direction:column}
 .hs .cards{flex:none}
 .hs h3{margin:0 0 12px;font-size:15px}
@@ -253,7 +260,8 @@ body.home #side,body.home #pages{display:none}
   </div>
 
   <div class="grp doc">
-    <button class="btn ic" id="btnSelect" data-i="cursor" disabled title="Pilih teks: blok lalu ⌘C buat copy (V)" aria-label="Pilih teks"></button>
+    <button class="btn ic" id="btnSelect" data-i="cursor" disabled title="Pilih: blok teks lalu ⌘C, objek bisa digeser (V)" aria-label="Pilih"></button>
+    <button class="btn ic" id="btnEdit" data-i="edit" disabled title="Edit teks: ubah tulisan yang sudah ada (E)" aria-label="Edit teks"></button>
     <button class="btn ic" id="btnAdd" data-i="type" disabled title="Teks: klik di halaman buat naruh teks baru" aria-label="Teks"></button>
     <button class="btn ic" id="btnRect" data-i="square" disabled title="Kotak: drag di halaman buat bikin kotak" aria-label="Kotak"></button>
     <button class="btn ic" id="btnHl" data-i="pen" disabled title="Sorot: drag di atas teks buat menyorot" aria-label="Sorot"></button>
@@ -389,6 +397,8 @@ let uidN = 0;
 
 /* ================= ikon ================= */
 const P = {
+  cloudok:'<path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/><polyline points="8.5 14 11 16.5 15.5 12"/>',
+  edit:'<path d="M11 4H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2v-6"/><path d="M18.5 2.5a2.1 2.1 0 0 1 3 3L12 15l-4 1 1-4z"/>',
   cursor:'<path d="M5 3l14 7.5-6.2 1.6L10 18.5z"/><line x1="13" y1="12.5" x2="18" y2="19"/>',
   sign:'<path d="M3 17c3.5-1 6-9 8.5-9 2.2 0-1.8 9 .8 9 1.7 0 2.6-3.5 4.2-3.5 1.3 0 .8 2.5 4.5 2"/><line x1="3" y1="21" x2="21" y2="21"/>',
   fileplus:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/>',
@@ -507,7 +517,7 @@ function registerExtracted(n){
   const D = state.data[n], pr = {blocks: D.blocks.map(pickO), shapes: D.shapes.map(pickO)};
   history = history.map(h => { const s = JSON.parse(h); if(!s.data[n]) s.data[n] = pr; return JSON.stringify(s); });
 }
-function markDirty(){ state.dirty = true; paintDirty(); markCloud(); commitSoon(); }
+function markDirty(){ state.dirty = true; paintDirty(); markCloud(); commitSoon(); if(state.tool === 'select') refreshTextSoon(); }
 function restore(str){
   const s = JSON.parse(str), prevSig = JSON.stringify(state.pages);
   state.pages = s.pages; state.data = {};
@@ -525,7 +535,7 @@ $('#btnUndo').onclick = undo; $('#btnRedo').onclick = redo;
 /* ================= tab dokumen ================= */
 // kondisi dokumen yang aktif tinggal di `state`; tab lain menyimpan salinannya di tab.s
 const DOC_KEYS = ['pdf','bytes','name','pageObjs','pages','data','stash','scale','group','images','thumbs','custom','fh','dirty','driveId','cloudDirty','rev','fresh','altered','driveBytes'];
-const DOC_BTNS = ['#btnDl','#btnDlMore','#btnSelect','#btnAdd','#btnRect','#btnHl','#btnImg','#btnSign','#btnRedact','#btnSide','#btnSave','#btnBlank','#btnInsert','#btnSplit'];
+const DOC_BTNS = ['#btnDl','#btnDlMore','#btnSelect','#btnEdit','#btnAdd','#btnRect','#btnHl','#btnImg','#btnSign','#btnRedact','#btnSide','#btnSave','#btnBlank','#btnInsert','#btnSplit'];
 let tabs = [], cur = null, tabN = 0;
 const tabVal = (t, k) => t === cur ? state[k] : t.s[k];
 
@@ -591,7 +601,7 @@ function docUI(sideHidden){
   document.body.classList.remove('home'); $('#empty').hidden = true;
   DOC_BTNS.forEach(s => $(s).disabled = false);
   $('#side').hidden = sideHidden; $('#btnSide').classList.toggle('on', !sideHidden);
-  $('#btnSave').classList.toggle('dirtyc', state.cloudDirty);
+  paintSave();
   $('#btnGroup').classList.toggle('on', state.group);
   refreshFontSelect(); paintTabs(); paintDirty();
 }
@@ -630,7 +640,7 @@ function clearDoc(){
   Object.assign(state, {pdf:null, bytes:null, name:'dokumen', pageObjs:{}, pages:[], data:{}, stash:{}, dom:{}, images:{}, thumbs:{}, fh:null, dirty:false, driveId:null, cloudDirty:false, rev:0, fresh:false, altered:false, driveBytes:null});
   $('#pages').innerHTML = ''; $('#thumbs').innerHTML = ''; $('#side').hidden = true;
   DOC_BTNS.forEach(s => $(s).disabled = true);
-  ['#btnDl','#btnSave'].forEach(s => $(s).classList.remove('dirty', 'dirtyc'));
+  $('#btnDl').classList.remove('dirty'); paintSave();
   $('#btnSide').classList.remove('on'); updateUndoBtns();
   document.body.classList.add('home'); $('#empty').hidden = false; stage.scrollTop = 0;
   paintTabs(); refreshList();
@@ -782,8 +792,9 @@ async function loadFile(file, saved, opt = {}){
     state.scale = Math.max(.6, Math.min(1.6, (stage.clientWidth - 48) / v.width));
     resetHistory();
     buildPages(); buildThumbs();
+    setTool('select');   // tiap file baru dibuka mulai dari mode pilih
     stage.scrollTop = 0;
-    toast(state.pages.length + ' halaman dimuat');
+    toast(state.pages.length + ' halaman dimuat. Mau ubah tulisan? Klik Edit teks (E)', 4500);
     return true;
   }catch(err){
     console.error(err);
@@ -1109,8 +1120,9 @@ function styleShape(s){
 }
 
 function shapeDown(e, s){
-  if(state.tool || e.button !== 0) return;
+  if((state.tool && state.tool !== 'select') || e.button !== 0) return;
   e.stopPropagation(); e.preventDefault();
+  getSelection().removeAllRanges();
   if(document.activeElement && document.activeElement.blur) document.activeElement.blur();
   if(e.shiftKey){ toggleSel(s); if(!state.selSet.includes(s)) return; }
   else if(!state.selSet.includes(s)) selectOnly(s);
@@ -1123,11 +1135,20 @@ function startResize(e, s, corner){
   const r = d.vp.convertToViewportRectangle([s.x, s.y, s.x + s.w, s.y + s.h]);
   const L = Math.min(r[0], r[2]), T = Math.min(r[1], r[3]), R = Math.max(r[0], r[2]), B = Math.max(r[1], r[3]);
   const sx = e.clientX, sy = e.clientY;
+  // rasio yang dikunci waktu Shift: gambar pakai rasio aslinya, kotak pakai rasio saat mulai ditarik
+  const im = s.kind === 'img' && state.images[s.imgId];
+  const ratio = im ? (d.vp.rotation % 180 ? im.h / im.w : im.w / im.h) : (R - L) / Math.max(1, B - T);
   const mv = ev => {
     const [dx, dy] = localDelta(n, ev.clientX - sx, ev.clientY - sy);
     let l = L, t = T, rr = R, bb = B;
     if(corner.includes('l')) l = L + dx; else rr = R + dx;
     if(corner.includes('t')) t = T + dy; else bb = B + dy;
+    if(ev.shiftKey){
+      const W = Math.max(Math.abs(rr - l), Math.abs(bb - t) * ratio), H = W / ratio;
+      const kx = Math.sign(rr - l) || 1, ky = Math.sign(bb - t) || 1;
+      if(corner.includes('l')) l = rr - kx * W; else rr = l + kx * W;
+      if(corner.includes('t')) t = bb - ky * H; else bb = t + ky * H;
+    }
     const x1 = Math.min(l, rr), x2 = Math.max(l, rr), y1 = Math.min(t, bb), y2 = Math.max(t, bb);
     const p1 = d.vp.convertToPdfPoint(x1, y2), p2 = d.vp.convertToPdfPoint(x2, y1);
     s.x = Math.min(p1[0], p2[0]); s.y = Math.min(p1[1], p2[1]);
@@ -1526,13 +1547,17 @@ function deleteSelected(){
 
 /* ================= alat (teks / kotak / sorot / redaksi) ================= */
 const toolBtn = {select:'#btnSelect', text:'#btnAdd', rect:'#btnRect', hl:'#btnHl', redact:'#btnRedact'};
+let baseTool = 'select';   // mode diam: 'select' (blok & copy) atau 'edit' (ubah tulisan)
 function setTool(t){
   const before = state.tool;
-  state.tool = (t && state.tool === t) ? null : (t || null);
+  if(t === 'select' || t === 'edit') baseTool = t;
+  const draw = t && t !== 'select' && t !== 'edit' && before !== t ? t : null;
+  state.tool = draw || (baseTool === 'select' ? 'select' : null);
   for(const k in toolBtn) $(toolBtn[k]).classList.toggle('on', state.tool === k);
+  $('#btnEdit').classList.toggle('on', !state.tool);
   stage.classList.toggle('adding', !!state.tool && state.tool !== 'select');
   stage.classList.toggle('picking', state.tool === 'select');
-  if(state.tool) clearSel();
+  if(draw || t === 'select') clearSel();
   if((before === 'select') !== (state.tool === 'select')) textMode(state.tool === 'select');
 }
 function textMode(on){
@@ -1571,6 +1596,10 @@ async function addTextLayer(n){
   }catch(err){ console.warn(err); }
 }
 $('#btnSelect').onclick = () => setTool('select');
+$('#btnEdit').onclick = () => setTool('edit');
+// isi lapisan teks ikut berubah kalau kotak / redaksi digeser
+let textT = null;
+function refreshTextSoon(){ clearTimeout(textT); textT = setTimeout(() => { if(state.pdf && state.tool === 'select') state.pages.forEach(p => addTextLayer(p.src)); }, 350); }
 // klik area kosong di luar halaman = selesai mengedit
 $('#stage').addEventListener('mousedown', e => {
   if(!e.target.matches('#stage, #pages, .page') || !state.selSet.length) return;
@@ -1583,7 +1612,8 @@ $('#btnHl').onclick = () => setTool('hl');
 $('#btnRedact').onclick = () => setTool('redact');
 
 function pageDown(ev, n){
-  if(ev.button !== 0 || state.tool === 'select') return;
+  if(ev.button !== 0) return;
+  if(state.tool === 'select'){ if(state.selSet.length) clearSel(); return; }
   if(state.tool === 'text'){ placeText(ev, n); return; }
   if(state.tool){ drawStart(ev, n, state.tool); return; }
   if(ev.target.tagName === 'CANVAS' || ev.target.classList.contains('layer')) startMarquee(ev, n);
@@ -1603,7 +1633,7 @@ function placeText(ev, n){
   D.blocks.push(b);
   markDirty();
   mountBlock(n, b);
-  setTool(null);
+  setTool('edit');
   b.el.focus();
   const rg = document.createRange(); rg.selectNodeContents(b.el);
   const sel = getSelection(); sel.removeAllRanges(); sel.addRange(rg);
@@ -2128,7 +2158,29 @@ function hideHome(){
 const GAS_URL = 'https://script.google.com/macros/s/AKfycbzsRI1ytPKG7l7OO_8v2_FUL1xiM_NmFTv-LOfpJ0kRPNEQASZQxHtZW1xOWYHAuvXp6A/exec';   // deploy editor-pdf/Code.gs
 const MAX_SAVE = 25 * 1024 * 1024;        // batas PDF + gambar + font per dokumen
 
-function markCloud(){ state.rev = (state.rev || 0) + 1; state.cloudDirty = true; $('#btnSave').classList.add('dirtyc'); }
+function markCloud(){ state.rev = (state.rev || 0) + 1; state.cloudDirty = true; paintSave(); }
+
+// ikon simpan: ring selama diunggah, awan centang kalau sudah sama dengan yang di Drive, titik kalau belum
+let saveP = null, saveTimer = null;
+function paintSave(){
+  const b = $('#btnSave'), busy = saveP !== null;
+  const synced = !busy && !!state.pdf && !!state.driveId && !state.cloudDirty;
+  b.classList.toggle('busy', busy); b.classList.toggle('synced', synced);
+  b.classList.toggle('dirtyc', !busy && !!state.pdf && !!state.cloudDirty);
+  const kind = busy ? 'ring' : synced ? 'cloudok' : 'cloud';
+  if(b.dataset.kind !== kind){
+    b.dataset.kind = kind;
+    b.innerHTML = busy ? '<svg class="ring" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle class="val" cx="12" cy="12" r="9"/></svg>' : svg(P[kind]);
+  }
+  if(busy) b.querySelector('.val').style.strokeDashoffset = 56.55 * (1 - saveP);
+  b.title = busy ? 'Lagi mengunggah ke Drive…' : synced ? 'Sudah tersimpan di Drive' : 'Simpan ke Drive';
+}
+// Apps Script nggak melaporkan persentase unggah, jadi ring maju per tahap dan merayap selama menunggu
+function saveStep(v, upTo){
+  clearInterval(saveTimer); saveP = v; paintSave();
+  if(upTo) saveTimer = setInterval(() => { saveP += (upTo - saveP) * .04; paintSave(); }, 250);
+}
+function saveEnd(){ clearInterval(saveTimer); saveP = null; paintSave(); }
 
 const toB64 = blob => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result.slice(r.result.indexOf(',') + 1)); r.onerror = () => no(r.error); r.readAsDataURL(blob); });
 function fromB64(s){ const bin = atob(s), u = new Uint8Array(bin.length); for(let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; }
@@ -2212,15 +2264,21 @@ async function saveDrive(){
   const oldId = state.driveId, id = oldId && state.driveBytes === bytes ? oldId : null;
   try{
     toast('Menyimpan ke Drive…', 60000);
+    saveStep(.08, .2);
     const pr = await serializeProject();
     if(pr.size > MAX_SAVE){ toast('Kegedean buat disimpan ke Drive (maks 25 MB). Unduh PDF tetap bisa', 5000); return; }
     const pdfB64 = id ? undefined : await toB64(new Blob([bytes]));
+    saveStep(.22, .38);
     const thumb = await makeThumb();
     if(state.pdf !== doc){ toast('Simpan dibatalkan karena dokumen diganti'); return; }
+    saveStep(.4, .94);
     const res = await api('save', {id: id || undefined, name, pages, edit: pr.json, thumb, pdf: pdfB64});
+    saveStep(1);
+    await new Promise(r => setTimeout(r, 350));
     if(state.pdf === doc){
       state.driveId = res.id; state.driveBytes = bytes;
-      if(state.rev === rev){ state.cloudDirty = false; state.dirty = false; paintDirty(); $('#btnSave').classList.remove('dirtyc'); }
+      if(state.rev === rev){ state.cloudDirty = false; state.dirty = false; paintDirty(); }
+      saveEnd();
     }
     if(oldId && oldId !== res.id){
       try{ await api('remove', {id: oldId}); }catch(e){ console.warn(e); toast('Tersimpan, tapi versi lama masih ada di Drive', 5000); return refreshList(); }
@@ -2228,7 +2286,7 @@ async function saveDrive(){
     toast('Tersimpan di Drive');
     refreshList();
   }catch(err){ console.error(err); toast('Gagal menyimpan: ' + err.message, 6000); }
-  finally{ saving = false; $('#btnSave').disabled = !state.pdf; }
+  finally{ saving = false; saveEnd(); $('#btnSave').disabled = !state.pdf; }
 }
 
 let opening = false;
@@ -2329,7 +2387,8 @@ document.addEventListener('keydown', e => {
   const a = document.activeElement;
   if(a && (a.isContentEditable || /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName))) return;
   if(k === 'v' && !mod && !e.altKey){ setTool('select'); return; }
-  if(e.key === 'Escape'){ if(state.tool) setTool(null); else clearSel(); return; }
+  if(k === 'e' && !mod && !e.altKey){ e.preventDefault(); setTool('edit'); return; }
+  if(e.key === 'Escape'){ if(state.tool && state.tool !== 'select') setTool(null); else { clearSel(); getSelection().removeAllRanges(); } return; }
   if(!state.selSet.length || mod) return;
   if(e.key === 'Delete' || e.key === 'Backspace'){ e.preventDefault(); deleteSelected(); return; }
   const dir = {ArrowLeft:[-1,0], ArrowRight:[1,0], ArrowUp:[0,1], ArrowDown:[0,-1]}[e.key];
