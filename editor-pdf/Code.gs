@@ -156,7 +156,10 @@ function save_(req) {
   if (isNew) {
     if (!req.pdf) throw new ApiError('PDF asli tidak terkirim');
     folder = root_().createFolder(name);
-  } else folder = doc_(req.id);
+  } else {
+    folder = doc_(req.id);
+    if (folder.getName() !== name) folder.setName(name);   // nama folder di Drive ikut ganti nama dokumen
+  }
 
   try {
     if (isNew) folder.createFile(Utilities.newBlob(Utilities.base64Decode(req.pdf), 'application/pdf', 'asli.pdf'));

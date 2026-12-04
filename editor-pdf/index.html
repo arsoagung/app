@@ -57,6 +57,11 @@ body.home .doc{display:none!important}
   background:var(--soft);color:var(--ink);font:600 13px 'Plus Jakarta Sans',sans-serif;cursor:pointer;outline:none;transition:background .12s,color .12s;white-space:nowrap}
 .btn:hover{background:var(--soft2)}
 .btn.ic{width:36px;padding:0}
+.btn.lab{gap:0;min-width:36px;padding:0 9.5px}
+.btn.lab .tl{max-width:0;opacity:0;overflow:hidden;white-space:nowrap;margin-left:0;transition:max-width .28s ease,margin-left .28s ease,opacity .18s}
+.btn.lab.on .tl{max-width:110px;opacity:1;margin-left:7px}
+@media (max-width:1220px){#btnSide.on .tl{max-width:0;opacity:0;margin-left:0}}
+@media (max-width:1060px){.btn.lab.on .tl{max-width:0;opacity:0;margin-left:0}}
 .btn.on{background:var(--accent);color:#fff}
 .btn.primary{background:var(--accent);color:#fff}
 .btn.primary:hover{background:#0F64CC}
@@ -74,6 +79,10 @@ body.home .fmtwrap{display:none}
 .fmt .btn.on{background:var(--accent);color:#fff}
 .fmt .btn.ic{width:32px}
 .tg,.sg{display:flex;align-items:center;gap:4px}
+.agl{display:none;font-size:12px;font-weight:600;color:var(--muted);margin-right:6px}
+#ag.row2{flex-basis:100%;justify-content:center}
+#ag.row2 .sep{display:none}
+#ag.row2 .agl{display:inline}
 .fmt input[type=color]{margin:0 8px}
 .lbl{font-size:12px;font-weight:600;color:var(--muted);padding:0 4px 0 10px;white-space:nowrap}
 select.fs{height:32px;border:0;border-radius:9px;background:var(--field) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23A3A3A3' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E") no-repeat right 10px center;
@@ -234,6 +243,8 @@ input[type=range]{width:96px;accent-color:var(--accent);cursor:pointer}
 .card small{display:block;margin-top:2px;color:var(--muted);font-size:11px}
 .card .rm{position:absolute;top:16px;right:16px;width:30px;height:30px;border:0;border-radius:9px;background:rgba(15,15,15,.82);color:#fff;display:grid;place-items:center;cursor:pointer;opacity:0}
 .card:hover .rm,.card .rm:focus-visible{opacity:1}
+.card .rm.rn{right:52px}
+.card input{width:100%;margin-top:6px;height:26px;padding:0 6px;border:0;border-radius:7px;background:var(--soft2);color:var(--ink);font:600 13px 'Plus Jakarta Sans',sans-serif;outline:none}
 @media (hover:none){.card .rm{opacity:1}}
 body.home #side,body.home #pages{display:none}
 
@@ -260,14 +271,14 @@ body.home #side,body.home #pages{display:none}
   </div>
 
   <div class="grp doc">
-    <button class="btn ic" id="btnSelect" data-i="cursor" disabled title="Pilih: blok teks lalu ⌘C, objek bisa digeser (V)" aria-label="Pilih"></button>
-    <button class="btn" id="btnEdit" data-i="textedit" disabled title="Edit teks: ubah tulisan yang sudah ada (E)" aria-label="Edit teks"><span class="bt">Edit teks</span></button>
-    <button class="btn ic" id="btnAdd" data-i="textadd" disabled title="Teks: klik di halaman buat naruh teks baru" aria-label="Teks"></button>
-    <button class="btn ic" id="btnRect" data-i="square" disabled title="Kotak: drag di halaman buat bikin kotak" aria-label="Kotak"></button>
-    <button class="btn ic" id="btnHl" data-i="pen" disabled title="Sorot: drag di atas teks buat menyorot" aria-label="Sorot"></button>
-    <button class="btn ic" id="btnImg" data-i="image" disabled title="Gambar: sisipkan PNG / JPG" aria-label="Gambar"></button>
-    <button class="btn ic" id="btnSign" data-i="sign" disabled title="Tanda tangan" aria-label="Tanda tangan"></button>
-    <button class="btn ic" id="btnRedact" data-i="eyeoff" disabled title="Redaksi: drag buat menghitamkan area. Halaman itu diratakan jadi gambar saat disimpan" aria-label="Redaksi"></button>
+    <button class="btn lab" id="btnSelect" data-i="cursor" disabled title="Pilih: blok teks lalu ⌘C, objek bisa digeser (V)" aria-label="Pilih"><span class="tl">Pilih</span></button>
+    <button class="btn lab" id="btnEdit" data-i="textedit" disabled title="Edit teks: ubah tulisan yang sudah ada (E)" aria-label="Edit teks"><span class="tl">Edit teks</span></button>
+    <button class="btn lab" id="btnAdd" data-i="textadd" disabled title="Teks: klik di halaman buat naruh teks baru" aria-label="Teks"><span class="tl">Teks</span></button>
+    <button class="btn lab" id="btnRect" data-i="square" disabled title="Kotak: drag di halaman buat bikin kotak" aria-label="Kotak"><span class="tl">Kotak</span></button>
+    <button class="btn lab" id="btnHl" data-i="pen" disabled title="Sorot: drag di atas teks buat menyorot" aria-label="Sorot"><span class="tl">Sorot</span></button>
+    <button class="btn lab" id="btnImg" data-i="image" disabled title="Gambar: sisipkan PNG / JPG" aria-label="Gambar"><span class="tl">Gambar</span></button>
+    <button class="btn lab" id="btnSign" data-i="sign" disabled title="Tanda tangan" aria-label="Tanda tangan"><span class="tl">Tanda tangan</span></button>
+    <button class="btn lab" id="btnRedact" data-i="eyeoff" disabled title="Redaksi: drag buat menghitamkan area. Halaman itu diratakan jadi gambar saat disimpan" aria-label="Redaksi"><span class="tl">Redaksi</span></button>
   </div>
 
   <div class="grp doc">
@@ -276,7 +287,7 @@ body.home #side,body.home #pages{display:none}
   </div>
 
   <div class="grp right">
-    <button class="btn ic doc" id="btnSide" data-i="panel" disabled title="Panel halaman: putar, hapus, urutkan" aria-label="Halaman"></button>
+    <button class="btn lab doc" id="btnSide" data-i="panel" disabled title="Panel halaman: putar, hapus, urutkan" aria-label="Halaman"><span class="tl">Halaman</span></button>
     <button class="btn ic doc" id="zOut" data-i="minus" title="Zoom out"></button>
     <span class="zoomLbl doc" id="zoomLbl">100%</span>
     <button class="btn ic doc" id="zIn" data-i="plus" title="Zoom in"></button>
@@ -329,7 +340,20 @@ body.home #side,body.home #pages{display:none}
       </div>
       <span class="sep" id="sep1" hidden></span>
       <button class="btn ic" id="btnReset" data-i="reset" title="Kembalikan ke teks asli" hidden></button>
+      <button class="btn ic" id="btnDup" data-i="dup" title="Duplikat (⌘D)" aria-label="Duplikat"></button>
       <button class="btn ic" id="btnDel" data-i="trash" title="Hapus (Delete)"></button>
+      <div class="tg" id="ag" hidden>
+        <span class="sep"></span>
+        <small class="agl">Ratakan</small>
+        <button class="btn ic" data-align="left" data-i="agL" title="Rata kiri" aria-label="Rata kiri"></button>
+        <button class="btn ic" data-align="hc" data-i="agH" title="Rata tengah horizontal" aria-label="Rata tengah horizontal"></button>
+        <button class="btn ic" data-align="right" data-i="agR" title="Rata kanan" aria-label="Rata kanan"></button>
+        <button class="btn ic" data-align="top" data-i="agT" title="Rata atas" aria-label="Rata atas"></button>
+        <button class="btn ic" data-align="vc" data-i="agV" title="Rata tengah vertikal" aria-label="Rata tengah vertikal"></button>
+        <button class="btn ic" data-align="bottom" data-i="agB" title="Rata bawah" aria-label="Rata bawah"></button>
+        <button class="btn ic" data-align="dh" data-i="agDH" title="Sebar jarak horizontal (minimal 3)" aria-label="Sebar jarak horizontal (minimal 3)"></button>
+        <button class="btn ic" data-align="dv" data-i="agDV" title="Sebar jarak vertikal (minimal 3)" aria-label="Sebar jarak vertikal (minimal 3)"></button>
+      </div>
     </div>
   </div>
   <div id="grip" title="Geser buat atur lebar panel, klik dua kali buat reset"></div>
@@ -398,6 +422,15 @@ let uidN = 0;
 
 /* ================= ikon ================= */
 const P = {
+  dup:'<rect x="9" y="9" width="12" height="12" rx="2.5"/><path d="M5 15H4.5A1.5 1.5 0 0 1 3 13.500V5a2 2 0 0 1 2-2h8.500A1.500 1.500 0 0 1 15 4.500V5"/><path d="M15 12.500v5M12.500 15h5"/>',
+  agL:'<path d="M4 3v18"/><rect x="8" y="6" width="12" height="4" rx="1"/><rect x="8" y="14" width="7" height="4" rx="1"/>',
+  agH:'<path d="M12 3v3M12 10v4M12 18v3"/><rect x="4" y="6" width="16" height="4" rx="1"/><rect x="7" y="14" width="10" height="4" rx="1"/>',
+  agR:'<path d="M20 3v18"/><rect x="4" y="6" width="12" height="4" rx="1"/><rect x="9" y="14" width="7" height="4" rx="1"/>',
+  agT:'<path d="M3 4h18"/><rect x="6" y="8" width="4" height="12" rx="1"/><rect x="14" y="8" width="4" height="7" rx="1"/>',
+  agV:'<path d="M3 12h3M10 12h4M18 12h3"/><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="7" width="4" height="10" rx="1"/>',
+  agB:'<path d="M3 20h18"/><rect x="6" y="4" width="4" height="12" rx="1"/><rect x="14" y="9" width="4" height="7" rx="1"/>',
+  agDH:'<path d="M4 3v18M20 3v18"/><rect x="9.500" y="7" width="5" height="10" rx="1"/>',
+  agDV:'<path d="M3 4h18M3 20h18"/><rect x="7" y="9.500" width="10" height="5" rx="1"/>',
   textedit:'<path d="M3 7V5h10v2"/><path d="M8 5v14"/><path d="M6 19h4"/><path d="M16 5h2a1 1 0 0 1 1 1 1 1 0 0 1 1-1h1"/><path d="M16 19h2a1 1 0 0 0 1-1 1 1 0 0 0 1 1h1"/><path d="M19 6v12"/>',
   textadd:'<path d="M3 7V5h11v2"/><path d="M8.5 5v14"/><path d="M6 19h5"/><path d="M18 13v7"/><path d="M14.5 16.5h7"/>',
   lines:'<line x1="4" y1="5" x2="20" y2="5"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="19" x2="14" y2="19"/><path d="M2 8.5h3M9 8.5h3M16 8.5h3M2 15.5h3M9 15.5h3M16 15.5h3" stroke-width="1"/>',
@@ -1350,6 +1383,8 @@ function trimCanvas(cv){
   out.getContext('2d').drawImage(cv, x0, y0, out.width, out.height, 0, 0, out.width, out.height);
   return out;
 }
+new MutationObserver(() => $('#btnSign').classList.toggle('on', !$('#signPop').hidden || !$('#signModal').hidden))
+  .observe(document.body, {subtree:true, attributes:true, attributeFilter:['hidden']});
 $('#btnSign').onclick = () => { if(!$('#signPop').hidden){ $('#signPop').hidden = true; return; } if(getSign()) showSignPop(); else openSignPad(); };
 document.addEventListener('mousedown', e => { if(!e.target.closest('#signPop,#btnSign')) $('#signPop').hidden = true; }, true);
 
@@ -1541,6 +1576,9 @@ function fillToolbar(){
   $('#colorIn').hidden = !(bl.length || vis.some(o => o.kind !== 'img'));
   $('#btnReset').hidden = !bl.length;
   $('#sep1').hidden = !S.length;
+  $('#ag').hidden = S.length < 2;
+  $('#ag').classList.toggle('row2', bl.length > 0);   // ada teks: bar sudah panjang, perataan turun ke baris sendiri
+  document.querySelectorAll('[data-align^=d]').forEach(x => x.disabled = S.length < 3);
   const s = vis.filter(o => o.kind !== 'img').pop() || vis[vis.length - 1];
   if(s){ $('#opIn').value = Math.round(s.op * 100); if(s.kind !== 'img') $('#colorIn').value = s.color; }
   const b = bl[bl.length - 1];
@@ -1610,6 +1648,108 @@ function deleteSelected(){
   });
   markDirty();
 }
+
+/* ================= salin, tempel, duplikat objek ================= */
+let clip = null;
+const screenBox = list => {
+  const r = list.map(o => o.el.getBoundingClientRect());
+  return {left: Math.min(...r.map(x => x.left)), right: Math.max(...r.map(x => x.right)), top: Math.min(...r.map(x => x.top)), bottom: Math.max(...r.map(x => x.bottom))};
+};
+function moveScreen(o, dx, dy){
+  const [lx, ly] = localDelta(o.page, dx, dy), [px, py] = pdfDelta(o.page, lx, ly);
+  o.x += px; o.y += py;
+  if(o.kind) styleShape(o); else { o.edited = true; styleBlock(o); }
+}
+function packSel(){
+  const S = state.selSet.filter(o => o.el); if(!S.length) return null;
+  const items = S.map(o => JSON.parse(JSON.stringify(pickO(o)))), images = {}, fonts = {};
+  items.forEach(o => {
+    if(o.imgId) images[o.imgId] = state.images[o.imgId];
+    if(!o.kind && o.font[0] === 'c') fonts[o.font] = state.custom[+o.font.slice(1)];
+  });
+  return {items, images, fonts, doc: cur.id, page: S[0].page, height: screenBox(S).bottom - screenBox(S).top};
+}
+// salinan ditaruh tepat di bawah aslinya; kalau halamannya beda, di posisi yang sama
+function placeCopies(pack, n){
+  const D = state.data[n]; if(!D) return [];
+  if(ct) commit();
+  const same = pack.doc === cur.id, made = pack.items.map(src => {
+    const o = JSON.parse(JSON.stringify(src));
+    o.id = ++uidN; o.page = n;
+    if(o.kind){
+      if(o.imgId && !same){
+        const im = pack.images[o.imgId], id = 'i' + (++uidN);
+        state.images[id] = {...im, url: URL.createObjectURL(new Blob([im.bytes], {type: im.mime}))}; o.imgId = id;
+      }
+      D.shapes.push(o); mountShape(n, o);
+    }else{
+      if(o.font[0] === 'c' && !same){
+        const f = pack.fonts[o.font]; let i = state.custom.findIndex(c => c.name === f.name);
+        if(i < 0){ state.custom.push(f); i = state.custom.length - 1; refreshFontSelect(); }
+        o.font = 'c' + i;
+      }
+      Object.assign(o, {isNew:true, edited:true, orig:'', hard:false});
+      delete o.o; delete o.parts;
+      o.def = {font:o.font, bold:o.bold, italic:o.italic, color:o.color, fs:o.fs};
+      D.blocks.push(o); mountBlock(n, o);
+    }
+    return o;
+  });
+  if(made.some(o => !o.kind)) setTool('edit');   // teks hasil salinan langsung bisa diatur
+  if(same && n === pack.page && !pack.cut){   // habis dipotong: balik ke tempat semula
+    const box = screenBox(made), page = state.dom[n].div.getBoundingClientRect();
+    let dx = 0, dy = pack.height + 8;
+    if(box.bottom + dy > page.bottom){ dx = 14; dy = 14; }
+    made.forEach(o => moveScreen(o, dx, dy));
+  }
+  clearSel(); made.forEach(addSel);
+  markDirty();
+  return made;
+}
+function duplicateSel(){ const p = packSel(); if(p) placeCopies(p, p.page); }
+function copySel(){
+  const p = packSel(); if(!p) return false;
+  clip = p;
+  const text = p.items.filter(o => !o.kind).map(o => o.text).join('\n');
+  if(text && navigator.clipboard) navigator.clipboard.writeText(text).catch(() => {});
+  toast(p.items.length + ' objek disalin. ⌘V buat tempel');
+  return true;
+}
+function pasteClip(){
+  const n = clip && (clip.doc === cur.id && state.dom[clip.page] && state.pages.some(p => p.src === clip.page) && visiblePage() === clip.page ? clip.page : visiblePage());
+  if(!n) return;
+  const made = placeCopies(clip, n);
+  if(made.length) clip = packSel();   // tempel berikutnya turun lagi, nggak numpuk
+}
+// teks halaman yang disalin lewat blok biasa menggantikan salinan objek
+document.addEventListener('copy', () => { clip = null; });
+
+/* ---------- ratakan banyak objek ---------- */
+function alignSel(how){
+  const S = state.selSet.filter(o => o.el); if(S.length < 2) return;
+  if(document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  if(ct) commit();
+  const box = screenBox(S), R = new Map(S.map(o => [o, o.el.getBoundingClientRect()])), move = new Map();
+  if(how === 'dh' || how === 'dv'){
+    if(S.length < 3) return;
+    const a = how === 'dh' ? 'left' : 'top', len = how === 'dh' ? 'width' : 'height', end = how === 'dh' ? 'right' : 'bottom';
+    const list = S.slice().sort((x, y) => (R.get(x)[a] + R.get(x)[len] / 2) - (R.get(y)[a] + R.get(y)[len] / 2));
+    const gap = (box[end] - box[a] - list.reduce((t, o) => t + R.get(o)[len], 0)) / (list.length - 1);
+    let at = box[a];
+    list.forEach(o => { const d = at - R.get(o)[a]; move.set(o, how === 'dh' ? [d, 0] : [0, d]); at += R.get(o)[len] + gap; });
+  }else S.forEach(o => {
+    const r = R.get(o);
+    move.set(o, {left: [box.left - r.left, 0], right: [box.right - r.right, 0], hc: [(box.left + box.right - r.left - r.right) / 2, 0],
+      top: [0, box.top - r.top], bottom: [0, box.bottom - r.bottom], vc: [0, (box.top + box.bottom - r.top - r.bottom) / 2]}[how]);
+  });
+  let moved = false;
+  move.forEach(([dx, dy], o) => { if(Math.abs(dx) > .4 || Math.abs(dy) > .4){ moveScreen(o, dx, dy); moved = true; } });
+  const b = lastBlock(); if(b) placeHandle(b);
+  placeFmt();
+  if(moved) markDirty();
+}
+document.querySelectorAll('[data-align]').forEach(x => x.onclick = () => alignSel(x.dataset.align));
+$('#btnDup').onclick = duplicateSel;
 
 /* ================= alat (teks / kotak / sorot / redaksi) ================= */
 const toolBtn = {select:'#btnSelect', text:'#btnAdd', rect:'#btnRect', hl:'#btnHl', redact:'#btnRedact'};
@@ -2433,6 +2573,43 @@ async function removeDoc(item){
   }catch(err){ toast('Gagal menghapus: ' + err.message, 6000); }
 }
 
+// ganti nama dokumen di Drive tanpa membukanya
+function renameCard(item, label){
+  const inp = document.createElement('input'); inp.value = item.name; inp.maxLength = 120;
+  label.replaceWith(inp);
+  let done = false;
+  const finish = ok => {
+    if(done) return; done = true;
+    const v = inp.value.trim().replace(/[\\\/:]/g, '-').replace(/\.pdf$/i, '');
+    inp.replaceWith(label);
+    if(ok && v && v !== item.name) renameDoc(item, v);
+  };
+  inp.onclick = e => e.stopPropagation();
+  inp.onkeydown = e => { e.stopPropagation(); if(e.key === 'Enter') finish(true); else if(e.key === 'Escape') finish(false); };
+  inp.onblur = () => finish(true);
+  inp.focus(); inp.select();
+}
+let renaming = false;
+async function renameDoc(item, name){
+  if(renaming || saving) { toast('Tunggu proses sebelumnya selesai'); return; }
+  renaming = true;
+  const old = item.name;
+  item.name = name; paintItems();
+  try{
+    toast('Mengganti nama…', 30000);
+    const d = await api('load', {id: item.id});
+    await api('save', {id: item.id, name, pages: item.pages, edit: d.edit});
+    for(const t of tabs){
+      if(tabVal(t, 'driveId') !== item.id) continue;
+      if(t === cur) state.name = name; else t.s.name = name;
+    }
+    paintTabs();
+    toast('Nama diganti');
+    refreshList();
+  }catch(err){ console.error(err); item.name = old; paintItems(); toast('Gagal ganti nama: ' + err.message, 6000); }
+  finally{ renaming = false; }
+}
+
 let listGen = 0;
 function paintList(items, note){
   document.querySelectorAll('.hs').forEach(box => {
@@ -2447,7 +2624,9 @@ function paintList(items, note){
       const m = document.createElement('small'); m.textContent = it.pages + ' hal · ' + new Date(it.updated).toLocaleString('id-ID', {day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'});
       const rm = document.createElement('button'); rm.className = 'rm'; rm.title = 'Hapus'; rm.innerHTML = svg(P.trash, 15);
       rm.onclick = e => { e.stopPropagation(); removeDoc(it); };
-      c.append(pv, t, m, rm);
+      const rn = document.createElement('button'); rn.className = 'rm rn'; rn.title = 'Ganti nama'; rn.innerHTML = svg(P.edit, 15);
+      rn.onclick = e => { e.stopPropagation(); renameCard(it, t); };
+      c.append(pv, t, m, rm, rn);
       c.onclick = () => openDoc(it);
       c.onkeydown = e => { if(e.key === 'Enter' && e.target === c) openDoc(it); };
       grid.appendChild(c);
@@ -2502,6 +2681,12 @@ document.addEventListener('keydown', e => {
   if(k === 'v' && !mod && !e.altKey){ setTool('select'); return; }
   if(k === 'e' && !mod && !e.altKey){ e.preventDefault(); setTool('edit'); return; }
   if(e.key === 'Escape'){ if(state.tool && state.tool !== 'select') setTool(null); else { clearSel(); getSelection().removeAllRanges(); } return; }
+  if(mod && !e.altKey){
+    const textPicked = !getSelection().isCollapsed;
+    if(k === 'd' && state.selSet.length){ e.preventDefault(); duplicateSel(); return; }
+    if((k === 'c' || k === 'x') && state.selSet.length && !textPicked){ if(copySel()){ e.preventDefault(); if(k === 'x'){ clip.cut = true; deleteSelected(); } } return; }
+    if(k === 'v' && clip){ e.preventDefault(); pasteClip(); return; }
+  }
   if(!state.selSet.length || mod) return;
   if(e.key === 'Delete' || e.key === 'Backspace'){ e.preventDefault(); deleteSelected(); return; }
   const dir = {ArrowLeft:[-1,0], ArrowRight:[1,0], ArrowUp:[0,1], ArrowDown:[0,-1]}[e.key];
