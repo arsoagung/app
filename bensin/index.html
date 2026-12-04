@@ -43,13 +43,25 @@ button:active{transform:scale(.95);}
 button[aria-pressed="true"]{background:var(--accent);color:var(--ink);}
 button:focus-visible{background:var(--field-on);color:var(--accent);}
 button[aria-pressed="true"]:focus-visible{background:var(--accent);color:var(--ink);filter:brightness(1.1);}
-.result{background:var(--accent);color:var(--ink);}
-.result small{display:block;font-size:12px;font-weight:700;opacity:.65;}
-output{display:block;font-size:clamp(34px,12vw,50px);font-weight:800;letter-spacing:-2px;line-height:1.15;margin:4px 0 14px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;}
-.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
-.stat{background:rgba(20,26,5,.09);border-radius:14px;padding:10px 12px;}
-.stat b{display:block;font-size:16px;font-weight:800;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;}
-.settings{display:grid;grid-template-columns:1.35fr 1fr;gap:10px;}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--card);border-radius:18px;padding:6px;}
+.seg button{background:transparent;height:44px;border-radius:13px;}
+.seg button[aria-pressed="true"]{background:var(--accent);}
+.seg button:focus-visible{background:var(--field-on);}
+.seg button[aria-pressed="true"]:focus-visible{background:var(--accent);}
+.compare{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;}
+.veh{border-radius:24px;padding:16px;color:var(--ink);background:var(--accent);min-width:0;}
+.veh.car{background:#8fd3ff;--ink:#05131d;}
+.veh .top{display:flex;align-items:center;gap:8px;margin-bottom:14px;}
+.veh .top svg{width:26px;height:26px;flex-shrink:0;}
+.veh .top b{display:block;font-size:14px;font-weight:800;line-height:1.2;}
+.veh small{display:block;font-size:11px;font-weight:700;opacity:.7;}
+output{display:block;font-size:28px;font-weight:800;letter-spacing:-1px;height:36px;line-height:36px;margin:2px 0 12px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;}
+.stat{background:rgba(5,15,20,.09);border-radius:12px;padding:8px 10px;margin-top:6px;}
+.stat b{display:block;font-size:14px;font-weight:800;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;}
+.diff{text-align:center;padding:14px 18px;font-size:13px;font-weight:600;color:var(--muted);line-height:1.5;}
+.diff b{color:var(--text);font-weight:800;}
+.settings{display:grid;grid-template-columns:1fr 1fr;gap:12px 10px;}
+.settings .wide{grid-column:1/-1;}
 .settings .field{padding:0 12px;gap:6px;}
 .foot{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:12px;}
 .foot p{font-size:11px;font-weight:600;color:var(--muted);}
@@ -65,12 +77,17 @@ output{display:block;font-size:clamp(34px,12vw,50px);font-weight:800;letter-spac
     </div>
     <div>
       <h1>Kalkulator Bensin</h1>
-      <p>Honda PCX 160</p>
+      <p>PCX 160 vs Brio RS 2019</p>
     </div>
   </header>
 
+  <div class="seg" role="group" aria-label="Jenis perjalanan">
+    <button type="button" data-trip="1">Sekali jalan</button>
+    <button type="button" data-trip="2">Pulang pergi</button>
+  </div>
+
   <section class="card">
-    <label for="km">Jarak tempuh</label>
+    <label for="km">Jarak sekali jalan</label>
     <div class="field big">
       <input id="km" inputmode="decimal" placeholder="0" autocomplete="off">
       <span>km</span>
@@ -83,24 +100,44 @@ output{display:block;font-size:clamp(34px,12vw,50px);font-weight:800;letter-spac
     </div>
   </section>
 
-  <section class="card result" aria-live="polite">
-    <small>Ongkos bensin</small>
-    <output id="cost" for="km price kml">Rp0</output>
-    <div class="stats">
-      <div class="stat"><small>Bensin terpakai</small><b id="liter">0 L</b></div>
-      <div class="stat"><small>Biaya per km</small><b id="perkm">Rp0</b></div>
-    </div>
+  <section class="compare" aria-live="polite">
+    <article class="veh ">
+      <div class="top">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="17" r="3"/><circle cx="19" cy="17" r="3"/><path d="M8 17h8l-2-6H9M14 11l5 6M13 6h3l1 3"/></svg>
+        <div><b>Motor</b><small>PCX 160</small></div>
+      </div>
+      <small class="trip-label">Sekali jalan</small>
+      <output id="motorCost" for="km price motorKml">Rp0</output>
+      <div class="stat"><small>Bensin</small><b id="motorLiter">0 L</b></div>
+      <div class="stat"><small>Per km</small><b id="motorPerkm">Rp0</b></div>
+    </article>
+    <article class="veh car">
+      <div class="top">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 17H3v-5l2-5h14l2 5v5h-2M9 17h6M3 12h18"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/></svg>
+        <div><b>Mobil</b><small>Brio RS 2019</small></div>
+      </div>
+      <small class="trip-label">Sekali jalan</small>
+      <output id="carCost" for="km price carKml">Rp0</output>
+      <div class="stat"><small>Bensin</small><b id="carLiter">0 L</b></div>
+      <div class="stat"><small>Per km</small><b id="carPerkm">Rp0</b></div>
+    </article>
   </section>
+
+  <p class="card diff" id="diff"></p>
 
   <section class="card">
     <div class="settings">
-      <div>
-        <label for="price">Harga per liter</label>
+      <div class="wide">
+        <label for="price">Harga bensin per liter</label>
         <div class="field"><span>Rp</span><input id="price" inputmode="numeric" autocomplete="off"></div>
       </div>
       <div>
-        <label for="kml">Konsumsi</label>
-        <div class="field"><input id="kml" inputmode="decimal" autocomplete="off"><span>km/L</span></div>
+        <label for="motorKml">Konsumsi motor</label>
+        <div class="field"><input id="motorKml" inputmode="decimal" autocomplete="off"><span>km/L</span></div>
+      </div>
+      <div>
+        <label for="carKml">Konsumsi mobil</label>
+        <div class="field"><input id="carKml" inputmode="decimal" autocomplete="off"><span>km/L</span></div>
       </div>
     </div>
     <div class="foot">
@@ -112,39 +149,82 @@ output{display:block;font-size:clamp(34px,12vw,50px);font-weight:800;letter-spac
 
 <script>
 (function () {
-  var DEF = { price: 10000, kml: 39 };
+  var DEF = { price: 10000, motor: 39, car: 17, trip: 1 };
   var KEY = 'bensin.settings';
+  var VEH = ['motor', 'car'];
   var $ = function (id) { return document.getElementById(id); };
-  var km = $('km'), price = $('price'), kml = $('kml');
+  var km = $('km'), price = $('price');
+  var kml = { motor: $('motorKml'), car: $('carKml') };
   var chips = document.querySelectorAll('[data-km]');
-  var set = { price: DEF.price, kml: DEF.kml };
+  var trips = document.querySelectorAll('[data-trip]');
+  var set = Object.assign({}, DEF);
 
   try {
     var s = JSON.parse(localStorage.getItem(KEY)) || {};
     if (s.price > 0) set.price = Number(s.price);
-    if (s.kml > 0) set.kml = Number(s.kml);
+    /* s.kml = format versi lama (motor saja) */
+    if ((s.motor || s.kml) > 0) set.motor = Number(s.motor || s.kml);
+    if (s.car > 0) set.car = Number(s.car);
+    if (s.trip === 2) set.trip = 2;
   } catch (e) {}
 
   function save() { try { localStorage.setItem(KEY, JSON.stringify(set)); } catch (e) {} }
   function fmt(n, d) { return n.toLocaleString('id-ID', { maximumFractionDigits: d || 0 }); }
+  function rp(n) { return 'Rp' + fmt(Math.round(n)); }
   /* desimal boleh pakai koma atau titik */
   function dec(v) { return parseFloat(v.replace(',', '.')) || 0; }
   function cleanDec(v) {
     var p = v.replace(/[^\d.,]/g, '').split(/[.,]/);
     return p.length > 1 ? p[0] + ',' + p.slice(1).join('') : p[0];
   }
-  function show() { price.value = fmt(set.price); kml.value = String(set.kml).replace('.', ','); }
+  function show() {
+    price.value = fmt(set.price);
+    VEH.forEach(function (v) { kml[v].value = String(set[v]).replace('.', ','); });
+  }
+
+  /* kecilin angka sampai muat satu baris; ukuran dua kartu disamain */
+  function fit() {
+    var outs = document.querySelectorAll('output'), size = 28;
+    outs.forEach(function (o) { o.style.fontSize = size + 'px'; });
+    outs.forEach(function (o) {
+      o.style.fontSize = size + 'px';
+      while (o.scrollWidth > o.clientWidth && size > 9) o.style.fontSize = (--size) + 'px';
+    });
+    outs.forEach(function (o) { o.style.fontSize = size + 'px'; });
+  }
 
   function calc() {
     var d = dec(km.value);
+    var total = d * set.trip;
     var p = Number(price.value.replace(/\D/g, ''));
-    var k = dec(kml.value);
-    var ok = p > 0 && k > 0;
-    var liter = ok ? d / k : 0;
-    $('cost').textContent = ok ? 'Rp' + fmt(Math.round(liter * p)) : '-';
-    $('liter').textContent = ok ? fmt(liter, 2) + ' L' : '-';
-    $('perkm').textContent = ok ? 'Rp' + fmt(Math.round(p / k)) : '-';
+    var label = set.trip === 2 ? 'Pulang pergi' : 'Sekali jalan';
+    var cost = {};
+    VEH.forEach(function (v) {
+      var k = dec(kml[v].value);
+      var ok = p > 0 && k > 0;
+      var liter = ok ? total / k : 0;
+      cost[v] = ok ? Math.round(liter * p) : null;
+      $(v + 'Cost').textContent = ok ? rp(cost[v]) : '-';
+      $(v + 'Liter').textContent = ok ? fmt(liter, 2) + ' L' : '-';
+      $(v + 'Perkm').textContent = ok ? rp(p / k) : '-';
+    });
+    document.querySelectorAll('.trip-label').forEach(function (el) { el.textContent = label; });
+
+    var el = $('diff');
+    if (!total || cost.motor === null || cost.car === null) {
+      el.textContent = 'Masukin jarak buat lihat selisihnya.';
+    } else {
+      var gap = Math.abs(cost.car - cost.motor);
+      var head = label + ', total ' + fmt(total, 2) + ' km. ';
+      el.textContent = head;
+      var b = document.createElement('b');
+      b.textContent = gap ? (cost.car > cost.motor ? 'Motor' : 'Mobil') + ' lebih hemat ' + rp(gap) : 'Ongkosnya sama';
+      el.appendChild(b);
+    }
+
+    fit();
     chips.forEach(function (c) { c.setAttribute('aria-pressed', String(Number(c.dataset.km) === d)); });
+    trips.forEach(function (t) { t.setAttribute('aria-pressed', String(Number(t.dataset.trip) === set.trip)); });
   }
 
   km.addEventListener('input', function () { km.value = cleanDec(km.value).slice(0, 8); calc(); });
@@ -154,25 +234,32 @@ output{display:block;font-size:clamp(34px,12vw,50px);font-weight:800;letter-spac
     if (n > 0) { set.price = n; save(); }
     calc();
   });
-  kml.addEventListener('input', function () {
-    kml.value = cleanDec(kml.value).slice(0, 5);
-    var n = dec(kml.value);
-    if (n > 0) { set.kml = n; save(); }
-    calc();
+  VEH.forEach(function (v) {
+    kml[v].addEventListener('input', function () {
+      kml[v].value = cleanDec(kml[v].value).slice(0, 5);
+      var n = dec(kml[v].value);
+      if (n > 0) { set[v] = n; save(); }
+      calc();
+    });
   });
   /* kalau dikosongin, balik ke nilai terakhir yang valid */
-  [price, kml].forEach(function (el) {
+  [price, kml.motor, kml.car].forEach(function (el) {
     el.addEventListener('blur', function () { show(); calc(); });
   });
   chips.forEach(function (c) {
     c.addEventListener('click', function () { km.value = c.dataset.km; calc(); });
   });
+  trips.forEach(function (t) {
+    t.addEventListener('click', function () { set.trip = Number(t.dataset.trip); save(); calc(); });
+  });
   $('reset').addEventListener('click', function () {
-    set = { price: DEF.price, kml: DEF.kml };
+    set = Object.assign({}, DEF);
     save(); show(); calc();
   });
 
   show(); calc();
+  window.addEventListener('resize', fit);
+  if (document.fonts) document.fonts.ready.then(fit);
 
   if ('serviceWorker' in navigator && location.protocol === 'https:') {
     window.addEventListener('load', function () { navigator.serviceWorker.register('../sw.js').catch(function () {}); });
