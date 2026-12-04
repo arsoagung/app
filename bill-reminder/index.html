@@ -239,16 +239,25 @@ async function fetchAll(){
  bills=a.data;stat={};b.data.forEach(s=>stat[s.tagihan_id+'|'+s.periode]=s);
 }
 async function refresh(){
- setToday();
+ const was=CUR;setToday();
+ if(CUR!==was){['month','calMonth','histMonth'].forEach(k=>{if(S[k]===was)S[k]=CUR});if(S.calMonth===CUR)S.day=TODAY.getDate()}
  try{await fetchAll();load='ok'}catch(e){console.warn(e);if(load!=='ok')load='error';else toast('Gagal memuat data terbaru')}
  if(me)render();
 }
 let busy=false;
 async function write(fn,ok,undoFn){
  if(busy)return false;busy=true;
- try{const r=await fn();if(r&&r.error)throw r.error;await fetchAll();render();if(ok)toast(ok,undoFn);return true}
- catch(e){console.warn(e);toast('Gagal menyimpan. Cek koneksi lalu coba lagi.');return false}
- finally{busy=false}
+ try{
+  try{const r=await fn();if(r&&r.error)throw r.error}
+  catch(e){
+   console.warn(e);
+   if(e.code==='23505'){try{await fetchAll();render()}catch(_){}toast('Sudah ditandai anggota lain. Cek lagi datanya.');return true}
+   toast('Gagal menyimpan. Cek koneksi lalu coba lagi.');return false
+  }
+  try{await fetchAll();render();if(ok)toast(ok,undoFn)}
+  catch(e){console.warn(e);toast('Tersimpan, tapi data belum bisa dimuat ulang',undoFn)}
+  return true
+ }finally{busy=false}
 }
 const putStatus=row=>sb.from('bill_reminder_status').upsert(row,{onConflict:'tagihan_id,periode'});
 const delStatus=(id,p)=>sb.from('bill_reminder_status').delete().eq('tagihan_id',id).eq('periode',p);
@@ -270,6 +279,14 @@ function info(b,m){
 const rank={late:0,soon:1,info:2,paid:3,skip:4};
 const monthItems=m=>bills.filter(b=>inMonth(b,m)).map(b=>({b,...info(b,m)})).sort((a,c)=>rank[a.k]-rank[c.k]||a.due-c.due);
 const sum=a=>a.reduce((t,x)=>t+x.amount,0);
+/* tagihan bulan-bulan lalu yang belum dibayar/dilewati, dan jatuh tempo ≤7 hari di bulan depan */
+const withM=m=>monthItems(m).map(x=>({...x,m}));
+function arrears(){
+ const from=Math.max(CUR-12,Math.min(CUR,...bills.map(b=>unper(b.mulai)))),out=[];
+ for(let m=from;m<CUR;m++)out.push(...withM(m).filter(x=>!x.s));
+ return out;
+}
+const upcoming=()=>withM(CUR+1).filter(x=>!x.s&&x.k==='soon');
 const icon=b=>`<span class="ico">${String(b.logo||'').startsWith('data:image/')?`<img src="${esc(b.logo)}" alt="">`:I(CATS[b.kategori]||'bills')}</span>`;
 const row=(x,m)=>`<button class="bill ${x.k==='skip'?'dilewati':''}" data-a="detail" data-id="${x.b.id}" data-m="${m}">${icon(x.b)}<span class="g"><b>${esc(x.b.nama)}</b><small>${esc(x.b.kategori)} · ${fdate(x.due)}</small></span><span class="e"><b>${rp(x.amount)}</b><span class="badge ${x.k}">${x.text}</span></span></button>`;
 const chips=(list,on,a)=>`<div class="chips">${list.map(([k,l,n])=>`<button class="chip ${on===k?'on':''}" data-a="${a}" data-k="${k}">${l}<i>${n}</i></button>`).join('')}</div>`;
@@ -287,17 +304,21 @@ function ring(items){
 }
 function home(){
  const m=S.month,all=monthItems(m),due=all.filter(x=>x.k!=='skip'),paid=all.filter(x=>x.k==='paid'),open=due.filter(x=>x.k!=='paid'),soon=open.filter(x=>x.k==='soon'),late=open.filter(x=>x.k==='late'),skip=all.filter(x=>x.k==='skip');
- const F={semua:all,belum:open,lunas:paid,telat:late,lewat:skip},h=new Date().getHours(),hi=h<11?'Selamat pagi':h<15?'Selamat siang':h<18?'Selamat sore':'Selamat malam';
- return`<header class="top">${avatar()}<span class="g"><small>${hi}</small><h1>${esc(myName().split(' ')[0])}</h1></span><button class="circle" data-a="notif" aria-label="Perlu perhatian">${I('bell')}${monthItems(CUR).some(x=>x.k==='late')?'<em></em>':''}</button></header>
+ const now=m===CUR,old=now?arrears():[],next=now?upcoming():[];
+ const F={semua:all,belum:open,lunas:paid,telat:late,lewat:skip},X={semua:[old,next],belum:[old,next],telat:[old,[]]}[S.hFilter]||[[],[]];
+ const count=k=>F[k].length+(k==='semua'||k==='belum'?old.length+next.length:k==='telat'?old.length:0);
+ const list=group('Tunggakan','var(--late)',X[0])+groups(F[S.hFilter],m)+group('Awal bulan depan','var(--soon)',X[1]),h=new Date().getHours(),hi=h<11?'Selamat pagi':h<15?'Selamat siang':h<18?'Selamat sore':'Selamat malam';
+ return`<header class="top">${avatar()}<span class="g"><small>${hi}</small><h1>${esc(myName().split(' ')[0])}</h1></span><button class="circle" data-a="notif" aria-label="Perlu perhatian">${I('bell')}${arrears().length||monthItems(CUR).some(x=>x.k==='late')?'<em></em>':''}</button></header>
  <section class="hero"><div class="row1"><div><div class="step"><button data-a="month" data-d="-1" aria-label="Bulan sebelumnya">${I('left')}</button><span>${MON[mo(m)]} ${yr(m)}</span><button data-a="month" data-d="1" aria-label="Bulan berikutnya">${I('right')}</button></div>
  <div class="lbl">Total tagihan</div><div class="big">${rp(sum(due))}</div></div>${ring(due)}</div>
  <div class="split"><div><span><i class="dot" style="background:var(--paid)"></i>Sudah dibayar</span><b>${rp(sum(paid))}</b></div><div><span><i class="dot" style="background:var(--soon)"></i>Sisa</span><b>${rp(sum(open))}</b></div></div></section>
- ${chips([['semua','Semua'],['belum','Belum'],['lunas','Lunas'],['lewat','Dilewati'],['telat','Telat']].map(([k,l])=>[k,l,F[k].length]),S.hFilter,'hf')}
- ${groups(F[S.hFilter],m)||empty('Tidak ada tagihan di sini.')}`;
+ ${chips([['semua','Semua'],['belum','Belum'],['lunas','Lunas'],['lewat','Dilewati'],['telat','Telat']].map(([k,l])=>[k,l,count(k)]),S.hFilter,'hf')}
+ ${list||empty('Tidak ada tagihan di sini.')}`;
 }
 const swRow=(x,m)=>{const act=(a,c,ic,l)=>`<button class="${c}" data-a="${a}" data-id="${x.b.id}" data-m="${m}">${I(ic)}${l}</button>`;
- return`<div class="sw-row" data-key="${x.b.id}"><div class="acts">${x.s?act('qreset','undo','back','Batal'):act('qskip','no','skip','Lewati')+act('qpay','yes','check','Bayar')}</div>${row(x,m)}</div>`};
-const groups=(list,m)=>[['Belum lunas','var(--soon)',x=>!x.s],['Sudah dibayar','var(--paid)',x=>x.k==='paid'],['Dilewati','var(--off)',x=>x.k==='skip']].map(([t,c,f])=>{const l=list.filter(f);return l.length?`<section class="group"><h3><i class="dot" style="background:${c}"></i>${t} · ${l.length}<small>${rp(sum(l))}</small></h3><div class="box">${l.map(x=>swRow(x,m)).join('')}</div></section>`:''}).join('');
+ return`<div class="sw-row" data-key="${x.b.id}-${m}"><div class="acts">${x.s?act('qreset','undo','back','Batal'):act('qskip','no','skip','Lewati')+act('qpay','yes','check','Bayar')}</div>${row(x,m)}</div>`};
+const group=(t,c,l,m)=>l.length?`<section class="group"><h3><i class="dot" style="background:${c}"></i>${t} · ${l.length}<small>${rp(sum(l))}</small></h3><div class="box">${l.map(x=>swRow(x,x.m??m)).join('')}</div></section>`:'';
+const groups=(list,m)=>[['Belum lunas','var(--soon)',x=>!x.s],['Sudah dibayar','var(--paid)',x=>x.k==='paid'],['Dilewati','var(--off)',x=>x.k==='skip']].map(([t,c,f])=>group(t,c,list.filter(f),m)).join('');
 const BF={semua:()=>true,bulanan:b=>b.aktif&&b.siklus==='bulanan',tahunan:b=>b.aktif&&b.siklus==='tahunan',nonaktif:b=>!b.aktif};
 function billRows(){
  const l=bills.filter(BF[S.bFilter]).filter(b=>b.nama.toLowerCase().includes(S.q.toLowerCase())).sort((a,b)=>a.jatuh_tempo-b.jatuh_tempo);
@@ -405,7 +426,7 @@ function read(){
 let tt,undo;
 function toast(t,u){undo=u;const el=document.getElementById('toast');el.innerHTML=esc(t)+(u?'<button data-a="undo">Urungkan</button>':'');el.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>el.classList.remove('show'),u?5000:3000)}
 
-const setStatus=(b,m,status,amt)=>{const p=per(m);return write(()=>putStatus({tagihan_id:b.id,periode:p,status,nominal:amt,tanggal:iso(TODAY),oleh:myName()}),b.nama+(status==='dibayar'?' sudah dibayar':' dilewati'),()=>write(()=>delStatus(b.id,p)))};
+const setStatus=(b,m,status,amt)=>{const p=per(m);return write(()=>sb.from('bill_reminder_status').insert({tagihan_id:b.id,periode:p,status,nominal:amt,tanggal:iso(TODAY),oleh:myName()}),b.nama+(status==='dibayar'?' sudah dibayar':' dilewati'),()=>write(()=>delStatus(b.id,p)))};
 const clearStatus=(id,m)=>{const p=per(m),old=stat[key(id,m)];return write(()=>delStatus(id,p),'Status dibatalkan',()=>write(()=>putStatus(old)))};
 
 /* ---------- geser item ---------- */
@@ -450,7 +471,7 @@ document.addEventListener('click',async e=>{
  else if(a==='hm'){S.histMonth=+m;render()}
  else if(a==='reload'){if(load!=='ok'){load='loading';render()}await refresh();if(load==='ok')toast('Data sudah terbaru')}
  else if(a==='logout')Auth.signOut();
- else if(a==='notif'){const n=monthItems(CUR).filter(x=>x.k==='late'||x.k==='soon').length;S.month=CUR;S.hFilter='belum';render();document.querySelector('.chips').scrollIntoView({behavior:'smooth'});toast(n?n+' tagihan perlu perhatian':'Aman, belum ada yang mendesak')}
+ else if(a==='notif'){const n=monthItems(CUR).filter(x=>x.k==='late'||x.k==='soon').length+arrears().length+upcoming().length;S.month=CUR;S.hFilter='belum';render();document.querySelector('.chips').scrollIntoView({behavior:'smooth'});toast(n?n+' tagihan perlu perhatian':'Aman, belum ada yang mendesak')}
  else if(a==='detail')detail(+id,+m);
  else if(a==='edit')form(id?+id:0);
  else if(a==='close')close();
