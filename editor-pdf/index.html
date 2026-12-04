@@ -1433,7 +1433,7 @@ document.addEventListener('mousedown', e => { if(!e.target.closest('.dl')) $('#d
 document.addEventListener('keydown', e => { if(e.key === 'Escape') $('#dlMenu').hidden = true; });
 
 /* ================= simpan ke Drive & riwayat ================= */
-const GAS_URL = '';                       // URL /exec dari deploy Code.gs
+const GAS_URL = 'https://script.google.com/macros/s/AKfycbzsRI1ytPKG7l7OO_8v2_FUL1xiM_NmFTv-LOfpJ0kRPNEQASZQxHtZW1xOWYHAuvXp6A/exec';   // deploy editor-pdf/Code.gs
 const MAX_SAVE = 25 * 1024 * 1024;        // batas PDF + gambar + font per dokumen
 
 function markCloud(){ state.rev = (state.rev || 0) + 1; state.cloudDirty = true; $('#btnSave').classList.add('dirtyc'); }
