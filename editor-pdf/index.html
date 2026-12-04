@@ -1051,6 +1051,17 @@ async function extractBlocks(n, page, vp, ctx, os){
     };
   }
 
+  // baris rata kanan-kiri juga bisa bercelah lebar, tapi lebarnya kembar di satu baris; celah kolom nggak
+  const gaps = {};
+  for(const it of content.items){
+    const fs = it.transform && Math.hypot(it.transform[0], it.transform[1]);
+    if(fs && typeof it.str === 'string' && !it.str.trim() && it.width > fs * 0.9) (gaps[Math.round(it.transform[5])] = gaps[Math.round(it.transform[5])] || []).push(it.width / fs);
+  }
+  const justified = (y, em) => {
+    const g = gaps[Math.round(y)] || [];
+    return g.some(u => em <= u * 2 && g.filter(v => Math.abs(v - u) < 0.02).length >= 2);
+  };
+
   const lines = []; let cur = null;
   for(const it of content.items){
     if(typeof it.str !== 'string') continue;
@@ -1059,7 +1070,8 @@ async function extractBlocks(n, page, vp, ctx, os){
     const x = t[4], y = t[5], w = it.width;
     if(!it.str.trim()){
       // spasi selebar ini bukan spasi kata, tapi jarak antar kolom: teks sesudahnya jadi blok sendiri
-      if(cur && w > cur.fs * 0.9){ cur = null; continue; }
+      const wide = !!cur && w > cur.fs * 0.9, spread = wide && justified(y, w / cur.fs);
+      if(wide && !spread){ cur = null; continue; }
       if(cur && Math.abs(y - cur.y) < cur.fs * 0.3 && x - cur.end < cur.fs){ cur.str += it.str; cur.end = Math.max(cur.end, x + w); }
       continue;
     }
