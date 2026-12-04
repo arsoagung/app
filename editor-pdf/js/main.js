@@ -12,6 +12,7 @@ document.addEventListener('keydown', e => {
     exportPdf();
     return;
   }
+  if(mod && k === 'o'){ e.preventDefault(); $('#fileIn').click(); return; }
   if(!state.pdf || atHome()) return;
   if(mod && k === 'z'){ e.preventDefault(); if(e.shiftKey) redo(); else undo(); return; }
   if(mod && k === 'y'){ e.preventDefault(); redo(); return; }
@@ -24,8 +25,7 @@ document.addEventListener('keydown', e => {
     const textPicked = !getSelection().isCollapsed;
     if(k === 'd' && state.selSet.length){ e.preventDefault(); duplicateSel(); return; }
     if((k === 'c' || k === 'x') && state.selSet.length && !textPicked){
-      const S = state.selSet.slice();
-      if(copySel()){ e.preventDefault(); if(k === 'x'){ if(!state.selSet.length) S.forEach(addSel); clip.cut = true; deleteSelected(); } }
+      if(k === 'x' ? cutSel() : copySel()) e.preventDefault();
       return;
     }
     if(k === 'v' && clip){ e.preventDefault(); pasteClip(); return; }

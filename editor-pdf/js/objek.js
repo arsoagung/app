@@ -633,6 +633,13 @@ function copySel(){
   toast(p.items.length + ' objek disalin. ⌘V buat tempel');
   return true;
 }
+function cutSel(){
+  const S = state.selSet.slice();
+  if(!copySel()) return false;
+  if(!state.selSet.length) S.forEach(addSel);   // salin rentang tabel melepas pilihan, pilih lagi sebelum dihapus
+  clip.cut = true; deleteSelected();
+  return true;
+}
 function pasteClip(){
   const n = clip && (clip.doc === cur.id && state.dom[clip.page] && state.pages.some(p => p.src === clip.page) && visiblePage() === clip.page ? clip.page : visiblePage());
   if(!n) return;
