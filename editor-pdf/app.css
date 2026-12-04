@@ -240,3 +240,7 @@ body.home #side,body.home #pages{display:none}
   background:var(--soft);box-shadow:0 14px 40px rgba(0,0,0,.55);z-index:30}
 .menu .btn{justify-content:flex-start;background:transparent}
 .menu .btn:hover{background:var(--soft2)}
+
+/* tabel */
+.tblcv{position:absolute;left:0;top:0;pointer-events:none}
+.tb.over{background:rgba(220,38,38,.22)!important}

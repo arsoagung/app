@@ -253,7 +253,7 @@ let history = [], hIdx = -1, ct = null;
 const pickO = o => { const r = {}; for(const k in o) if(k !== 'el' && k !== 'cv') r[k] = o[k]; return r; };
 function snap(){
   const data = {};
-  for(const n in state.data) data[n] = {blocks: state.data[n].blocks.map(pickO), shapes: state.data[n].shapes.map(pickO)};
+  for(const n in state.data) data[n] = {blocks: state.data[n].blocks.map(pickO), shapes: state.data[n].shapes.map(pickO), tables: state.data[n].tables};
   return JSON.stringify({pages: state.pages, data});
 }
 function updateUndoBtns(){ $('#btnUndo').disabled = hIdx <= 0; $('#btnRedo').disabled = hIdx >= history.length - 1; }
@@ -270,10 +270,10 @@ function commitSoon(){ clearTimeout(ct); ct = setTimeout(commit, 450); }
 // halaman yang baru diekstrak itu belum pernah disentuh, jadi kondisi aslinya masuk ke semua snapshot lama
 function registerExtracted(n){
   if(!history.length) return;
-  const D = state.data[n], pr = {blocks: D.blocks.map(pickO), shapes: D.shapes.map(pickO)};
+  const D = state.data[n], pr = {blocks: D.blocks.map(pickO), shapes: D.shapes.map(pickO), tables: D.tables};
   history = history.map(h => { const s = JSON.parse(h); if(!s.data[n]) s.data[n] = pr; return JSON.stringify(s); });
 }
-function markDirty(){ state.dirty = true; paintDirty(); markCloud(); commitSoon(); if(state.tool === 'select') refreshTextSoon(); }
+function markDirty(){ queueMicrotask(refreshTables); state.dirty = true; paintDirty(); markCloud(); commitSoon(); if(state.tool === 'select') refreshTextSoon(); }
 function restore(str){
   const s = JSON.parse(str), prevSig = JSON.stringify(state.pages);
   state.pages = s.pages; state.data = {};

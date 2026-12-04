@@ -1,0 +1,256 @@
+/* Editor PDF: tabel (deteksi dari garis, edit per sel, baris meninggi) */
+
+/* ---------- deteksi: cari garis panjang di hasil render, yang membentuk kisi penuh ---------- */
+function detectGrid(ctx, vp, os){
+  const none = {list:[], bands:[]};
+  try{
+    if(vp.rotation % 360 !== 0) return none;
+    const W = ctx.canvas.width, H = ctx.canvas.height, d = ctx.getImageData(0, 0, W, H).data;
+    const pt = vp.scale * os, lum = new Uint8Array(W * H);
+    for(let i = 0, j = 0; j < lum.length; i += 4, j++) lum[j] = (d[i] * 3 + d[i+1] * 6 + d[i+2]) / 10;
+    const minLen = 12 * pt, maxT = Math.max(3, 3.5 * pt), tol = Math.max(3, 2 * pt);
+    // along = arah garis, across = ketebalan
+    function scan(nAcross, nAlong, at){
+      const done = []; let open = [];
+      for(let a = 0; a < nAcross; a++){
+        const next = [];
+        let s = -1, gap = 0;
+        for(let l = 0; l <= nAlong; l++){
+          const dark = l < nAlong && lum[at(a, l)] < 170;
+          if(dark){ if(s < 0) s = l; gap = 0; continue; }
+          if(s < 0) continue;
+          if(l < nAlong && ++gap <= 1) continue;
+          const e = l - Math.max(gap, 1);
+          if(e - s >= minLen){
+            const k = open.findIndex(o => Math.abs(o.s - s) <= tol && Math.abs(o.e - e) <= tol);
+            if(k >= 0){ const o = open.splice(k, 1)[0]; o.a1 = a; o.s = Math.min(o.s, s); o.e = Math.max(o.e, e); next.push(o); }
+            else next.push({a0:a, a1:a, s, e});
+          }
+          s = -1; gap = 0;
+        }
+        done.push(...open); open = next;
+      }
+      done.push(...open);
+      return done.filter(o => o.a1 - o.a0 + 1 <= maxT).map(o => ({c:(o.a0 + o.a1 + 1) / 2, t:o.a1 - o.a0 + 1, s:o.s, e:o.e + 1}));
+    }
+    const hs = scan(H, W, (y, x) => y * W + x), vs = scan(W, H, (x, y) => y * W + x);
+    const all = hs.concat(vs), root = all.map((_, i) => i);
+    const find = i => root[i] === i ? i : (root[i] = find(root[i]));
+    hs.forEach((h, i) => vs.forEach((v, j) => {
+      if(v.c >= h.s - tol && v.c <= h.e + tol && h.c >= v.s - tol && h.c <= v.e + tol) root[find(i)] = find(hs.length + j);
+    }));
+    const comp = {};
+    all.forEach((l, i) => { const k = find(i), c = comp[k] || (comp[k] = {h:[], v:[]}); (i < hs.length ? c.h : c.v).push(l); });
+    const merge = L => L.sort((a, b) => a.c - b.c).reduce((r, l) => {
+      const p = r[r.length - 1];
+      if(p && l.c - p.c <= tol){ p.s = Math.min(p.s, l.s); p.e = Math.max(p.e, l.e); p.t = Math.max(p.t, l.t); }
+      else r.push({...l});
+      return r;
+    }, []);
+    const list = [];
+    for(const c of Object.values(comp)){
+      const h = merge(c.h), v = merge(c.v);
+      if(h.length < 2 || v.length < 2 || h.length + v.length < 5) continue;
+      const x0 = v[0].c, x1 = v[v.length-1].c, y0 = h[0].c, y1 = h[h.length-1].c;
+      // sel gabungan belum didukung: semua garis harus tembus dari ujung ke ujung
+      if(!h.every(l => l.s <= x0 + tol && l.e >= x1 - tol) || !v.every(l => l.s <= y0 + tol && l.e >= y1 - tol)) continue;
+      // baris piksel "bersih" tiap baris tabel (cuma garis tegak, tanpa huruf): dipakai buat memanjangkan sel
+      const clean = h.slice(1).map((l, r) => {
+        const lo = Math.ceil(h[r].c + h[r].t / 2) + 1, hi = Math.floor(l.c - l.t / 2) - 2;
+        for(let y = hi; y >= lo; y--){
+          let ok = true;
+          for(let x = Math.ceil(x0); x < x1 && ok; x++) if(lum[y * W + x] < 170 && !v.some(q => Math.abs(x + .5 - q.c) <= q.t / 2 + 1)) ok = false;
+          if(ok) return y;
+        }
+        return hi;
+      });
+      list.push({
+        xs: v.map(l => vp.convertToPdfPoint(l.c / os, 0)[0]),
+        ys: h.map(l => vp.convertToPdfPoint(0, l.c / os)[1]),
+        clean: clean.map(y => vp.convertToPdfPoint(0, (y + .5) / os)[1]),
+        lw: Math.max(.4, v[0].t / pt)
+      });
+    }
+    if(!list.length) return none;
+    list.sort((a, b) => b.ys[0] - a.ys[0]);
+    // pita kosong selebar halaman: tempat menampung isi yang terdorong ke bawah
+    const bands = []; let from = -1;
+    for(let y = 0; y <= H; y++){
+      let blank = y < H;
+      if(blank) for(let x = 0; x < W; x++) if(lum[y * W + x] < 245){ blank = false; break; }
+      if(blank){ if(from < 0) from = y; continue; }
+      if(from >= 0 && y - from >= 4 * pt) bands.push([vp.convertToPdfPoint(0, from / os)[1], vp.convertToPdfPoint(0, y / os)[1]]);
+      from = -1;
+    }
+    return {list, bands};
+  }catch(e){ console.warn(e); return none; }
+}
+
+/* ---------- isi sel jadi satu kotak teks ---------- */
+function cellBlocks(n, grid, content, info, ctx, vp, os){
+  const claimed = new Set(), blocks = [];
+  grid.list.forEach((T, ti) => {
+    const made = [], empty = [];
+    for(let r = 0; r < T.ys.length - 1; r++) for(let c = 0; c < T.xs.length - 1; c++){
+      const left = T.xs[c], right = T.xs[c+1], top = T.ys[r], bot = T.ys[r+1];
+      const inside = content.items.filter(it => {
+        if(typeof it.str !== 'string' || claimed.has(it)) return false;
+        const t = it.transform;
+        return t[4] >= left - 1 && t[4] < right && t[5] > bot && t[5] < top && (!it.str.trim() || t[4] + it.width <= right + 2);
+      });
+      const words = inside.filter(it => it.str.trim() && Math.abs(it.transform[1]) < 1e-3 + Math.abs(it.transform[0]) * .1 && it.transform[0] > 0)
+        .sort((a, b) => Math.abs(a.transform[5] - b.transform[5]) > 2 ? b.transform[5] - a.transform[5] : a.transform[4] - b.transform[4]);
+      const cell = {t:ti, r, c, left, right, bot, pad:3};
+      if(!words.length){ if(!inside.some(i => i.str.trim())){ inside.forEach(i => claimed.add(i)); empty.push({cell, top}); } continue; }
+      const rows = [];
+      for(const it of words){
+        const x = it.transform[4], y = it.transform[5], fs = Math.hypot(it.transform[0], it.transform[1]), fi = info(it.fontName);
+        let L = rows[rows.length - 1];
+        if(L && Math.abs(L.y - y) < L.fs * .35){
+          const gap = x - L.end;
+          if(gap > L.fs * .12) L.str += ' ';
+          if(gap > L.fs * .6) L.wide = true;
+          L.str += it.str; L.end = Math.max(L.end, x + it.width);
+        }else rows.push({str: it.str, x, y, fs, end: x + it.width, fi, wide:false});
+      }
+      rows.forEach(l => l.str = l.str.replace(/\s+/g, ' ').trim());
+      const F = rows[0];
+      // gaya campur dalam satu sel: biarkan jadi teks biasa supaya gayanya nggak hilang
+      if(!rows.every(l => l.fi.font === F.fi.font && l.fi.bold === F.fi.bold && l.fi.italic === F.fi.italic && Math.abs(l.fs - F.fs) < F.fs * .08)) continue;
+      inside.forEach(i => claimed.add(i));
+      const x0 = Math.min(...rows.map(l => l.x)), maxEnd = Math.max(...rows.map(l => l.end)), pad = Math.min(8, Math.max(2, x0 - left));
+      const mid = (left + right) / 2;
+      const centered = x0 - left > 4 && rows.every(l => Math.abs((l.x + l.end) / 2 - mid) < 2.5);
+      const head = rows.slice(0, -1);
+      const justify = !centered && head.length > 0 && head.every(l => maxEnd - l.end < 1.5) && (rows.length > 2 || head.some(l => l.wide));
+      const limit = Math.max(maxEnd, right - pad);
+      let text = rows[0].str;
+      for(let i = 1; i < rows.length; i++){
+        const p = rows[i-1], l = rows[i], first = (l.str.split(' ')[0].length / l.str.length) * (l.end - l.x);
+        text += (justify || (!centered && p.end + p.fs * .3 + first > limit) ? ' ' : '\n') + l.str;
+      }
+      const lh = rows.length > 1 ? (rows[0].y - rows[rows.length-1].y) / (rows.length - 1) : 0;
+      const b = makeBlock(n, rows, lh, x0, 0);
+      b.text = b.orig = text; b.hard = false;
+      b.align = centered ? 'center' : justify ? 'justify' : 'left';
+      if(centered){ b.x = left + 2; b.w = b.bw = right - left - 4; }
+      else{ b.w = maxEnd - x0; b.bw = Math.max(right - pad - x0, b.w + b.fs * .2); }
+      cell.pad = Math.min(6, Math.max(1.5, rows[rows.length-1].y - b.fs * .25 - bot));
+      b.cell = cell;
+      Object.assign(b, sampleColors(ctx, vp, os, b));
+      finishBlock(b); made.push(b);
+    }
+    // sel kosong ikut bisa diisi, gayanya mengikuti sel lain di tabel itu
+    const filled = made.slice();
+    if(filled.length) empty.forEach(({cell, top}) => {
+      // posisi mendatar ikut sel lain sekolom, posisi tegak ikut sel lain sebaris
+      const col = filled.filter(b => b.cell.c === cell.c).pop(), row = filled.find(b => b.cell.r === cell.r);
+      const ref = col || row || filled[filled.length - 1], fs = ref.fs;
+      const x = col ? col.x : cell.left + 5, y = row ? row.y : top - fs * 1.15;
+      const end = col ? col.x + col.bw : cell.right - 5;
+      if(end - x < 8 || y - fs * .25 < cell.bot - 1) return;
+      const b = makeBlock(n, [{str:'', x, y, end, fs, fi:{font: ref.font, sub: ref.sub, src: ref.src, bold:false, italic:false}}], 0, x, 0);
+      b.bw = b.w; b.cell = cell; b.parts = null; if(col) b.align = col.align;
+      Object.assign(b, sampleColors(ctx, vp, os, b)); b.color = ref.color;
+      finishBlock(b); made.push(b);
+    });
+    blocks.push(...made);
+  });
+  return {claimed, blocks};
+}
+
+/* ---------- tata letak: baris meninggi, isi di bawahnya turun (masih di halaman yang sama) ---------- */
+const plans = {};
+const inCell = b => !!(b.cell && b.o && b.y === b.o.y && b.x === b.o.x);
+function tablePlan(n, linesOf){
+  const D = state.data[n], G = D && D.tables;
+  if(!G || !G.list.length) return null;
+  const rows = {};
+  for(const b of D.blocks){
+    if(!b.edited || !inCell(b)) continue;
+    const lines = linesOf(b);
+    const need = b.cell.bot + b.cell.pad - (b.y - (lines - 1) * b.lhr * b.fs - b.fs * .25);
+    if(need <= .8) continue;
+    const k = b.cell.t + ':' + b.cell.r, T = G.list[b.cell.t];
+    const R = rows[k] || (rows[k] = {t: b.cell.t, r: b.cell.r, y: T.ys[b.cell.r + 1], lw: T.lw, add:0, ids:[]});
+    R.add = Math.max(R.add, need); R.ids.push({id: b.id, need});
+  }
+  const cuts = Object.values(rows);
+  if(!cuts.length) return null;
+  const events = cuts.map(c => ({y: c.y + c.lw / 2 + .6, cut:c})).concat(G.bands.map(([top, bot]) => ({y: top, h: top - bot}))).sort((a, b) => b.y - a.y);
+  const segs = [], ext = [], over = new Set();
+  let off = 0, open = null;
+  const close = y => { if(open && open - y > .05 && off > 0) segs.push({top: open, bot: y, dy: off}); open = null; };
+  for(const e of events){
+    if(e.cut){
+      const room = Math.max(0, ...G.bands.filter(b => b[0] < e.y).map(b => b[0] - b[1] - 2)) - off;
+      const add = Math.min(e.cut.add, Math.max(0, room));
+      if(add < e.cut.add - .1) e.cut.ids.filter(i => i.need > add + .1).forEach(i => over.add(i.id));
+      if(add <= 0) continue;
+      close(e.y); ext.push({...e.cut, edge: e.y, before: off, add}); off += add; open = e.y;
+    }else if(off > 0 && e.h - 2 >= off){ close(e.y); off = 0; }
+  }
+  if(off > 0) close(0);
+  return {segs, ext, over};
+}
+function tableShift(plan, y){
+  if(!plan) return 0;
+  const s = plan.segs.find(s => y <= s.top && y > s.bot);
+  return s ? s.dy : 0;
+}
+const shiftOf = b => b.isNew || !b.o ? 0 : tableShift(plans[b.page], b.o.y);
+// potongan setipis rambut dari baris yang meninggi, ditarik ke bawah buat mengisi tambahannya (garis & warna ikut persis)
+function stretch(n, e){
+  const T = state.data[n].tables.list[e.t];
+  return {x0: T.xs[0] - T.lw - .5, x1: T.xs[T.xs.length - 1] + T.lw + .5, y: T.clean[e.r]};
+}
+
+function tableRefresh(n){
+  const d = state.dom[n], D = state.data[n];
+  if(!d || !d.layer || !D || !D.tables || !D.tables.list.length) return;
+  const s = d.vp.scale, before = plans[n], wasOver = before ? before.over.size : 0;
+  const plan = plans[n] = tablePlan(n, b => b.el ? Math.max(1, Math.round(b.el.offsetHeight / (b.lhr * b.fs * s))) : 1);
+  D.blocks.forEach(b => { if(b.el){ if(before || plan) styleBlock(b); b.el.classList.toggle('over', !!(plan && plan.over.has(b.id))); } });
+  let cv = d.layer.querySelector('.tblcv');
+  const sig = JSON.stringify(plan && [plan.segs, plan.ext]);
+  if(cv && cv.dataset.sig === sig) return;
+  if(cv) cv.remove();
+  if(plan && plan.over.size > wasOver) toast('Halaman ini sudah penuh, teks di sel merah nggak muat', 4000);
+  if(plan && plan.segs.length) drawTables(n, plan, sig);
+  if(state.tool === 'select' && (before || plan)) refreshTextSoon();
+}
+function drawTables(n, plan, sig){
+  const d = state.dom[n], base = d.pg.querySelector('canvas'); if(!base) return;
+  const os = state.os, s = d.vp.scale, k = s * os;
+  const cv = document.createElement('canvas'); cv.className = 'tblcv'; cv.dataset.sig = sig;
+  cv.width = base.width; cv.height = base.height; cv.style.width = base.style.width; cv.style.height = base.style.height;
+  const c = cv.getContext('2d');
+  const X = x => d.vp.convertToViewportPoint(x, 0)[0] * os, Y = y => Math.round(d.vp.convertToViewportPoint(0, y)[1] * os);
+  const top = Y(Math.max(...plan.segs.map(g => g.top))), bottom = Math.min(base.height, Y(Math.min(...plan.segs.map(g => g.bot - g.dy))));
+  c.fillStyle = '#fff'; c.fillRect(0, top, base.width, bottom - top);
+  for(const g of plan.segs){
+    const a = Y(g.top), h = Math.min(base.height, Y(g.bot)) - a;
+    if(h > 0) c.drawImage(base, 0, a, base.width, h, 0, a + Math.round(g.dy * k), base.width, h);
+  }
+  for(const e of plan.ext){
+    const q = stretch(n, e), a = Y(e.edge - e.before) - 1, h = Math.round(e.add * k) + 2, x = Math.max(0, Math.floor(X(q.x0))), w = Math.ceil(X(q.x1)) - x;
+    c.drawImage(base, x, Math.floor(d.vp.convertToViewportPoint(0, q.y)[1] * os), w, 1, x, a, w, h);
+  }
+  d.layer.insertBefore(cv, d.layer.firstChild);
+}
+function refreshTables(){ if(state.pdf) state.pages.forEach(p => tableRefresh(p.src)); }
+
+// export: pindahkan potongan halaman asli (tetap vektor) sebelum objek dan teks baru digambar di atasnya
+async function exportTables(doc, source, page, n, plan){
+  if(!plan || !plan.segs.length) return;
+  const {rgb} = PDFLib, box = page.getMediaBox(), orig = source.getPage(n - 1);
+  const parts = [];
+  for(const g of plan.segs) parts.push([g, await doc.embedPage(orig, {left: box.x, right: box.x + box.width, bottom: g.bot, top: g.top})]);
+  const top = Math.max(...plan.segs.map(g => g.top)), bottom = Math.max(box.y, Math.min(...plan.segs.map(g => g.bot - g.dy)));
+  page.drawRectangle({x: box.x, y: bottom, width: box.width, height: top - bottom, color: rgb(1, 1, 1)});
+  for(const [g, emb] of parts) page.drawPage(emb, {x: box.x, y: g.bot - g.dy, width: box.width, height: g.top - g.bot});
+  for(const e of plan.ext){
+    const q = stretch(n, e), thin = await doc.embedPage(orig, {left: q.x0, right: q.x1, bottom: q.y - .1, top: q.y + .1});
+    page.drawPage(thin, {x: q.x0, y: e.edge - e.before - e.add - .3, width: q.x1 - q.x0, height: e.add + .6});
+  }
+}

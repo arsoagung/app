@@ -536,7 +536,7 @@ function placeCopies(pack, n){
         o.font = 'c' + i;
       }
       Object.assign(o, {isNew:true, edited:true, orig:'', hard:false});
-      delete o.o; delete o.parts;
+      delete o.o; delete o.parts; delete o.cell;
       o.def = {font:o.font, bold:o.bold, italic:o.italic, color:o.color, fs:o.fs};
       D.blocks.push(o); mountBlock(n, o);
     }
@@ -637,6 +637,13 @@ async function addTextLayer(n){
     if(!el.isConnected) return;
     await pdfjsLib.renderTextLayer({textContentSource: content, container: el, viewport: d.vp, textDivs: []}).promise;
     if(!el.isConnected) return;
+    if(plans[n]){   // teks yang terdorong tabel ikut turun
+      const top = el.getBoundingClientRect().top;
+      el.querySelectorAll('span').forEach(sp => {
+        const r = sp.getBoundingClientRect(), y = d.vp.convertToPdfPoint(0, r.top - top + r.height * .75)[1], sh = tableShift(plans[n], y);
+        if(sh) sp.style.marginTop = (sh * d.vp.scale) + 'px';
+      });
+    }
     // teks asli yang sudah diganti, ditutup kotak, atau diredaksi nggak ikut ter-copy
     const D = state.data[n];
     const covers = D.blocks.filter(b => b.edited && b.cv).map(b => b.cv)

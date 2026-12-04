@@ -148,8 +148,21 @@ async function buildPdf(){
   }
   let substituted = false;
   const srcPages = doc.getPages(), flatten = new Set();
+  let original = null;
   for(const e of state.pages){
     const page = srcPages[e.src - 1], D = DD(e.src);
+    // 0. tabel yang barisnya meninggi: hitung pakai ukuran font export, lalu geser isi halamannya
+    const wrapped = new Map();
+    for(const b of D.blocks.filter(b => b.edited && b.cell)){
+      const {f, isStd} = await getFont(b);
+      const txt = b.text.replace(/\n+$/, '');
+      wrapped.set(b, layoutText(isStd ? txt.split('\n').map(t => safeText(f, t).out).join('\n') : txt, b, f).length);
+    }
+    const plan = tablePlan(e.src, b => wrapped.get(b) || 1);
+    if(plan && plan.segs.length){
+      if(!original) original = await PDFDocument.load(state.bytes, {ignoreEncryption:true});
+      await exportTables(doc, original, page, e.src, plan);
+    }
     // 1. kotak, sorot, gambar (di bawah teks)
     for(const s of D.shapes){
       if(s.kind === 'redact') continue;
@@ -172,13 +185,13 @@ async function buildPdf(){
       const boxW = b.bw || Math.max(b.w, maxW);
       if(!b.isNew){
         // tutup teks lama; kalau posisinya nggak digeser, tutup juga area teks barunya
-        const o = b.o, moved = b.x !== o.x || b.y !== o.y;
+        const sh = tableShift(plan, b.o.y), o = {...b.o, y: b.o.y - sh}, moved = b.x !== o.x || b.y !== b.o.y;
         let x0 = o.x - 1, x1 = o.x + o.w + 1;
         let yb = o.y - (o.n - 1) * o.lh - (BOXH - ASC) * o.fs, yt = o.y + ASC * o.fs;
-        if(!moved){
+        if(!moved && !b.cell){
           x0 = Math.min(x0, b.x - 1); x1 = Math.max(x1, b.x + boxW + 1);
-          yb = Math.min(yb, b.y - (tl.length - 1) * lh - (BOXH - ASC) * b.fs);
-          yt = Math.max(yt, b.y + ASC * b.fs);
+          yb = Math.min(yb, b.y - sh - (tl.length - 1) * lh - (BOXH - ASC) * b.fs);
+          yt = Math.max(yt, b.y - sh + ASC * b.fs);
         }
         const c = hexRgb(b.bg);
         page.drawRectangle({x: x0, y: yb, width: x1 - x0, height: yt - yb, color: rgb(c.r, c.g, c.b)});
@@ -186,7 +199,7 @@ async function buildPdf(){
       const c = hexRgb(b.color);
       tl.forEach((ln, k) => {
         if(!ln.t.trim()) return;
-        const y = b.y - k * lh, avail = boxW - ln.ind, lw = f.widthOfTextAtSize(ln.t, b.fs);
+        const y = b.y - (b.isNew ? 0 : tableShift(plan, b.o.y)) - k * lh, avail = boxW - ln.ind, lw = f.widthOfTextAtSize(ln.t, b.fs);
         let x = b.x + ln.ind;
         if(b.align === 'justify' && ln.just && ln.t.includes(' ') && lw < avail){
           // rata kanan-kiri: sisa ruang dibagi rata ke sela-sela kata

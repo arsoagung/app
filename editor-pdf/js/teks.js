@@ -42,7 +42,7 @@ async function renderPage(n){
     if(gen !== state.gen) return;
     if(!state.data[n]){
       upgradeBlocks(blocks);
-      state.data[n] = {blocks, shapes: state.stash[n] || []}; delete state.stash[n];
+      state.data[n] = {blocks, shapes: state.stash[n] || [], tables: blocks.tables}; delete state.stash[n];
       registerExtracted(n);
     }
   }
@@ -59,6 +59,7 @@ function mountPage(n){
   const d = state.dom[n], D = state.data[n];
   D.shapes.forEach(s => mountShape(n, s));
   D.blocks.forEach(b => mountBlock(n, b));
+  delete plans[n]; tableRefresh(n);
 }
 function remountAll(){
   for(const p of state.pages){
@@ -102,9 +103,12 @@ async function extractBlocks(n, page, vp, ctx, os){
     return g.some(u => em <= u * 2 && g.filter(v => Math.abs(v - u) < 0.02).length >= 2);
   };
 
+  const grid = detectGrid(ctx, vp, os), cells = cellBlocks(n, grid, content, info, ctx, vp, os);
+
   const lines = []; let cur = null;
   for(const it of content.items){
     if(typeof it.str !== 'string') continue;
+    if(cells.claimed.has(it)){ cur = null; continue; }
     const t = it.transform, fs = Math.hypot(t[0], t[1]);
     if(!fs || Math.abs(t[1]) > fs * 0.1 || t[0] < 0){ cur = null; continue; } // lewati teks miring/vertikal
     const x = t[4], y = t[5], w = it.width;
@@ -159,6 +163,8 @@ async function extractBlocks(n, page, vp, ctx, os){
     finishBlock(b);
     blocks.push(b);
   }
+  blocks.push(...cells.blocks);
+  blocks.tables = grid;
   return blocks;
 }
 
@@ -301,6 +307,7 @@ function mountBlock(n, b){
     b.text = readText(el); markDirty();
     if(!b.edited){ b.edited = true; styleBlock(b); }
     if(lastBlock() === b) placeHandle(b);
+    tableRefresh(n);
   });
   el.addEventListener('keydown', e => {
     if(e.key === 'Escape'){ e.preventDefault(); e.stopPropagation(); el.blur(); return; }
@@ -322,7 +329,7 @@ function mountBlock(n, b){
 
 function styleBlock(b){
   const d = state.dom[b.page]; if(!d || !b.el) return;
-  const s = d.vp.scale, p = d.vp.convertToViewportPoint(b.x, b.y), fs = b.fs * s, el = b.el;
+  const s = d.vp.scale, sh = shiftOf(b), p = d.vp.convertToViewportPoint(b.x, b.y - sh), fs = b.fs * s, el = b.el;
   const LH = b.lhr * fs, moved = !!b.o && (b.x !== b.o.x || b.y !== b.o.y);
   Object.assign(el.style, {
     left: p[0] + 'px', top: (p[1] - (LH - 1.117 * fs) / 2 - ASC * fs) + 'px',
@@ -335,9 +342,9 @@ function styleBlock(b){
   el.classList.toggle('ed', !!b.edited);
   el.style.color = b.edited ? b.color : 'transparent';
   el.style.caretColor = b.edited ? b.color : 'var(--accent)';
-  el.style.backgroundColor = (b.edited && !b.isNew && !moved) ? b.bg : 'transparent';
+  el.style.backgroundColor = (b.edited && !b.isNew && !moved && !b.cell) ? b.bg : 'transparent';
   if(b.cv){   // tutup teks asli di posisi lama
-    const o = b.o, q = d.vp.convertToViewportPoint(o.x, o.y), ofs = o.fs * s;
+    const o = b.o, q = d.vp.convertToViewportPoint(o.x, o.y - sh), ofs = o.fs * s;
     Object.assign(b.cv.style, {
       display: b.edited ? 'block' : 'none', background: b.bg,
       left: (q[0] - 1) + 'px', top: (q[1] - ASC * ofs) + 'px',

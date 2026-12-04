@@ -11,7 +11,7 @@
 
    Naikkan VERSION kalau mau buang semua cache lama.
    ═══════════════════════════════════════════════════════════════════ */
-const VERSION = 'v4';
+const VERSION = 'v5';
 const SHELL = 'shell-' + VERSION;
 const LIB   = 'lib-' + VERSION;
 const NET_TIMEOUT = 4000;
@@ -38,6 +38,7 @@ const PRECACHE = [
   'editor-pdf/js/inti.js',
   'editor-pdf/js/dokumen.js',
   'editor-pdf/js/teks.js',
+  'editor-pdf/js/tabel.js',
   'editor-pdf/js/objek.js',
   'editor-pdf/js/halaman.js',
   'editor-pdf/js/export.js',
