@@ -1832,12 +1832,14 @@ $('#insIn').onchange = e => {
 };
 
 // PDF hasil edit, siap dipecah per halaman
-async function builtLib(){
+async function builtPdf(){
   const {out} = await buildPdf();
-  try{ return await PDFLib.PDFDocument.load(out); }
+  try{ return {bytes: out, count: (await PDFLib.PDFDocument.load(out)).getPageCount()}; }
   catch(e){ throw new Error('dokumen ini terkunci'); }
 }
-async function pickPages(lib, idxs){
+async function pickPages(built, idxs){
+  const lib = await PDFLib.PDFDocument.load(built.bytes);
+  scrub(lib, new Set(lib.getPageIndices().filter(i => !idxs.includes(i))));
   const out = await PDFLib.PDFDocument.create();
   (await out.copyPages(lib, idxs)).forEach(p => out.addPage(p));
   return await out.save();
@@ -1852,7 +1854,7 @@ $('#btnSplit').onclick = async () => {
   try{
     if(ct) commit();
     toast('Memisahkan halaman…', 30000);
-    const bytes = await pickPages(await builtLib(), idxs);
+    const bytes = await pickPages(await builtPdf(), idxs);
     const label = idxs.length === 1 ? 'hal ' + (idxs[0] + 1) : idxs.length + ' hal';
     file = new File([bytes], uniqueName(state.name + ' - ' + label) + '.pdf', {type:'application/pdf'});
   }catch(err){ console.error(err); toast('Gagal memisahkan: ' + err.message, 6000); }
@@ -1865,8 +1867,8 @@ async function splitZip(){
   try{
     if(ct) commit();
     toast('Memecah PDF…', 60000);
-    const lib = await builtLib(), total = lib.getPageCount(), base = state.name, zip = new JSZip();
-    for(let i = 0; i < total; i++) zip.file(base + '-hal-' + String(i + 1).padStart(String(total).length, '0') + '.pdf', await pickPages(lib, [i]));
+    const built = await builtPdf(), total = built.count, base = state.name, zip = new JSZip();
+    for(let i = 0; i < total; i++) zip.file(base + '-hal-' + String(i + 1).padStart(String(total).length, '0') + '.pdf', await pickPages(built, [i]));
     saveBlob(await zip.generateAsync({type:'blob'}), base + '-per-halaman.zip');
     toast('ZIP berisi ' + total + ' PDF diunduh', 4000);
   }catch(err){ console.error(err); toast('Gagal memecah: ' + err.message, 6000); }
@@ -1901,26 +1903,82 @@ function safeText(f, t){
 }
 
 // halaman beredaksi dirender jadi gambar, jadi teks di bawah kotak hitam benar-benar hilang
-async function flattenPages(bytes, idxs){
-  const {PDFDocument} = PDFLib;
-  const src = await pdfjsLib.getDocument({data: bytes.slice()}).promise;
-  const lib = await PDFDocument.load(bytes);
-  const out = await PDFDocument.create();
-  for(let i = 0; i < lib.getPageCount(); i++){
-    if(idxs.includes(i)){
-      const pg = await src.getPage(i + 1), v1 = pg.getViewport({scale:1}), v = pg.getViewport({scale:2.5});
-      const cv = document.createElement('canvas'); cv.width = Math.ceil(v.width); cv.height = Math.ceil(v.height);
-      const ctx = cv.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height);
-      await pg.render({canvasContext: ctx, viewport: v}).promise;
-      const blob = await new Promise(r => cv.toBlob(r, 'image/png'));
-      const img = await out.embedPng(new Uint8Array(await blob.arrayBuffer()));
-      cv.width = cv.height = 0;
-      out.addPage([v1.width, v1.height]).drawImage(img, {x:0, y:0, width:v1.width, height:v1.height});
-    }else{
-      const [cp] = await out.copyPages(lib, [i]); out.addPage(cp);
+// Link di halaman lain bisa menunjuk ke halaman yang diredaksi atau dibuang, dan penyalinan ikut membawa
+// halaman itu sebagai objek tersembunyi. Jadi isinya dikosongkan dulu sebelum halaman lain disalin.
+function scrub(lib, drop){
+  const {PDFName, PDFDict, PDFArray, PDFRawStream, decodePDFRawStream} = PDFLib, N = k => PDFName.of(k);
+  if(!drop.size) return;
+  const pages = lib.getPages();
+  pages.forEach((page, i) => {
+    const node = page.node;
+    if(drop.has(i)){
+      const annots = node.lookup(N('Annots'));
+      if(annots instanceof PDFArray) for(let k = 0; k < annots.size(); k++){
+        const a = annots.lookup(k);
+        if(!(a instanceof PDFDict)) continue;
+        const field = a.lookup(N('Parent'));
+        if(field instanceof PDFDict) ['V','DV','RV'].forEach(x => field.delete(N(x)));
+        a.keys().forEach(x => a.delete(x));
+      }
+      node.keys().forEach(x => { if(![N('Type'), N('Parent'), N('MediaBox')].includes(x)) node.delete(x); });
+      node.set(N('Resources'), lib.context.obj({}));
+      return;
     }
+    // sebagian PDF memakai satu daftar gambar untuk semua halaman: sisakan yang benar-benar dipakai halaman ini
+    try{
+      const res = node.Resources(), xo = res && res.lookup(N('XObject'));
+      if(!(xo instanceof PDFDict)) return;
+      const c = node.Contents(); if(!c) return;
+      const streams = c instanceof PDFArray ? c.asArray().map((_, k) => c.lookup(k)) : [c];
+      let text = '';
+      for(const st of streams){
+        if(!(st instanceof PDFRawStream)) return;
+        const u = decodePDFRawStream(st).decode();
+        for(let k = 0; k < u.length; k += 8192) text += String.fromCharCode.apply(null, u.subarray(k, k + 8192));
+        text += '\n';
+      }
+      const used = new Set((text.match(/\/[^\s\/\[\]<>(){}%]+(?=\s+Do\b)/g) || []));
+      const kept = lib.context.obj({});
+      for(const name of xo.keys()){
+        if(!used.has(name.asString())) continue;
+        const o = xo.lookup(name), d = o && o.dict;
+        if(d && d.get(N('Subtype')) === N('Form') && !d.get(N('Resources'))) return;   // form numpang daftar halaman: biarkan utuh
+        kept.set(name, xo.get(name));
+      }
+      const nr = lib.context.obj({});
+      res.keys().forEach(k => nr.set(k, res.get(k)));
+      nr.set(N('XObject'), kept); node.set(N('Resources'), nr);
+    }catch(e){ console.warn(e); }
+  });
+}
+// halaman yang diredaksi diganti isinya dengan gambar, langsung di objek halaman aslinya
+async function rasterize(bytes, redacts){
+  const {PDFDocument, degrees} = PDFLib;
+  const src = await pdfjsLib.getDocument({data: bytes.slice()}).promise;
+  const lib = await PDFDocument.load(bytes, {ignoreEncryption:true}), shots = new Map();
+  for(const [i, list] of redacts){
+    const pg = await src.getPage(i + 1), v1 = pg.getViewport({scale:1}), v = pg.getViewport({scale:2.5});
+    const cv = document.createElement('canvas'); cv.width = Math.ceil(v.width); cv.height = Math.ceil(v.height);
+    const ctx = cv.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height);
+    await pg.render({canvasContext: ctx, viewport: v}).promise;
+    // hitamkan lagi di atas hasil render: komentar / isian form digambar pdf.js di atas isi halaman
+    ctx.fillStyle = '#000';
+    for(const s of list){
+      const r = v.convertToViewportRectangle([s.x, s.y, s.x + s.w, s.y + s.h]);
+      ctx.fillRect(Math.floor(Math.min(r[0], r[2])), Math.floor(Math.min(r[1], r[3])), Math.ceil(Math.abs(r[2] - r[0])) + 1, Math.ceil(Math.abs(r[3] - r[1])) + 1);
+    }
+    const blob = await new Promise(r => cv.toBlob(r, 'image/png'));
+    shots.set(i, {png: new Uint8Array(await blob.arrayBuffer()), w: v1.width, h: v1.height});
+    cv.width = cv.height = 0;
   }
-  return await out.save();
+  src.destroy();
+  scrub(lib, new Set(redacts.keys()));
+  for(const [i, x] of shots){
+    const page = lib.getPage(i);
+    page.setMediaBox(0, 0, x.w, x.h); page.setCropBox(0, 0, x.w, x.h); page.setRotation(degrees(0));
+    page.drawImage(await lib.embedPng(x.png), {x:0, y:0, width: x.w, height: x.h});
+  }
+  return await lib.save();
 }
 
 // font file ditanam utuh (subset fontkit merusak huruf Carlito) dan tanpa ligatur (bikin celah di "ti")
@@ -2016,21 +2074,22 @@ async function buildPdf(){
     }
     if(e.rot) page.setRotation(degrees((((page.getRotation().angle + e.rot) % 360) + 360) % 360));
   }
-  // urutan / hapus halaman: salin ke dokumen baru supaya halaman yang dibuang benar-benar nggak ikut
-  let finalDoc = doc;
-  if(!identity){
-    srcPages.forEach(p => { if(p.node && p.node.normalize) p.node.normalize(); });
-    finalDoc = await PDFDocument.create();
-    finalDoc.registerFontkit(fontkit);
-    const copied = await finalDoc.copyPages(doc, state.pages.map(p => p.src - 1));
-    copied.forEach(p => finalDoc.addPage(p));
-  }
-  let out = await finalDoc.save();
-  let nFlat = 0;
-  if(flatten.size){
-    const idxs = []; state.pages.forEach((p, i) => { if(flatten.has(p.src)) idxs.push(i); });
-    nFlat = idxs.length;
-    out = await flattenPages(out, idxs);
+  // halaman diredaksi / dibuang / diurutkan: salin ke dokumen baru, jadi cuma yang masih terpakai yang ikut
+  let out = await doc.save(), nFlat = 0;
+  if(!identity || flatten.size){
+    if(flatten.size){
+      const redacts = new Map();
+      state.pages.forEach(p => { if(flatten.has(p.src)) redacts.set(p.src - 1, DD(p.src).shapes.filter(s => s.kind === 'redact')); });
+      nFlat = redacts.size;
+      out = await rasterize(out, redacts);
+    }
+    const source = await PDFDocument.load(out, {ignoreEncryption:true});
+    source.getPages().forEach(p => p.node.normalize());
+    const order = state.pages.map(p => p.src - 1), kept = new Set(order);
+    scrub(source, new Set(source.getPageIndices().filter(i => !kept.has(i))));
+    const finalDoc = await PDFDocument.create();
+    (await finalDoc.copyPages(source, order)).forEach(p => finalDoc.addPage(p));
+    out = await finalDoc.save();
   }
   return {out, substituted, nFlat};
 }
