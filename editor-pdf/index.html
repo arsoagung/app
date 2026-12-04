@@ -28,6 +28,21 @@ html,body{height:100%}
 body{margin:0;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);
   font-family:'Plus Jakarta Sans',system-ui,-apple-system,sans-serif;font-size:14px;-webkit-font-smoothing:antialiased}
 
+/* ---------- tab dokumen ---------- */
+.tabs{display:flex;align-items:flex-end;gap:4px;padding:7px 12px 0;background:#111;overflow-x:auto;flex:none;scrollbar-width:none}
+.tab{display:flex;align-items:center;gap:2px;flex:0 1 230px;min-width:130px;height:34px;padding:0 5px 0 4px;border-radius:10px 10px 0 0;background:#1C1C1C;color:var(--muted);transition:background .12s}
+.tab:hover{background:#222}
+.tab.on{background:var(--panel);color:var(--ink)}
+.tab button,.tabadd{border:0;background:none;color:inherit;font:600 12px 'Plus Jakarta Sans',sans-serif;cursor:pointer}
+.tab .tt{flex:1;min-width:0;height:100%;display:flex;align-items:center;gap:8px;padding:0 6px;text-align:left}
+.tab .tt svg{flex:none}
+.tab .tt span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tab.dirty .tt::after{content:'';flex:none;width:7px;height:7px;border-radius:50%;background:var(--accent-ink)}
+.tab .tx,.tabadd{flex:none;width:24px;height:24px;padding:0;border-radius:7px;display:grid;place-items:center}
+.tab .tx:hover,.tabadd:hover{background:var(--soft2);color:var(--ink)}
+.tabadd{width:30px;height:30px;margin:0 0 2px 2px;color:var(--muted)}
+.tabadd.on{background:var(--panel);color:var(--ink)}
+
 /* ---------- toolbar ---------- */
 .bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:10px 16px;background:var(--panel);
   box-shadow:0 2px 18px rgba(0,0,0,.45);position:relative;z-index:6}
@@ -120,15 +135,21 @@ input[type=range]{width:96px;accent-color:var(--accent);cursor:pointer}
 
 /* ---------- empty ---------- */
 #empty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;overflow:auto;padding:24px}
-#empty .drop{margin:auto 0;flex:none;padding-top:32px;padding-bottom:32px}
-#empty[hidden]{display:none}
-.drop{width:min(520px,100%);background:var(--panel);border-radius:28px;padding:52px 36px;text-align:center;
+.mk{width:min(760px,100%);margin:auto 0;flex:none;padding:24px 0}
+.mk h2{margin:0 0 24px;text-align:center;font-size:26px;font-weight:700}
+.mkbody{display:flex;gap:20px;align-items:stretch}
+.modes{display:flex;flex-direction:column;gap:6px;width:190px;flex:none}
+.modes button{display:flex;align-items:center;gap:11px;height:46px;padding:0 14px;border:0;border-radius:12px;background:none;color:var(--ink);font:600 14px 'Plus Jakarta Sans',sans-serif;text-align:left;cursor:pointer;white-space:nowrap}
+.modes button:hover{background:var(--panel)}
+.modes button.on{background:var(--accent-soft);color:var(--accent-ink)}
+.drop{flex:1;min-width:0;background:var(--panel);border-radius:24px;padding:40px 30px;text-align:center;
   box-shadow:0 10px 40px rgba(0,0,0,.4);transition:background .15s,transform .15s}
 #empty.drag .drop{background:var(--accent-soft);transform:scale(1.015)}
-.drop .big{width:68px;height:68px;border-radius:22px;background:var(--accent-soft);color:var(--accent-ink);display:grid;place-items:center;margin:0 auto 20px}
-.drop h2{margin:0 0 8px;font-size:20px;font-weight:700}
-.drop p{margin:0 0 24px;color:var(--muted);line-height:1.6}
-.hint{margin-top:22px;font-size:12px;color:var(--muted)}
+.drop .big{width:68px;height:68px;border-radius:22px;background:var(--accent-soft);color:var(--accent-ink);display:grid;place-items:center;margin:0 auto 18px}
+.drop h3{margin:0 0 8px;font-size:18px;font-weight:700}
+.drop p{margin:0 auto 22px;max-width:380px;color:var(--muted);line-height:1.6;min-height:45px}
+.hint{margin-top:18px;font-size:12px;color:var(--muted);text-align:center}
+@media (max-width:640px){.mkbody{flex-direction:column;gap:12px}.modes{width:auto;flex-direction:row;overflow-x:auto}.modes button{flex:1 0 auto;justify-content:center;height:40px;padding:0 8px;font-size:13px}.modes button svg{display:none}}
 
 /* ---------- riwayat (Drive) ---------- */
 .cloud{margin-left:auto;display:flex;gap:6px}
@@ -147,7 +168,6 @@ input[type=range]{width:96px;accent-color:var(--accent);cursor:pointer}
 .card .rm{position:absolute;top:16px;right:16px;width:30px;height:30px;border:0;border-radius:9px;background:rgba(15,15,15,.82);color:#fff;display:grid;place-items:center;cursor:pointer;opacity:0}
 .card:hover .rm,.card .rm:focus-visible{opacity:1}
 @media (hover:none){.card .rm{opacity:1}}
-#btnBack{flex:none;margin-bottom:16px}
 body.home .row2{flex-basis:auto;margin-left:auto}
 body.home .fmt,body.home #btnFont,body.home #btnGroup,body.home #btnSave,body.home #side,body.home #pages,body.home .bar .grp:not(:first-of-type){display:none}
 
@@ -164,8 +184,9 @@ body.home .fmt,body.home #btnFont,body.home #btnGroup,body.home #btnSave,body.ho
 .menu .btn:hover{background:var(--soft2)}
 </style>
 </head>
-<body>
+<body class="home">
 
+<nav class="tabs" id="tabs" hidden></nav>
 <header class="bar">
   <button class="brand" id="brand" title="Beranda"><img class="logo" src="icon-192.png" alt="">Editor PDF</button>
 
@@ -247,13 +268,22 @@ body.home .fmt,body.home #btnFont,body.home #btnGroup,body.home #btnSave,body.ho
   <aside id="side" hidden><div id="thumbs"></div></aside>
   <main id="stage">
     <div id="empty">
-      <button class="btn primary" id="btnBack" data-i="back" hidden>Kembali ke dokumen</button>
-      <div class="drop">
-        <div class="big" data-i="filebig"></div>
-        <h2>Tarik PDF ke sini</h2>
-        <p>Atau pilih file dari komputer. Semua diproses di browser, file cuma diunggah ke Drive kalau klik Simpan.</p>
-        <button class="btn primary" id="btnOpen2" data-i="upload" style="height:42px;padding:0 20px">Pilih file PDF</button>
-        <div class="hint">Klik teks buat mengedit &middot; &#8984;Z urungkan &middot; &#8984;S unduh</div>
+      <div class="mk">
+        <h2>Buat PDF</h2>
+        <div class="mkbody">
+          <nav class="modes">
+            <button data-mode="single" data-i="file" class="on">Single file</button>
+            <button data-mode="multi" data-i="pages">Multiple files</button>
+            <button data-mode="blank" data-i="square">Blank page</button>
+          </nav>
+          <div class="drop">
+            <div class="big" data-i="filebig"></div>
+            <h3 id="mkTitle">Buka satu PDF</h3>
+            <p id="mkDesc">Tarik file ke sini atau pilih dari komputer.</p>
+            <button class="btn primary" id="btnGo" style="height:42px;padding:0 20px">Pilih file PDF</button>
+          </div>
+        </div>
+        <div class="hint">Semua diproses di browser, file cuma diunggah ke Drive kalau klik Simpan &middot; &#8984;S unduh</div>
       </div>
       <section class="hs" hidden></section>
     </div>
@@ -262,6 +292,7 @@ body.home .fmt,body.home #btnFont,body.home #btnGroup,body.home #btnSave,body.ho
 </div>
 
 <input type="file" id="fileIn" accept="application/pdf" hidden>
+<input type="file" id="multiIn" accept="application/pdf" multiple hidden>
 <input type="file" id="fontIn" accept=".ttf,.otf" hidden>
 <input type="file" id="imgIn" accept="image/*" hidden>
 <div id="toast"></div>
@@ -280,7 +311,7 @@ const state = {
   data:{},              // nomor asli -> {blocks:[], shapes:[]}
   dom:{}, scale:1.3, gen:0, stash:{},
   sel:null, selSet:[], tool:null, custom:[], observer:null,
-  group:true, fh:null, dirty:false, images:{}, thumbs:{},
+  group:true, fh:null, dirty:false, images:{}, thumbs:{}, fresh:false,
   os: Math.min(window.devicePixelRatio || 1, 2)
 };
 let uidN = 0;
@@ -380,7 +411,7 @@ function registerExtracted(n){
   const D = state.data[n], pr = {blocks: D.blocks.map(pickO), shapes: D.shapes.map(pickO)};
   history = history.map(h => { const s = JSON.parse(h); if(!s.data[n]) s.data[n] = pr; return JSON.stringify(s); });
 }
-function markDirty(){ state.dirty = true; $('#btnDl').classList.add('dirty'); markCloud(); commitSoon(); }
+function markDirty(){ state.dirty = true; paintDirty(); markCloud(); commitSoon(); }
 function restore(str){
   const s = JSON.parse(str), prevSig = JSON.stringify(state.pages);
   state.pages = s.pages; state.data = {};
@@ -389,45 +420,189 @@ function restore(str){
   const ok = state.pages.every(p => { const d = state.dom[p.src]; return !d || !d.layer || state.data[p.src]; });
   if(prevSig !== JSON.stringify(state.pages) || !ok){ const st = stage.scrollTop; buildPages(); buildThumbs(); stage.scrollTop = st; }
   else remountAll();
-  state.dirty = true; $('#btnDl').classList.add('dirty'); markCloud();
+  state.dirty = true; paintDirty(); markCloud();
 }
 function undo(){ if(ct) commit(); if(hIdx <= 0) return; hIdx--; restore(history[hIdx]); updateUndoBtns(); }
 function redo(){ if(ct) commit(); if(hIdx >= history.length - 1) return; hIdx++; restore(history[hIdx]); updateUndoBtns(); }
 $('#btnUndo').onclick = undo; $('#btnRedo').onclick = redo;
 
-/* ================= buka file ================= */
-$('#btnOpen').onclick = $('#btnOpen2').onclick = () => $('#fileIn').click();
+/* ================= tab dokumen ================= */
+// kondisi dokumen yang aktif tinggal di `state`; tab lain menyimpan salinannya di tab.s
+const DOC_KEYS = ['pdf','bytes','name','pageObjs','pages','data','stash','scale','group','images','thumbs','custom','fh','dirty','driveId','cloudDirty','rev','fresh'];
+const DOC_BTNS = ['#btnDl','#btnDlMore','#btnAdd','#btnRect','#btnHl','#btnImg','#btnRedact','#btnSide','#btnSave'];
+let tabs = [], cur = null, tabN = 0;
+const tabVal = (t, k) => t === cur ? state[k] : t.s[k];
+
+// selama menyimpan / menyusun file, dokumen aktif nggak boleh diganti
+function isBusy(){
+  if(!(saving || imgBusy || exporting)) return false;
+  toast('Tunggu prosesnya selesai dulu'); return true;
+}
+function paintDirty(){
+  $('#btnDl').classList.toggle('dirty', state.dirty);
+  const el = cur && $(`#tabs .tab[data-id="${cur.id}"]`); if(el) el.classList.toggle('dirty', state.dirty);
+}
+function paintTabs(){
+  const box = $('#tabs'); box.innerHTML = ''; box.hidden = !tabs.length;
+  if(!tabs.length) return;
+  for(const t of tabs){
+    const name = tabVal(t, 'name'), el = document.createElement('div');
+    el.className = 'tab' + (t === cur && !atHome() ? ' on' : '') + (tabVal(t, 'dirty') ? ' dirty' : ''); el.dataset.id = t.id;
+    const tt = document.createElement('button'); tt.className = 'tt'; tt.title = name; tt.innerHTML = svg(P.file, 14) + '<span></span>';
+    tt.querySelector('span').textContent = name; tt.onclick = () => switchTab(t);
+    const tx = document.createElement('button'); tx.className = 'tx'; tx.title = 'Tutup tab'; tx.innerHTML = svg('<line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/>', 13);
+    tx.onclick = () => closeTab(t);
+    el.onauxclick = e => { if(e.button === 1) closeTab(t); };
+    el.append(tt, tx); box.appendChild(el);
+  }
+  const add = document.createElement('button'); add.className = 'tabadd' + (atHome() ? ' on' : ''); add.title = 'Tab baru'; add.innerHTML = svg(P.plus, 16);
+  add.onclick = () => showHome();
+  box.appendChild(add);
+  const on = box.querySelector('.on'); if(on) on.scrollIntoView({block:'nearest', inline:'nearest'});
+}
+function leaveDoc(){
+  if(document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  setTool(null); clearSel();
+}
+function stashTab(){
+  if(!cur) return;
+  leaveDoc(); if(ct) commit();
+  cur.s = {}; DOC_KEYS.forEach(k => cur.s[k] = state[k]);
+  Object.assign(cur, {history, hIdx, scroll: atHome() ? homeScroll : stage.scrollTop, side: $('#side').hidden});
+}
+function docUI(sideHidden){
+  document.body.classList.remove('home'); $('#empty').hidden = true;
+  DOC_BTNS.forEach(s => $(s).disabled = false);
+  $('#side').hidden = sideHidden; $('#btnSide').classList.toggle('on', !sideHidden);
+  $('#btnSave').classList.toggle('dirtyc', state.cloudDirty);
+  $('#btnGroup').classList.toggle('on', state.group);
+  refreshFontSelect(); paintTabs(); paintDirty();
+}
+function showDoc(t){
+  cur = t; Object.assign(state, t.s); history = t.history; hIdx = t.hIdx;
+  docUI(t.side); updateUndoBtns();
+  buildPages(); buildThumbs();
+  stage.scrollTop = t.scroll;
+}
+function switchTab(t){
+  if(t === cur){ hideHome(); return; }
+  if(isBusy()) return;
+  stashTab(); showDoc(t);
+}
+function closeTab(t){
+  if(isBusy()) return;
+  if(t === cur && ct) commit();
+  if(tabVal(t, 'dirty') && !confirm('"' + tabVal(t, 'name') + '" belum diunduh atau disimpan. Tutup tab?')) return;
+  const wasCur = t === cur, wasHome = atHome();
+  if(wasCur) leaveDoc();
+  const pdf = tabVal(t, 'pdf'), images = tabVal(t, 'images'), i = tabs.indexOf(t);
+  tabs.splice(i, 1);
+  if(wasCur){
+    cur = null;
+    if(tabs.length){ showDoc(tabs[Math.min(i, tabs.length - 1)]); if(wasHome) showHome(); }
+    else clearDoc();
+  }else paintTabs();
+  Object.values(images).forEach(im => URL.revokeObjectURL(im.url));
+  pdf.destroy();
+}
+// semua tab ditutup: balik ke kondisi awal
+function clearDoc(){
+  clearTimeout(ct); ct = null; history = []; hIdx = -1; state.gen++;
+  if(state.observer) state.observer.disconnect();
+  if(thumbObs) thumbObs.disconnect();
+  Object.assign(state, {pdf:null, bytes:null, name:'dokumen', pageObjs:{}, pages:[], data:{}, stash:{}, dom:{}, images:{}, thumbs:{}, fh:null, dirty:false, driveId:null, cloudDirty:false, rev:0, fresh:false});
+  $('#pages').innerHTML = ''; $('#thumbs').innerHTML = ''; $('#side').hidden = true;
+  DOC_BTNS.forEach(s => $(s).disabled = true);
+  ['#btnDl','#btnSave'].forEach(s => $(s).classList.remove('dirty', 'dirtyc'));
+  $('#btnSide').classList.remove('on'); updateUndoBtns();
+  document.body.classList.add('home'); $('#empty').hidden = false; stage.scrollTop = 0;
+  paintTabs(); refreshList();
+}
+
+/* ================= buka / buat file ================= */
+const MODES = {
+  single:['Buka satu PDF', 'Tarik file ke sini atau pilih dari komputer.', 'Pilih file PDF'],
+  multi:['Gabung beberapa PDF', 'Pilih 2 file atau lebih, langsung jadi satu PDF. Urutannya mengikuti nama file.', 'Pilih beberapa PDF'],
+  blank:['Halaman kosong', 'Mulai dokumen baru dari satu halaman A4 polos.', 'Buat halaman A4']
+};
+let mode = 'single';
+function setMode(m){
+  mode = m;
+  document.querySelectorAll('.modes button').forEach(b => b.classList.toggle('on', b.dataset.mode === m));
+  const [title, desc, go] = MODES[m], btn = $('#btnGo');
+  $('#mkTitle').textContent = title; $('#mkDesc').textContent = desc;
+  btn.innerHTML = svg(P[m === 'blank' ? 'plus' : 'upload']); btn.append(go);
+}
+document.querySelectorAll('.modes button').forEach(b => b.onclick = () => setMode(b.dataset.mode));
+$('#btnGo').onclick = () => { if(mode === 'blank') createBlank(); else $(mode === 'multi' ? '#multiIn' : '#fileIn').click(); };
+$('#btnOpen').onclick = () => $('#fileIn').click();
 $('#fileIn').onchange = e => { loadFile(e.target.files[0]); e.target.value = ''; };
+$('#multiIn').onchange = e => { const f = [...e.target.files]; e.target.value = ''; if(f.length) mergeFiles(f); };
 
 const stage = $('#stage');
 stage.addEventListener('dragover', e => { e.preventDefault(); $('#empty').classList.add('drag'); });
 stage.addEventListener('dragleave', () => $('#empty').classList.remove('drag'));
-stage.addEventListener('drop', e => {
+stage.addEventListener('drop', async e => {
   e.preventDefault(); $('#empty').classList.remove('drag');
-  const f = e.dataTransfer.files[0];
-  if(f && /pdf$/i.test(f.type || f.name)) loadFile(f); else toast('File harus berformat PDF');
+  if(!e.dataTransfer.files.length) return;
+  const files = [...e.dataTransfer.files].filter(f => /pdf$/i.test(f.type || f.name));
+  if(!files.length){ toast('File harus berformat PDF'); return; }
+  if(mode === 'multi' && $('#empty').hidden === false) mergeFiles(files);
+  else for(const f of files) await loadFile(f);
 });
 
-async function loadFile(file, saved){
-  if(!file) return;
+function uniqueName(base){
+  const used = new Set(tabs.map(t => tabVal(t, 'name')));
+  let name = base; for(let i = 2; used.has(name); i++) name = base + ' ' + i;
+  return name;
+}
+let making = false;
+async function createBlank(){
+  if(making || isBusy()) return;
+  making = true;
+  try{
+    const doc = await PDFLib.PDFDocument.create(); doc.addPage([595.28, 841.89]);
+    await loadFile(new File([await doc.save()], uniqueName('Tanpa judul') + '.pdf', {type:'application/pdf'}), null, {fresh:true});
+  }catch(err){ console.error(err); toast('Gagal membuat halaman: ' + err.message, 5000); }
+  finally{ making = false; }
+}
+async function mergeFiles(files){
+  if(files.length < 2){ toast('Pilih minimal 2 PDF (tahan ⌘ buat pilih banyak)', 4000); return; }
+  if(making || isBusy()) return;
+  making = true;
+  try{
+    toast('Menggabungkan ' + files.length + ' file…', 60000);
+    const {PDFDocument} = PDFLib, out = await PDFDocument.create();
+    for(const f of files.slice().sort((a, b) => a.name.localeCompare(b.name, 'id', {numeric:true}))){
+      try{
+        const src = await PDFDocument.load(await f.arrayBuffer());
+        (await out.copyPages(src, src.getPageIndices())).forEach(p => out.addPage(p));
+      }catch(err){ console.error(err); throw new Error('"' + f.name + '" terkunci atau rusak'); }
+    }
+    await loadFile(new File([await out.save()], uniqueName('Gabungan') + '.pdf', {type:'application/pdf'}), null, {fresh:true, dirty:true});
+  }catch(err){ console.error(err); toast('Gagal menggabungkan: ' + err.message, 6000); }
+  finally{ making = false; }
+}
+
+// tiap file dibuka di tab baru
+async function loadFile(file, saved, opt = {}){
+  if(!file || isBusy()) return;
   toast('Membuka PDF…', 8000);
   try{
     const buf = await file.arrayBuffer();
-    state.bytes = new Uint8Array(buf.slice(0));
-    state.name = file.name.replace(/\.pdf$/i, '');
-    state.pdf = await pdfjsLib.getDocument({data: new Uint8Array(buf.slice(0))}).promise;
-    clearSel(); setTool(null);
-    state.data = {}; state.pageObjs = {}; state.pages = []; state.stash = {}; state.images = {}; state.thumbs = {};
-    state.fh = null; state.dirty = false; $('#btnDl').classList.remove('dirty');
-    for(let i = 1; i <= state.pdf.numPages; i++){ state.pageObjs[i] = await state.pdf.getPage(i); state.pages.push({src:i, rot:0}); }
-    const v = state.pageObjs[1].getViewport({scale:1});
-    state.scale = Math.max(.6, Math.min(1.6, (stage.clientWidth - 48) / v.width));
-    document.body.classList.remove('home'); $('#empty').hidden = true;
-    ['#btnDl','#btnDlMore','#btnAdd','#btnRect','#btnHl','#btnImg','#btnRedact','#btnSide'].forEach(s => $(s).disabled = false);
-    $('#side').hidden = false; $('#btnSide').classList.add('on');
-    state.driveId = null; state.cloudDirty = false; state.rev = 0;
+    const pdf = await pdfjsLib.getDocument({data: new Uint8Array(buf.slice(0))}).promise;
+    const pageObjs = {}, pages = [];
+    for(let i = 1; i <= pdf.numPages; i++){ pageObjs[i] = await pdf.getPage(i); pages.push({src:i, rot:0}); }
+    if(isBusy()){ pdf.destroy(); return; }
+    const custom = state.custom.slice();
+    stashTab();
+    cur = {id: ++tabN}; tabs.push(cur);
+    Object.assign(state, {pdf, bytes: new Uint8Array(buf.slice(0)), name: file.name.replace(/\.pdf$/i, ''), pageObjs, pages,
+      data:{}, stash:{}, images:{}, thumbs:{}, custom, fh:null, dirty: !!opt.dirty, driveId: opt.driveId || null, cloudDirty:false, rev:0, fresh: !!opt.fresh});
     if(saved) applyProject(saved);
-    $('#btnSave').disabled = false; $('#btnSave').classList.remove('dirtyc');
+    docUI(false);
+    const v = pageObjs[1].getViewport({scale:1});
+    state.scale = Math.max(.6, Math.min(1.6, (stage.clientWidth - 48) / v.width));
     resetHistory();
     buildPages(); buildThumbs();
     stage.scrollTop = 0;
@@ -446,7 +621,7 @@ function buildPages(){
   if(state.observer) state.observer.disconnect();
   const host = $('#pages'); host.innerHTML = ''; state.dom = {};
   state.observer = new IntersectionObserver(es => es.forEach(e => {
-    if(e.isIntersecting){ state.observer.unobserve(e.target); renderPage(+e.target.dataset.n); }
+    if(e.isIntersecting){ state.observer.unobserve(e.target); renderPage(+e.target.dataset.n).catch(err => console.warn(err)); }
   }), {root: stage, rootMargin: '900px 0px'});
   for(const e of state.pages){
     const n = e.src, vp = state.pageObjs[n].getViewport({scale: state.scale}), rot = e.rot || 0, swap = rot % 180 !== 0;
@@ -478,6 +653,7 @@ async function renderPage(n){
   d.pg.appendChild(canvas);
   if(!state.data[n]){
     const blocks = await extractBlocks(n, page, vp, ctx, os);
+    if(gen !== state.gen) return;
     if(!state.data[n]){
       state.data[n] = {blocks, shapes: state.stash[n] || []}; delete state.stash[n];
       registerExtracted(n);
@@ -1114,7 +1290,8 @@ $('#btnGroup').onclick = () => {
   state.data = {};
   resetHistory(); buildPages();
 };
-window.addEventListener('beforeunload', e => { if(state.dirty){ e.preventDefault(); e.returnValue = ''; } });
+let leaving = false;
+window.addEventListener('beforeunload', e => { if(!leaving && tabs.some(t => tabVal(t, 'dirty'))){ e.preventDefault(); e.returnValue = ''; } });
 
 /* ================= zoom ================= */
 function zoom(f){
@@ -1346,16 +1523,19 @@ async function buildPdf(){
 const isIdentity = () => state.pages.length === state.pdf.numPages && state.pages.every((p, i) => p.src === i + 1 && !p.rot);
 const hasChanges = () => !isIdentity() || state.pages.some(p => { const D = state.data[p.src]; return D && (D.blocks.some(b => b.edited) || D.shapes.length); });
 
+let exporting = false;
 async function exportPdf(){
-  if(!state.bytes) return;
+  if(!state.bytes || exporting) return;
   if(ct) commit();
-  if(!hasChanges()){ toast('Belum ada perubahan'); return; }
+  if(!hasChanges() && !state.fresh){ toast('Belum ada perubahan'); return; }
+  const outName = state.name + (state.fresh ? '' : '-edit') + '.pdf';
+  exporting = true;
   // simpan pertama: pilih lokasi (Chrome/Edge). Berikutnya menimpa file yang sama tanpa dialog.
   // Dipanggil sebelum await lain supaya masih dihitung sebagai aksi user.
   let fh = state.fh;
   if(!fh && window.showSaveFilePicker){
-    try{ fh = await showSaveFilePicker({suggestedName: state.name + '-edit.pdf', types:[{description:'PDF', accept:{'application/pdf':['.pdf']}}]}); }
-    catch(err){ if(err && err.name === 'AbortError') return; fh = null; }
+    try{ fh = await showSaveFilePicker({suggestedName: outName, types:[{description:'PDF', accept:{'application/pdf':['.pdf']}}]}); }
+    catch(err){ if(err && err.name === 'AbortError'){ exporting = false; return; } fh = null; }
   }
   toast('Menyusun PDF…', 10000);
   try{
@@ -1370,18 +1550,18 @@ async function exportPdf(){
     if(!fh){
       const url = URL.createObjectURL(new Blob([out], {type:'application/pdf'}));
       const a = document.createElement('a');
-      a.href = url; a.download = state.name + '-edit.pdf';
+      a.href = url; a.download = outName;
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 5000);
       msg = 'PDF berhasil diunduh';
     }
-    state.dirty = false; $('#btnDl').classList.remove('dirty');
+    state.dirty = false; paintDirty();
     if(nFlat) msg += ' · ' + nFlat + ' halaman diratakan jadi gambar (teksnya hilang)';
     toast(substituted ? msg + '. Karakter di luar font bawaan diganti "?", pakai Font sendiri buat karakter khusus' : msg, (substituted || nFlat) ? 6500 : 2600);
   }catch(err){
     console.error(err);
     toast('Gagal export: ' + (err.message || err), 5000);
-  }
+  }finally{ exporting = false; }
 }
 $('#btnDl').onclick = exportPdf;
 
@@ -1444,17 +1624,18 @@ const atHome = () => document.body.classList.contains('home');
 function showHome(){
   if(state.pdf && !atHome()){
     homeScroll = stage.scrollTop;
-    setTool(null); clearSel();
-    if(document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    leaveDoc();
     document.body.classList.add('home');
-    $('#empty').hidden = false; $('#btnBack').hidden = false; stage.scrollTop = 0;
+    $('#empty').hidden = false; stage.scrollTop = 0;
+    setMode('single'); paintTabs();
   }
   refreshList();
 }
 function hideHome(){
-  if(!atHome()) return;
+  if(!atHome() || !state.pdf) return;
   document.body.classList.remove('home');
   $('#empty').hidden = true; stage.scrollTop = homeScroll;
+  paintTabs();
 }
 
 /* ================= simpan ke Drive & riwayat ================= */
@@ -1493,7 +1674,7 @@ async function serializeProject(){
   for(const c of state.custom){ size += c.bytes.length; custom.push({name: c.name, b64: await toB64(new Blob([c.bytes]))}); }
   const stash = {};
   for(const n in state.stash) stash[n] = state.stash[n].map(pickO);
-  return {size, json: JSON.stringify({v:1, pages: state_.pages, data: state_.data, stash, group: state.group, uid: uidN, images, custom})};
+  return {size, json: JSON.stringify({v:1, pages: state_.pages, data: state_.data, stash, group: state.group, fresh: state.fresh, uid: uidN, images, custom})};
 }
 
 // font harus terdaftar dulu sebelum halaman digambar
@@ -1510,9 +1691,9 @@ async function loadFonts(list){
 // dipanggil dari loadFile, sebelum halaman dibangun
 function applyProject(p){
   state.pages = p.pages; state.data = p.data; state.stash = p.stash || {};
-  state.group = p.group; $('#btnGroup').classList.toggle('on', state.group);
+  state.group = p.group; state.fresh = !!p.fresh;
   uidN = Math.max(uidN, p.uid || 0);
-  state.custom = p.fonts; refreshFontSelect();
+  state.custom = p.fonts;
   for(const id in p.images){
     const im = p.images[id], bytes = fromB64(im.b64);
     state.images[id] = {bytes, mime: im.mime, w: im.w, h: im.h, url: URL.createObjectURL(new Blob([bytes], {type: im.mime}))};
@@ -1551,7 +1732,7 @@ async function saveDrive(){
     const res = await api('save', {id: id || undefined, name, pages, edit: pr.json, thumb, pdf: pdfB64});
     if(state.pdf === doc){
       state.driveId = res.id;
-      if(state.rev === rev){ state.cloudDirty = false; state.dirty = false; $('#btnDl').classList.remove('dirty'); $('#btnSave').classList.remove('dirtyc'); }
+      if(state.rev === rev){ state.cloudDirty = false; state.dirty = false; paintDirty(); $('#btnSave').classList.remove('dirtyc'); }
     }
     toast('Tersimpan di Drive');
     refreshList();
@@ -1559,16 +1740,19 @@ async function saveDrive(){
   finally{ saving = false; $('#btnSave').disabled = !state.pdf; }
 }
 
+let opening = false;
 async function openDoc(item){
-  if(state.cloudDirty && !confirm('Perubahan yang belum disimpan ke Drive bakal hilang. Lanjut buka?')) return;
+  const open = tabs.find(t => tabVal(t, 'driveId') === item.id);
+  if(open){ switchTab(open); return; }
+  if(opening || isBusy()) return;
+  opening = true;
   try{
     toast('Mengambil dari Drive…', 60000);
     const d = await api('load', {id: item.id}), p = JSON.parse(d.edit);
     p.fonts = await loadFonts(p.custom || []);
-    if(await loadFile(new File([fromB64(d.pdf)], d.name + '.pdf', {type:'application/pdf'}), p)){
-      state.driveId = item.id;
-    }
+    await loadFile(new File([fromB64(d.pdf)], d.name + '.pdf', {type:'application/pdf'}), p, {driveId: item.id});
   }catch(err){ console.error(err); toast('Gagal membuka: ' + err.message, 6000); }
+  finally{ opening = false; }
 }
 
 async function removeDoc(item){
@@ -1576,7 +1760,11 @@ async function removeDoc(item){
   try{
     toast('Menghapus…', 30000);
     await api('remove', {id: item.id});
-    if(state.driveId === item.id){ state.driveId = null; markCloud(); }
+    for(const t of tabs){
+      if(tabVal(t, 'driveId') !== item.id) continue;
+      if(t === cur){ state.driveId = null; markCloud(); }
+      else Object.assign(t.s, {driveId: null, cloudDirty: true});
+    }
     toast('Dipindahkan ke Sampah Drive');
     refreshList();
   }catch(err){ toast('Gagal menghapus: ' + err.message, 6000); }
@@ -1616,13 +1804,13 @@ async function refreshList(){
 
 $('#btnSave').onclick = saveDrive;
 $('#btnHome').onclick = $('#brand').onclick = () => showHome();
-$('#btnBack').onclick = () => hideHome();
-$('#btnOut').onclick = () => { if(!state.cloudDirty || confirm('Ada perubahan yang belum disimpan ke Drive. Tetap keluar?')) Auth.signOut(); };
+$('#btnOut').onclick = () => { if(!tabs.some(t => tabVal(t, 'cloudDirty')) || confirm('Ada perubahan yang belum disimpan ke Drive. Tetap keluar?')) Auth.signOut(); };
+setMode('single');
 
 Auth.init({
   name:'Editor PDF', tagline:'Edit PDF, simpan ke Drive', accent:'#D30910', icon: '<img src="icon-192.png" alt="" style="width:100%;height:100%">',
   onSignIn: () => refreshList(),
-  onSignOut: () => { state.dirty = false; location.reload(); }
+  onSignOut: () => { leaving = true; location.reload(); }
 });
 
 /* ================= keyboard ================= */
