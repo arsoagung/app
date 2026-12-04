@@ -568,6 +568,8 @@ function matchFamily(src){
   if(!src) return null;
   src = src.replace(/-\d+$/, '');   // sebagian pembuat PDF menempel angka acak di belakang nama
   const n = norm(src), face = macFaces.find(f => f.ps === n);
+  // Arial Unicode itu belasan MB sekali tanam; huruf latinnya sama dengan Arial
+  if(n.startsWith('arialunicode') && fams.has('Arial')) return 'Arial';
   if(face) return face.name;
   const base = norm(src.split(/[,-]/)[0].replace(/(PSMT|PS|MT)$/, ''));
   for(const name of fams.keys()) if(norm(name) === base) return name;
@@ -1056,6 +1058,8 @@ async function extractBlocks(n, page, vp, ctx, os){
     if(!fs || Math.abs(t[1]) > fs * 0.1 || t[0] < 0){ cur = null; continue; } // lewati teks miring/vertikal
     const x = t[4], y = t[5], w = it.width;
     if(!it.str.trim()){
+      // spasi selebar ini bukan spasi kata, tapi jarak antar kolom: teks sesudahnya jadi blok sendiri
+      if(cur && w > cur.fs * 0.9){ cur = null; continue; }
       if(cur && Math.abs(y - cur.y) < cur.fs * 0.3 && x - cur.end < cur.fs){ cur.str += it.str; cur.end = Math.max(cur.end, x + w); }
       continue;
     }
