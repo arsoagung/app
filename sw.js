@@ -11,7 +11,7 @@
 
    Naikkan VERSION kalau mau buang semua cache lama.
    ═══════════════════════════════════════════════════════════════════ */
-const VERSION = 'v5';
+const VERSION = 'v6';
 const SHELL = 'shell-' + VERSION;
 const LIB   = 'lib-' + VERSION;
 const NET_TIMEOUT = 4000;

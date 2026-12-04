@@ -3,7 +3,7 @@
 /* ================= tab dokumen ================= */
 // kondisi dokumen yang aktif tinggal di `state`; tab lain menyimpan salinannya di tab.s
 const DOC_KEYS = ['pdf','bytes','name','pageObjs','pages','data','stash','scale','group','images','thumbs','custom','fh','dirty','driveId','cloudDirty','rev','fresh','altered','driveBytes'];
-const DOC_BTNS = ['#btnDl','#btnDlMore','#btnSelect','#btnEdit','#btnAdd','#btnRect','#btnHl','#btnImg','#btnSign','#btnRedact','#btnSide','#btnSave','#btnBlank','#btnInsert','#btnSplit'];
+const DOC_BTNS = ['#btnDl','#btnDlMore','#btnSelect','#btnEdit','#btnAdd','#btnRect','#btnLine','#btnHl','#btnImg','#btnSign','#btnRedact','#btnSide','#btnSave','#btnBlank','#btnInsert','#btnSplit'];
 let tabs = [], cur = null, tabN = 0;
 const tabVal = (t, k) => t === cur ? state[k] : t.s[k];
 

@@ -4,7 +4,7 @@
 function addShape(n, kind, x, y, w, h, extra){
   const s = Object.assign({
     id: ++uidN, page: n, kind, x, y, w, h,
-    color: kind === 'hl' ? '#FFE14D' : kind === 'redact' ? '#000000' : '#FFFFFF',
+    color: kind === 'hl' ? '#FFE14D' : kind === 'redact' || kind === 'line' ? '#000000' : '#FFFFFF',
     op: kind === 'hl' ? 0.45 : 1
   }, extra || {});
   state.data[n].shapes.push(s); mountShape(n, s);
@@ -13,7 +13,7 @@ function addShape(n, kind, x, y, w, h, extra){
 
 function mountShape(n, s){
   const d = state.dom[n];
-  const el = document.createElement('div'); el.className = 'sh ' + s.kind; s.el = el;
+  const el = document.createElement('div'); el.className = 'sh ' + s.kind + (s.kind === 'line' ? (s.w >= s.h ? ' hz' : ' vt') : ''); s.el = el;
   if(s.kind === 'img'){
     const im = document.createElement('img'); im.src = state.images[s.imgId].url; im.draggable = false; el.appendChild(im);
   }
@@ -33,7 +33,7 @@ function styleShape(s){
   const r = d.vp.convertToViewportRectangle([s.x, s.y, s.x + s.w, s.y + s.h]);
   Object.assign(s.el.style, {
     left: Math.min(r[0], r[2]) + 'px', top: Math.min(r[1], r[3]) + 'px',
-    width: Math.abs(r[2] - r[0]) + 'px', height: Math.abs(r[3] - r[1]) + 'px'
+    width: Math.max(1, Math.abs(r[2] - r[0])) + 'px', height: Math.max(1, Math.abs(r[3] - r[1])) + 'px'
   });
   if(s.kind === 'img') s.el.firstChild.style.opacity = s.op;
   else s.el.style.background = rgba(s.color, s.op);
@@ -45,7 +45,10 @@ function shapeDown(e, s){
   getSelection().removeAllRanges();
   if(document.activeElement && document.activeElement.blur) document.activeElement.blur();
   if(e.shiftKey){ toggleSel(s); if(!state.selSet.includes(s)) return; }
-  else if(!state.selSet.includes(s)) selectOnly(s);
+  else if(!state.selSet.includes(s)){
+    selectOnly(s);
+    if(s.grp){ const D = state.data[s.page]; [...D.shapes, ...D.blocks].forEach(o => { if(o !== s && o.grp === s.grp && o.el) addSel(o); }); }
+  }
   startDrag(e);
 }
 
@@ -69,10 +72,12 @@ function startResize(e, s, corner){
       if(corner.includes('l')) l = rr - kx * W; else rr = l + kx * W;
       if(corner.includes('t')) t = bb - ky * H; else bb = t + ky * H;
     }
+    if(s.kind === 'line'){ if(R - L >= B - T){ t = T; bb = B; } else { l = L; rr = R; } }   // garis cuma bisa dipanjang-pendekkan
     const x1 = Math.min(l, rr), x2 = Math.max(l, rr), y1 = Math.min(t, bb), y2 = Math.max(t, bb);
     const p1 = d.vp.convertToPdfPoint(x1, y2), p2 = d.vp.convertToPdfPoint(x2, y1);
     s.x = Math.min(p1[0], p2[0]); s.y = Math.min(p1[1], p2[1]);
-    s.w = Math.max(2, Math.abs(p2[0] - p1[0])); s.h = Math.max(2, Math.abs(p2[1] - p1[1]));
+    const min = s.kind === 'line' ? .3 : 2;
+    s.w = Math.max(min, Math.abs(p2[0] - p1[0])); s.h = Math.max(min, Math.abs(p2[1] - p1[1]));
     styleShape(s);
   };
   const up = () => { removeEventListener('mousemove', mv); removeEventListener('mouseup', up); markDirty(); };
@@ -82,6 +87,7 @@ function startResize(e, s, corner){
 function drawStart(ev, n, kind){
   ev.preventDefault();
   if(!state.data[n]) return;
+  if(kind === 'line'){ lineStart(ev, n); return; }
   const d = state.dom[n], q0 = toLocal(n, ev.clientX, ev.clientY), x0 = q0[0], y0 = q0[1];
   const pv = document.createElement('div'); pv.className = 'sh ' + kind; pv.style.pointerEvents = 'none';
   pv.style.background = rgba(kind === 'hl' ? '#FFE14D' : kind === 'redact' ? '#000000' : '#FFFFFF', kind === 'hl' ? .45 : 1);
@@ -101,6 +107,32 @@ function drawStart(ev, n, kind){
     selectOnly(s); markDirty();
   };
   addEventListener('mousemove', mv); addEventListener('mouseup', up);
+}
+
+// garis selalu lurus: arah drag yang paling panjang yang dipakai
+const LINE_W = .8;
+function lineStart(ev, n){
+  const d = state.dom[n], s = d.vp.scale, q0 = toLocal(n, ev.clientX, ev.clientY);
+  const pv = document.createElement('div'); pv.className = 'sh line'; pv.style.pointerEvents = 'none'; pv.style.background = '#000';
+  d.layer.appendChild(pv);
+  let box = null;
+  const mv = e => {
+    const q = toLocal(n, e.clientX, e.clientY), dx = q[0] - q0[0], dy = q[1] - q0[1], t = LINE_W * s;
+    box = Math.abs(dx) >= Math.abs(dy) ? [Math.min(q0[0], q[0]), q0[1] - t / 2, Math.abs(dx), t] : [q0[0] - t / 2, Math.min(q0[1], q[1]), t, Math.abs(dy)];
+    Object.assign(pv.style, {left: box[0] + 'px', top: box[1] + 'px', width: box[2] + 'px', height: Math.max(1, box[3]) + 'px'});
+  };
+  const up = () => {
+    removeEventListener('mousemove', mv); removeEventListener('mouseup', up); pv.remove();
+    setTool(null);
+    if(!box || Math.max(box[2], box[3]) < 6) return;
+    const p1 = d.vp.convertToPdfPoint(box[0], box[1] + box[3]), p2 = d.vp.convertToPdfPoint(box[0] + box[2], box[1]);
+    const o = addShape(n, 'line', Math.min(p1[0], p2[0]), Math.min(p1[1], p2[1]), Math.abs(p2[0] - p1[0]), Math.abs(p2[1] - p1[1]));
+    selectOnly(o); markDirty();
+  };
+  addEventListener('mousemove', mv); addEventListener('mouseup', up);
+}
+function setLineWidth(s, v){
+  if(s.w >= s.h){ s.y += (s.h - v) / 2; s.h = v; } else { s.x += (s.w - v) / 2; s.w = v; }
 }
 
 /* gambar */
@@ -406,12 +438,18 @@ function fillToolbar(){
   $('#btnSplitLines').hidden = !(S.length === 1 && bl.length === 1 && bl[0].parts && bl[0].parts.length > 1);
   $('#btnJoinLines').hidden = !(bl.length > 1 && !sh.length && bl.every(b => b.parts && b.page === bl[0].page));
   $('#sg').hidden = !vis.length;
+  const ln = vis.filter(o => o.kind === 'line').pop();
+  $('#lg').hidden = !ln;
+  if(ln && document.activeElement !== $('#lwIn')) $('#lwIn').value = +Math.min(ln.w, ln.h).toFixed(1);
+  $('#btnTable').hidden = !tableOfSel();
   $('#colorIn').hidden = !(bl.length || vis.some(o => o.kind !== 'img'));
   $('#btnReset').hidden = !bl.length;
   $('#sep1').hidden = !S.length;
   $('#ag').hidden = S.length < 2;
   $('#ag').classList.toggle('row2', bl.length > 0);   // ada teks: bar sudah panjang, perataan turun ke baris sendiri
   document.querySelectorAll('[data-align^=d]').forEach(x => x.disabled = S.length < 3);
+  // satu tabel hasil tempel terpilih utuh: barnya cukup yang perlu aja
+  if(S.length > 1 && S[0].grp && S.every(o => o.grp === S[0].grp)) ['#lg','#sg','#ag'].forEach(i => $(i).hidden = true);
   const s = vis.filter(o => o.kind !== 'img').pop() || vis[vis.length - 1];
   if(s){ $('#opIn').value = Math.round(s.op * 100); if(s.kind !== 'img') $('#colorIn').value = s.color; }
   const b = bl[bl.length - 1];
@@ -471,7 +509,8 @@ $('#alC').onclick = () => mutate(b => b.align = 'center');
 $('#alR').onclick = () => mutate(b => b.align = 'right');
 $('#alJ').onclick = () => mutate(b => { ensureFlow(b); b.align = 'justify'; });
 $('#lhIn').oninput = e => { const v = parseFloat(e.target.value); if(v >= 0.8 && v <= 4) mutate(b => b.lhr = v); };
-$('#colorIn').oninput = e => { const v = e.target.value; mutate(b => b.color = v); mutateShape(s => { if(s.kind === 'rect' || s.kind === 'hl') s.color = v; }); };
+$('#colorIn').oninput = e => { const v = e.target.value; mutate(b => b.color = v); mutateShape(s => { if(s.kind === 'rect' || s.kind === 'hl' || s.kind === 'line') s.color = v; }); };
+$('#lwIn').oninput = e => { const v = parseFloat(e.target.value); if(v >= .3 && v <= 20) mutateShape(s => { if(s.kind === 'line') setLineWidth(s, v); }); };
 $('#opIn').oninput = e => { const v = e.target.value / 100; mutateShape(s => s.op = v); };
 
 $('#btnReset').onclick = () => {
@@ -520,9 +559,11 @@ function packSel(){
 function placeCopies(pack, n){
   const D = state.data[n]; if(!D) return [];
   if(ct) commit();
+  const groups = {};
   const same = pack.doc === cur.id, made = pack.items.map(src => {
     const o = JSON.parse(JSON.stringify(src));
     o.id = ++uidN; o.page = n;
+    if(o.grp) o.grp = groups[o.grp] || (groups[o.grp] = 'g' + (++uidN));
     if(o.kind){
       if(o.imgId && !same){
         const im = pack.images[o.imgId], id = 'i' + (++uidN);
@@ -555,6 +596,8 @@ function placeCopies(pack, n){
 }
 function duplicateSel(){ const p = packSel(); if(p) placeCopies(p, p.page); }
 function copySel(){
+  const q = tableOfSel();
+  if(q && q.cells > 1){ copyTable(q, false); return true; }
   const p = packSel(); if(!p) return false;
   clip = p;
   const text = p.items.filter(o => !o.kind).map(o => o.text).join('\n');
@@ -599,7 +642,7 @@ document.querySelectorAll('[data-align]').forEach(x => x.onclick = () => alignSe
 $('#btnDup').onclick = duplicateSel;
 
 /* ================= alat (teks / kotak / sorot / redaksi) ================= */
-const toolBtn = {select:'#btnSelect', text:'#btnAdd', rect:'#btnRect', hl:'#btnHl', redact:'#btnRedact'};
+const toolBtn = {select:'#btnSelect', text:'#btnAdd', rect:'#btnRect', line:'#btnLine', hl:'#btnHl', redact:'#btnRedact'};
 let baseTool = 'select';   // mode diam: 'select' (blok & copy) atau 'edit' (ubah tulisan)
 function setTool(t){
   const before = state.tool;
@@ -670,6 +713,7 @@ $('#stage').addEventListener('mousedown', e => {
 $('#btnAdd').onclick = () => setTool('text');
 $('#btnRect').onclick = () => setTool('rect');
 $('#btnHl').onclick = () => setTool('hl');
+$('#btnLine').onclick = () => setTool('line');
 $('#btnRedact').onclick = () => setTool('redact');
 
 function pageDown(ev, n){

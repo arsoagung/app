@@ -1,5 +1,7 @@
 /* Editor PDF: keyboard dan inisialisasi (harus dimuat paling akhir) */
 
+$('#btnTable').onclick = () => { const q = tableOfSel(); if(q) copyTable(q, true); };
+
 /* ================= keyboard ================= */
 document.addEventListener('keydown', e => {
   const mod = e.metaKey || e.ctrlKey, k = e.key.toLowerCase();
@@ -21,7 +23,11 @@ document.addEventListener('keydown', e => {
   if(mod && !e.altKey){
     const textPicked = !getSelection().isCollapsed;
     if(k === 'd' && state.selSet.length){ e.preventDefault(); duplicateSel(); return; }
-    if((k === 'c' || k === 'x') && state.selSet.length && !textPicked){ if(copySel()){ e.preventDefault(); if(k === 'x'){ clip.cut = true; deleteSelected(); } } return; }
+    if((k === 'c' || k === 'x') && state.selSet.length && !textPicked){
+      const S = state.selSet.slice();
+      if(copySel()){ e.preventDefault(); if(k === 'x'){ if(!state.selSet.length) S.forEach(addSel); clip.cut = true; deleteSelected(); } }
+      return;
+    }
     if(k === 'v' && clip){ e.preventDefault(); pasteClip(); return; }
   }
   if(!state.selSet.length || mod) return;
