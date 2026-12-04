@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0e0f0d">
+<meta name="color-scheme" content="dark">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Bensin">
+<title>Kalkulator Bensin</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0e0f0d;--card:#191b17;--field:#22251f;--field-on:#2b2f26;--text:#f3f5ee;--muted:#969b8c;--accent:#c6f45d;--ink:#141a05;}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html,body{min-height:100%;background:var(--bg);color:var(--text);font-family:'Plus Jakarta Sans',-apple-system,BlinkMacSystemFont,sans-serif;-webkit-font-smoothing:antialiased;}
+body{min-height:100vh;min-height:100dvh;display:flex;justify-content:center;align-items:flex-start;padding:max(22px,env(safe-area-inset-top)) 18px max(28px,env(safe-area-inset-bottom));}
+main{width:100%;max-width:420px;display:flex;flex-direction:column;gap:12px;}
+@media (min-height:760px){body{align-items:center;}}
+header{display:flex;align-items:center;gap:12px;padding:2px 2px 8px;}
+.logo{width:44px;height:44px;border-radius:15px;background:var(--accent);color:var(--ink);display:flex;align-items:center;justify-content:center;}
+.logo svg{width:24px;height:24px;}
+h1{font-size:18px;font-weight:800;letter-spacing:-.4px;}
+header p{font-size:12px;font-weight:600;color:var(--muted);}
+.card{background:var(--card);border-radius:26px;padding:20px;}
+label{display:block;font-size:12px;font-weight:700;color:var(--muted);margin-bottom:8px;}
+.field{display:flex;align-items:center;gap:8px;background:var(--field);border-radius:16px;padding:0 16px;transition:background .2s;}
+.field:focus-within{background:var(--field-on);}
+.field span{font-size:13px;font-weight:700;color:var(--muted);white-space:nowrap;}
+input{flex:1;min-width:0;width:100%;background:none;border:0;outline:0;color:var(--text);font:700 18px 'Plus Jakarta Sans',sans-serif;height:52px;caret-color:var(--accent);font-variant-numeric:tabular-nums;}
+input::placeholder{color:#5c6154;}
+.big input{height:78px;font-size:40px;font-weight:800;letter-spacing:-1.5px;}
+.big span{font-size:16px;}
+.chips{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px;}
+button{font:700 13px 'Plus Jakarta Sans',sans-serif;border:0;cursor:pointer;color:var(--text);background:var(--field);border-radius:12px;height:40px;transition:transform .15s,background .2s,color .2s;}
+button:active{transform:scale(.95);}
+button[aria-pressed="true"]{background:var(--accent);color:var(--ink);}
+button:focus-visible{background:var(--field-on);color:var(--accent);}
+button[aria-pressed="true"]:focus-visible{background:var(--accent);color:var(--ink);filter:brightness(1.1);}
+.result{background:var(--accent);color:var(--ink);}
+.result small{display:block;font-size:12px;font-weight:700;opacity:.65;}
+output{display:block;font-size:clamp(34px,12vw,50px);font-weight:800;letter-spacing:-2px;line-height:1.15;margin:4px 0 14px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.stat{background:rgba(20,26,5,.09);border-radius:14px;padding:10px 12px;}
+.stat b{display:block;font-size:16px;font-weight:800;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;}
+.settings{display:grid;grid-template-columns:1.35fr 1fr;gap:10px;}
+.settings .field{padding:0 12px;gap:6px;}
+.foot{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:12px;}
+.foot p{font-size:11px;font-weight:600;color:var(--muted);}
+.foot button{padding:0 14px;height:34px;font-size:12px;flex-shrink:0;}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;}}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="logo">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M3 21h12M4 10h10M14 13h2a2 2 0 0 1 2 2v2a1.5 1.5 0 0 0 3 0V9l-3-3"/></svg>
+    </div>
+    <div>
+      <h1>Kalkulator Bensin</h1>
+      <p>Honda PCX 160</p>
+    </div>
+  </header>
+
+  <section class="card">
+    <label for="km">Jarak tempuh</label>
+    <div class="field big">
+      <input id="km" inputmode="decimal" placeholder="0" autocomplete="off">
+      <span>km</span>
+    </div>
+    <div class="chips">
+      <button type="button" data-km="10">10 km</button>
+      <button type="button" data-km="25">25 km</button>
+      <button type="button" data-km="50">50 km</button>
+      <button type="button" data-km="100">100 km</button>
+    </div>
+  </section>
+
+  <section class="card result" aria-live="polite">
+    <small>Ongkos bensin</small>
+    <output id="cost" for="km price kml">Rp0</output>
+    <div class="stats">
+      <div class="stat"><small>Bensin terpakai</small><b id="liter">0 L</b></div>
+      <div class="stat"><small>Biaya per km</small><b id="perkm">Rp0</b></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="settings">
+      <div>
+        <label for="price">Harga per liter</label>
+        <div class="field"><span>Rp</span><input id="price" inputmode="numeric" autocomplete="off"></div>
+      </div>
+      <div>
+        <label for="kml">Konsumsi</label>
+        <div class="field"><input id="kml" inputmode="decimal" autocomplete="off"><span>km/L</span></div>
+      </div>
+    </div>
+    <div class="foot">
+      <p>Tersimpan otomatis di browser ini</p>
+      <button type="button" id="reset">Reset default</button>
+    </div>
+  </section>
+</main>
+
+<script>
+(function () {
+  var DEF = { price: 10000, kml: 39 };
+  var KEY = 'bensin.settings';
+  var $ = function (id) { return document.getElementById(id); };
+  var km = $('km'), price = $('price'), kml = $('kml');
+  var chips = document.querySelectorAll('[data-km]');
+  var set = { price: DEF.price, kml: DEF.kml };
+
+  try {
+    var s = JSON.parse(localStorage.getItem(KEY)) || {};
+    if (s.price > 0) set.price = Number(s.price);
+    if (s.kml > 0) set.kml = Number(s.kml);
+  } catch (e) {}
+
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(set)); } catch (e) {} }
+  function fmt(n, d) { return n.toLocaleString('id-ID', { maximumFractionDigits: d || 0 }); }
+  /* desimal boleh pakai koma atau titik */
+  function dec(v) { return parseFloat(v.replace(',', '.')) || 0; }
+  function cleanDec(v) {
+    var p = v.replace(/[^\d.,]/g, '').split(/[.,]/);
+    return p.length > 1 ? p[0] + ',' + p.slice(1).join('') : p[0];
+  }
+  function show() { price.value = fmt(set.price); kml.value = String(set.kml).replace('.', ','); }
+
+  function calc() {
+    var d = dec(km.value);
+    var p = Number(price.value.replace(/\D/g, ''));
+    var k = dec(kml.value);
+    var ok = p > 0 && k > 0;
+    var liter = ok ? d / k : 0;
+    $('cost').textContent = ok ? 'Rp' + fmt(Math.round(liter * p)) : '-';
+    $('liter').textContent = ok ? fmt(liter, 2) + ' L' : '-';
+    $('perkm').textContent = ok ? 'Rp' + fmt(Math.round(p / k)) : '-';
+    chips.forEach(function (c) { c.setAttribute('aria-pressed', String(Number(c.dataset.km) === d)); });
+  }
+
+  km.addEventListener('input', function () { km.value = cleanDec(km.value).slice(0, 8); calc(); });
+  price.addEventListener('input', function () {
+    var n = Number(price.value.replace(/\D/g, '').slice(0, 7));
+    price.value = n ? fmt(n) : '';
+    if (n > 0) { set.price = n; save(); }
+    calc();
+  });
+  kml.addEventListener('input', function () {
+    kml.value = cleanDec(kml.value).slice(0, 5);
+    var n = dec(kml.value);
+    if (n > 0) { set.kml = n; save(); }
+    calc();
+  });
+  /* kalau dikosongin, balik ke nilai terakhir yang valid */
+  [price, kml].forEach(function (el) {
+    el.addEventListener('blur', function () { show(); calc(); });
+  });
+  chips.forEach(function (c) {
+    c.addEventListener('click', function () { km.value = c.dataset.km; calc(); });
+  });
+  $('reset').addEventListener('click', function () {
+    set = { price: DEF.price, kml: DEF.kml };
+    save(); show(); calc();
+  });
+
+  show(); calc();
+
+  if ('serviceWorker' in navigator && location.protocol === 'https:') {
+    window.addEventListener('load', function () { navigator.serviceWorker.register('../sw.js').catch(function () {}); });
+  }
+})();
+</script>
+</body>
+</html>

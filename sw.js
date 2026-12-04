@@ -43,7 +43,8 @@ const PRECACHE = [
   'editor-pdf/js/halaman.js',
   'editor-pdf/js/export.js',
   'editor-pdf/js/drive.js',
-  'editor-pdf/js/main.js'
+  'editor-pdf/js/main.js',
+  'bensin/', 'bensin/index.html'
 ];
 const LIB_PRECACHE = [SDK, XLSX];
 
