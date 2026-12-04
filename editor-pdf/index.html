@@ -261,8 +261,8 @@ body.home #side,body.home #pages{display:none}
 
   <div class="grp doc">
     <button class="btn ic" id="btnSelect" data-i="cursor" disabled title="Pilih: blok teks lalu ⌘C, objek bisa digeser (V)" aria-label="Pilih"></button>
-    <button class="btn ic" id="btnEdit" data-i="edit" disabled title="Edit teks: ubah tulisan yang sudah ada (E)" aria-label="Edit teks"></button>
-    <button class="btn ic" id="btnAdd" data-i="type" disabled title="Teks: klik di halaman buat naruh teks baru" aria-label="Teks"></button>
+    <button class="btn" id="btnEdit" data-i="textedit" disabled title="Edit teks: ubah tulisan yang sudah ada (E)" aria-label="Edit teks"><span class="bt">Edit teks</span></button>
+    <button class="btn ic" id="btnAdd" data-i="textadd" disabled title="Teks: klik di halaman buat naruh teks baru" aria-label="Teks"></button>
     <button class="btn ic" id="btnRect" data-i="square" disabled title="Kotak: drag di halaman buat bikin kotak" aria-label="Kotak"></button>
     <button class="btn ic" id="btnHl" data-i="pen" disabled title="Sorot: drag di atas teks buat menyorot" aria-label="Sorot"></button>
     <button class="btn ic" id="btnImg" data-i="image" disabled title="Gambar: sisipkan PNG / JPG" aria-label="Gambar"></button>
@@ -273,7 +273,6 @@ body.home #side,body.home #pages{display:none}
   <div class="grp doc">
     <button class="btn ic" id="btnUndo" data-i="undo" disabled title="Urungkan (⌘Z)"></button>
     <button class="btn ic" id="btnRedo" data-i="redo" disabled title="Ulangi (⇧⌘Z)"></button>
-    <button class="btn ic on" id="btnGroup" data-i="para" title="Paragraf: gabung baris jadi paragraf (mati = edit per baris)" aria-label="Paragraf"></button>
   </div>
 
   <div class="grp right">
@@ -304,6 +303,8 @@ body.home #side,body.home #pages{display:none}
     <div class="fmt" id="fmt" hidden>
       <div class="tg" id="tg" hidden>
         <select class="fs" id="fontSel"></select>
+        <button class="btn" id="btnSplitLines" data-i="lines" title="Paragraf ini diedit baris per baris" hidden>Pecah per baris</button>
+        <button class="btn" id="btnJoinLines" data-i="para" title="Baris yang dipilih digabung jadi satu paragraf" hidden>Gabung jadi paragraf</button>
         <button class="btn ic" id="btnFont" data-i="file" title="Font: pakai font sendiri (.ttf / .otf)" aria-label="Font"></button>
         <div class="size">
           <button class="btn ic" id="szMinus" data-i="minus" title="Perkecil"></button>
@@ -397,6 +398,9 @@ let uidN = 0;
 
 /* ================= ikon ================= */
 const P = {
+  textedit:'<path d="M3 7V5h10v2"/><path d="M8 5v14"/><path d="M6 19h4"/><path d="M16 5h2a1 1 0 0 1 1 1 1 1 0 0 1 1-1h1"/><path d="M16 19h2a1 1 0 0 0 1-1 1 1 0 0 0 1 1h1"/><path d="M19 6v12"/>',
+  textadd:'<path d="M3 7V5h11v2"/><path d="M8.5 5v14"/><path d="M6 19h5"/><path d="M18 13v7"/><path d="M14.5 16.5h7"/>',
+  lines:'<line x1="4" y1="5" x2="20" y2="5"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="19" x2="14" y2="19"/><path d="M2 8.5h3M9 8.5h3M16 8.5h3M2 15.5h3M9 15.5h3M16 15.5h3" stroke-width="1"/>',
   cloudok:'<path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/><polyline points="8.5 14 11 16.5 15.5 12"/>',
   edit:'<path d="M11 4H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2v-6"/><path d="M18.5 2.5a2.1 2.1 0 0 1 3 3L12 15l-4 1 1-4z"/>',
   cursor:'<path d="M5 3l14 7.5-6.2 1.6L10 18.5z"/><line x1="13" y1="12.5" x2="18" y2="19"/>',
@@ -602,7 +606,6 @@ function docUI(sideHidden){
   DOC_BTNS.forEach(s => $(s).disabled = false);
   $('#side').hidden = sideHidden; $('#btnSide').classList.toggle('on', !sideHidden);
   paintSave();
-  $('#btnGroup').classList.toggle('on', state.group);
   refreshFontSelect(); paintTabs(); paintDirty();
 }
 function showDoc(t){
@@ -939,27 +942,88 @@ async function extractBlocks(n, page, vp, ctx, os){
 
   const blocks = [];
   for(const G of groups){
-    const F = G.ls[0], cnt = G.ls.length, fs = Math.round(F.fs * 10) / 10;
-    const x0 = G.x0, w = Math.max(2, ...G.ls.map(l => l.end - x0));
-    // >=3 baris dengan sisi kanan rata = rata kanan-kiri. Paragraf panjang (justify atau >=4 baris) dialirkan ulang,
-    // sisanya baris dipertahankan apa adanya (nanti digabung otomatis kalau lebar kotaknya ditarik)
-    const ends = G.ls.slice(0, -1).map(l => l.end), spread = ends.length ? Math.max(...ends) - Math.min(...ends) : 0;
-    const justify = cnt >= 3 && spread < F.fs * 0.6, flow = justify || cnt >= 4;
-    const text = G.ls.map(l => l.str).join(flow ? ' ' : '\n');
-    const b = {
-      id: ++uidN, page: n, text, orig: text,
-      x: x0, y: F.y, w, fs, indent: G.indent || 0, bw: flow ? w + F.fs * 0.35 : null, hard: cnt > 1 && !flow,
-      n: cnt, lhr: cnt > 1 ? Math.min(3, Math.max(1, G.lh / F.fs)) : 1.2, align: justify ? 'justify' : 'left',
-      font: F.fi.font, bold: F.fi.bold, italic: F.fi.italic,
-      color: '#000000', bg: '#ffffff', edited: false, isNew: false
-    };
+    const b = makeBlock(n, G.ls.map(l => ({str:l.str, x:l.x, y:l.y, end:l.end, fs:l.fs, fi:l.fi})), G.lh, G.x0, G.indent);
     Object.assign(b, sampleColors(ctx, vp, os, b));
-    b.o = {x:b.x, y:b.y, w:b.w, n:cnt, lh:b.lhr * fs, fs};   // geometri asli, buat nutup teks lama
-    b.def = {font:b.font, bold:b.bold, italic:b.italic, color:b.color, fs:b.fs, x:b.x, y:b.y, lhr:b.lhr, align:b.align, bw:b.bw, hard:b.hard};
+    finishBlock(b);
     blocks.push(b);
   }
   return blocks;
 }
+
+// satu blok teks dari satu atau beberapa baris asli
+function makeBlock(n, ls, lhPt, x0, indent){
+  const F = ls[0], cnt = ls.length, fs = Math.round(F.fs * 10) / 10;
+  const w = Math.max(2, ...ls.map(l => l.end - x0));
+  // >=3 baris dengan sisi kanan rata = rata kanan-kiri. Paragraf panjang (justify atau >=4 baris) dialirkan ulang,
+  // sisanya baris dipertahankan apa adanya (nanti digabung otomatis kalau lebar kotaknya ditarik)
+  const ends = ls.slice(0, -1).map(l => l.end), spread = ends.length ? Math.max(...ends) - Math.min(...ends) : 0;
+  const justify = cnt >= 3 && spread < F.fs * 0.6, flow = justify || cnt >= 4;
+  const text = ls.map(l => l.str).join(flow ? ' ' : '\n');
+  return {
+    id: ++uidN, page: n, text, orig: text, parts: ls,
+    x: x0, y: F.y, w, fs, indent: indent || 0, bw: flow ? w + F.fs * 0.35 : null, hard: cnt > 1 && !flow,
+    n: cnt, lhr: cnt > 1 ? Math.min(3, Math.max(1, lhPt / F.fs)) : 1.2, align: justify ? 'justify' : 'left',
+    font: F.fi.font, bold: F.fi.bold, italic: F.fi.italic,
+    color: '#000000', bg: '#ffffff', edited: false, isNew: false
+  };
+}
+function finishBlock(b){
+  b.o = {x:b.x, y:b.y, w:b.w, n:b.n, lh:b.lhr * b.fs, fs:b.fs};   // geometri asli, buat nutup teks lama
+  b.def = {font:b.font, bold:b.bold, italic:b.italic, color:b.color, fs:b.fs, x:b.x, y:b.y, lhr:b.lhr, align:b.align, bw:b.bw, hard:b.hard};
+}
+
+/* ---------- pecah per baris / gabung jadi paragraf, hanya untuk teks yang dipilih ---------- */
+function replaceBlocks(n, old, fresh){
+  clearSel();
+  const arr = state.data[n].blocks, at = arr.indexOf(old[0]);
+  old.forEach(b => { if(b.el) b.el.remove(); if(b.cv) b.cv.remove(); arr.splice(arr.indexOf(b), 1); });
+  arr.splice(Math.min(at, arr.length), 0, ...fresh);
+  fresh.forEach(b => mountBlock(n, b));
+}
+function splitLines(){
+  const b = lastBlock(); if(!b || !b.parts || b.parts.length < 2) return;
+  if(document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  if(b.edited && !confirm('Teks ini sudah diubah. Kalau dipecah per baris, isinya balik ke teks asli. Lanjut?')) return;
+  if(ct) commit();
+  const fresh = b.parts.map(l => {
+    const x = makeBlock(b.page, [l], 0, l.x, 0);
+    x.color = b.def.color; x.bg = b.bg; finishBlock(x);
+    return x;
+  });
+  replaceBlocks(b.page, [b], fresh);
+  markDirty();
+  fresh.forEach(addSel);
+  toast('Dipecah jadi ' + fresh.length + ' baris. Klik salah satu buat diedit');
+}
+function joinLines(){
+  const sel = state.selSet.filter(o => !o.kind && o.parts);
+  if(sel.length < 2) return;
+  if(document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  if(ct) commit();
+  sel.sort((a, c) => Math.abs(c.y - a.y) > a.fs * 0.3 ? c.y - a.y : a.x - c.x);
+  const parts = sel.flatMap(b => b.parts).sort((a, c) => Math.abs(c.y - a.y) > a.fs * 0.3 ? c.y - a.y : a.x - c.x);
+  // potongan yang sebaris disatukan dulu
+  const rows = [];
+  for(const l of parts){
+    const r = rows[rows.length - 1];
+    if(r && Math.abs(r.y - l.y) < r.fs * 0.3){ r.str += ' ' + l.str; r.end = Math.max(r.end, l.end); r.x = Math.min(r.x, l.x); }
+    else rows.push({...l});
+  }
+  const x0 = Math.min(...rows.map(l => l.x)), lh = rows.length > 1 ? (rows[0].y - rows[rows.length - 1].y) / (rows.length - 1) : 0;
+  const x = makeBlock(sel[0].page, rows, lh, x0, 0), first = sel[0];
+  x.parts = parts;
+  x.text = x.orig = rows.map(l => l.str).join(' ');
+  x.hard = false; x.bw = x.w + x.fs * 0.35;
+  x.color = first.def.color; x.bg = first.bg; finishBlock(x);
+  if(sel.some(b => b.edited)){   // editan yang sudah ada ikut dibawa
+    x.edited = true; x.text = sel.map(b => b.text.replace(/\n+/g, ' ').trim()).join(' ');
+    ['font','bold','italic','color','fs'].forEach(k => x[k] = first[k]);
+  }
+  replaceBlocks(x.page, sel, [x]);
+  markDirty(); selectOnly(x);
+}
+$('#btnSplitLines').onclick = splitLines;
+$('#btnJoinLines').onclick = joinLines;
 
 // ambil warna latar & warna teks dari canvas hasil render
 function sampleColors(ctx, vp, os, b){
@@ -1471,6 +1535,8 @@ function fillToolbar(){
   const S = state.selSet, bl = S.filter(o => !o.kind), sh = S.filter(o => o.kind), vis = sh.filter(o => o.kind !== 'redact');
   $('#fmt').hidden = !S.length;
   $('#tg').hidden = !bl.length;
+  $('#btnSplitLines').hidden = !(S.length === 1 && bl.length === 1 && bl[0].parts && bl[0].parts.length > 1);
+  $('#btnJoinLines').hidden = !(bl.length > 1 && !sh.length && bl.every(b => b.parts && b.page === bl[0].page));
   $('#sg').hidden = !vis.length;
   $('#colorIn').hidden = !(bl.length || vis.some(o => o.kind !== 'img'));
   $('#btnReset').hidden = !bl.length;
@@ -1658,18 +1724,6 @@ $('#fontIn').onchange = async e => {
   }
 };
 
-/* ================= paragraf / per baris ================= */
-$('#btnGroup').onclick = () => {
-  const has = Object.values(state.data).some(d => d.blocks.some(b => b.edited));
-  if(has && !confirm('Ganti mode akan membuang edit teks yang belum disimpan (kotak, gambar, dan redaksi tetap). Lanjut?')) return;
-  state.group = !state.group;
-  $('#btnGroup').classList.toggle('on', state.group);
-  if(!state.pdf) return;
-  clearSel();
-  for(const n in state.data) state.stash[n] = state.data[n].shapes;
-  state.data = {};
-  resetHistory(); buildPages();
-};
 let leaving = false;
 window.addEventListener('beforeunload', e => { if(!leaving && tabs.some(t => tabVal(t, 'dirty'))){ e.preventDefault(); e.returnValue = ''; } });
 
