@@ -10,7 +10,7 @@ function detectGrid(ctx, vp, os){
     for(let i = 0, j = 0; j < lum.length; i += 4, j++) lum[j] = (d[i] * 3 + d[i+1] * 6 + d[i+2]) / 10;
     const minLen = 12 * pt, maxT = Math.max(3, 3.5 * pt), tol = Math.max(3, 2 * pt);
     // along = arah garis, across = ketebalan
-    function scan(nAcross, nAlong, at){
+    function scan(nAcross, nAlong, at, edges){
       const done = []; let open = [];
       for(let a = 0; a < nAcross; a++){
         const next = [];
@@ -31,9 +31,22 @@ function detectGrid(ctx, vp, os){
         done.push(...open); open = next;
       }
       done.push(...open);
-      return done.filter(o => o.a1 - o.a0 + 1 <= maxT).map(o => ({c:(o.a0 + o.a1 + 1) / 2, t:o.a1 - o.a0 + 1, s:o.s, e:o.e + 1}));
+      // seberapa gelap satu baris/kolom piksel sepanjang potongan itu
+      const dim = (a, o) => { if(a < 0 || a >= nAcross) return 0; let n = 0; for(let l = o.s; l <= o.e; l++) if(lum[at(a, l)] < 170) n++; return n / (o.e - o.s + 1); };
+      // celah di antara huruf putih pada latar gelap mirip garis tipis: dibuang kalau kiri-kanannya sama-sama gelap
+      const out = done.filter(o => o.a1 - o.a0 + 1 <= maxT && !(dim(o.a0 - 2, o) > .55 && dim(o.a1 + 2, o) > .55)).map(o => ({c:(o.a0 + o.a1 + 1) / 2, t:o.a1 - o.a0 + 1, s:o.s, e:o.e + 1}));
+      if(edges){
+        // baris berwarna gelap (header biru dsb.) menelan garisnya: tepi blok yang berbatasan dengan area terang dihitung garis
+        const t = Math.max(1, Math.round(pt * .8));
+        for(const o of done){
+          if(o.a1 - o.a0 + 1 <= maxT) continue;
+          if(dim(o.a0 - 2, o) < .3) out.push({c: o.a0 + t / 2, t, s:o.s, e:o.e + 1, fill:true});
+          if(dim(o.a1 + 2, o) < .3) out.push({c: o.a1 + 1 - t / 2, t, s:o.s, e:o.e + 1, fill:true});
+        }
+      }
+      return out;
     }
-    const hs = scan(H, W, (y, x) => y * W + x), vs = scan(W, H, (x, y) => y * W + x);
+    const hs = scan(H, W, (y, x) => y * W + x, true), vs = scan(W, H, (x, y) => y * W + x);
     const all = hs.concat(vs), root = all.map((_, i) => i);
     const find = i => root[i] === i ? i : (root[i] = find(root[i]));
     hs.forEach((h, i) => vs.forEach((v, j) => {
@@ -43,7 +56,10 @@ function detectGrid(ctx, vp, os){
     all.forEach((l, i) => { const k = find(i), c = comp[k] || (comp[k] = {h:[], v:[]}); (i < hs.length ? c.h : c.v).push(l); });
     const merge = L => L.sort((a, b) => a.c - b.c).reduce((r, l) => {
       const p = r[r.length - 1];
-      if(p && l.c - p.c <= tol){ p.s = Math.min(p.s, l.s); p.e = Math.max(p.e, l.e); p.t = Math.max(p.t, l.t); }
+      if(p && l.c - p.c <= tol){
+        if(p.fill && !l.fill){ p.c = l.c; p.t = l.t; p.fill = false; } else if(!l.fill || p.fill) p.t = Math.max(p.t, l.t);
+        p.s = Math.min(p.s, l.s); p.e = Math.max(p.e, l.e);
+      }
       else r.push({...l});
       return r;
     }, []);
@@ -205,16 +221,35 @@ function stretch(n, e){
   return {x0: T.xs[0] - T.lw - .5, x1: T.xs[T.xs.length - 1] + T.lw + .5, y: T.clean[e.r]};
 }
 
+// gambar bawaan yang sudah jadi objek tetap ikut turun bareng isi halaman di sekitarnya
+const shapeShift = (s, plan) => s.oy === undefined ? 0 : tableShift(plan, s.oy);
+// posisi di layar (sudah turun) balik ke posisi di halaman asli
+function unshift(plan, y){
+  const g = plan && plan.segs.find(g => y <= g.top - g.dy && y > g.bot - g.dy);
+  return g ? y + g.dy : y;
+}
+// kotak isi satu sel (di dalam garisnya), sudah ikut baris yang meninggi
+function cellRect(n, b, plan){
+  const T = state.data[n].tables.list[b.cell.t], r = b.cell.r, c = b.cell.c;
+  const mine = plan ? plan.ext.filter(e => e.t === b.cell.t) : [];
+  const drop = tableShift(plan, T.ys[0] - .1) + mine.filter(e => e.r < r).reduce((a, e) => a + e.add, 0);
+  const add = mine.filter(e => e.r === r).reduce((a, e) => a + e.add, 0), i = Math.max(.4, T.lw / 2);
+  const top = T.ys[r] - drop - i, bot = T.ys[r+1] - drop - add + i;
+  return {x: T.xs[c] + i, y: bot, w: T.xs[c+1] - T.xs[c] - 2 * i, h: top - bot};
+}
+
 function tableRefresh(n){
   const d = state.dom[n], D = state.data[n];
   if(!d || !d.layer || !D || !D.tables || !D.tables.list.length) return;
   const s = d.vp.scale, before = plans[n], wasOver = before ? before.over.size : 0;
   const plan = plans[n] = tablePlan(n, b => b.el ? Math.max(1, Math.round(b.el.offsetHeight / (b.lhr * b.fs * s))) : 1);
   D.blocks.forEach(b => { if(b.el){ if(before || plan) styleBlock(b); b.el.classList.toggle('over', !!(plan && plan.over.has(b.id))); } });
+  if(before || plan) D.shapes.forEach(styleShape);
   let cv = d.layer.querySelector('.tblcv');
   const sig = JSON.stringify(plan && [plan.segs, plan.ext]);
   if(cv && cv.dataset.sig === sig) return;
   if(cv) cv.remove();
+  if(cv || plan) imageSpots(n).catch(e => console.warn(e));
   if(plan && plan.over.size > wasOver) toast('Halaman ini sudah penuh, teks di sel merah nggak muat', 4000);
   if(plan && plan.segs.length) drawTables(n, plan, sig);
   if(state.tool === 'select' && (before || plan)) refreshTextSoon();
@@ -295,14 +330,15 @@ function tablePack(q){
   const shape = (kind, x, y, w, h, color) => items.push({kind, x, y, w, h, color, op:1, grp});
   for(let r = q.r0; r <= q.r1; r++) for(let c = q.c0; c <= q.c1; c++){
     const b = grid[r][c][0];
-    if(b && b.bg){ const k = hexRgb(b.bg); if(k.r + k.g + k.b < 2.9) shape('rect', X(c), Y(r+1), X(c+1) - X(c), Y(r) - Y(r+1), b.bg); }
+    const bg = b && (b.fill || b.bg);
+    if(bg){ const k = hexRgb(bg); if(k.r + k.g + k.b < 2.9) shape('rect', X(c), Y(r+1), X(c+1) - X(c), Y(r) - Y(r+1), bg); }
   }
   for(let i = q.r0; i <= q.r1 + 1; i++) shape('line', X(q.c0) - lw / 2, Y(i) - lw / 2, X(q.c1+1) - X(q.c0) + lw, lw, '#000000');
   for(let i = q.c0; i <= q.c1 + 1; i++) shape('line', X(i) - lw / 2, Y(q.r1+1) - lw / 2, lw, Y(q.r0) - Y(q.r1+1) + lw, '#000000');
   for(let r = q.r0; r <= q.r1; r++) for(let c = q.c0; c <= q.c1; c++) for(const b of grid[r][c]){
     if(!b.text.trim()) continue;
     const o = JSON.parse(JSON.stringify(pickO(b)));
-    o.y = b.y - rowDrop(r); o.grp = grp;
+    o.y = b.y - rowDrop(r); o.grp = grp; delete o.fill;
     if(o.font[0] === 'c') fonts[o.font] = state.custom[+o.font.slice(1)];
     items.push(o);
   }

@@ -59,7 +59,7 @@ function mountPage(n){
   const d = state.dom[n], D = state.data[n];
   D.shapes.forEach(s => mountShape(n, s));
   D.blocks.forEach(b => mountBlock(n, b));
-  delete plans[n]; tableRefresh(n);
+  delete plans[n]; tableRefresh(n); syncImages(n);
 }
 function remountAll(){
   for(const p of state.pages){
@@ -278,6 +278,7 @@ function readText(el){ return el.innerText.replace(/\r/g, ''); }
 
 function mountBlock(n, b){
   const d = state.dom[n];
+  b.fl = null;
   if(!b.isNew){
     const cv = document.createElement('div'); cv.className = 'cv'; b.cv = cv; d.layer.appendChild(cv);
   }
@@ -346,12 +347,24 @@ function styleBlock(b){
   if(b.cv){   // tutup teks asli di posisi lama
     const o = b.o, q = d.vp.convertToViewportPoint(o.x, o.y - sh), ofs = o.fs * s;
     Object.assign(b.cv.style, {
-      display: b.edited ? 'block' : 'none', background: b.bg,
+      display: b.edited && !b.fill ? 'block' : 'none', background: b.bg,
       left: (q[0] - 1) + 'px', top: (q[1] - ASC * ofs) + 'px',
       width: (o.w * s + 2) + 'px', height: (((o.n - 1) * o.lh + BOXH * o.fs) * s) + 'px'
     });
   }
+  paintCell(b, d);
   if(lastBlock() === b) placeHandle(b);
+}
+// warna sel tabel: lapisan di bawah semua objek dan teks
+function paintCell(b, d){
+  if(!b.fill || !b.cell){ if(b.fl){ b.fl.remove(); b.fl = null; } return; }
+  if(!b.fl){
+    b.fl = document.createElement('div'); b.fl.className = 'cv';
+    const t = d.layer.querySelector('.tblcv');
+    d.layer.insertBefore(b.fl, t ? t.nextSibling : d.layer.firstChild);
+  }
+  const r = cellRect(b.page, b, plans[b.page]), q = d.vp.convertToViewportRectangle([r.x, r.y, r.x + r.w, r.y + r.h]);
+  Object.assign(b.fl.style, {background: b.fill, left: Math.min(q[0], q[2]) + 'px', top: Math.min(q[1], q[3]) + 'px', width: Math.abs(q[2] - q[0]) + 'px', height: Math.abs(q[3] - q[1]) + 'px'});
 }
 
 function removeBlock(b){
@@ -359,6 +372,7 @@ function removeBlock(b){
   if(i >= 0) arr.splice(i, 1);
   if(b.el) b.el.remove();
   if(b.cv) b.cv.remove();
+  if(b.fl) b.fl.remove();
   const j = state.selSet.indexOf(b);
   if(j >= 0){ state.selSet.splice(j, 1); state.sel = state.selSet[state.selSet.length - 1] || null; afterSel(); }
 }

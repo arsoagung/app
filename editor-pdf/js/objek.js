@@ -30,11 +30,13 @@ function mountShape(n, s){
 
 function styleShape(s){
   const d = state.dom[s.page]; if(!d || !s.el) return;
-  const r = d.vp.convertToViewportRectangle([s.x, s.y, s.x + s.w, s.y + s.h]);
+  const sh = shapeShift(s, plans[s.page]);
+  const r = d.vp.convertToViewportRectangle([s.x, s.y - sh, s.x + s.w, s.y + s.h - sh]);
   Object.assign(s.el.style, {
     left: Math.min(r[0], r[2]) + 'px', top: Math.min(r[1], r[3]) + 'px',
     width: Math.max(1, Math.abs(r[2] - r[0])) + 'px', height: Math.max(1, Math.abs(r[3] - r[1])) + 'px'
   });
+  s.el.classList.toggle('under', !!s.under);
   if(s.kind === 'img') s.el.firstChild.style.opacity = s.op;
   else s.el.style.background = rgba(s.color, s.op);
 }
@@ -91,6 +93,7 @@ function drawStart(ev, n, kind){
   const d = state.dom[n], q0 = toLocal(n, ev.clientX, ev.clientY), x0 = q0[0], y0 = q0[1];
   const pv = document.createElement('div'); pv.className = 'sh ' + kind; pv.style.pointerEvents = 'none';
   pv.style.background = rgba(kind === 'hl' ? '#FFE14D' : kind === 'redact' ? '#000000' : '#FFFFFF', kind === 'hl' ? .45 : 1);
+  if(kind === 'crop') pv.style.background = 'rgba(20,115,230,.18)';
   if(kind === 'rect') pv.style.boxShadow = '0 0 0 3px rgba(20,115,230,.35)';   // kotak putih tetap kelihatan waktu di-drag
   d.layer.appendChild(pv);
   let x1 = x0, y1 = y0;
@@ -103,6 +106,7 @@ function drawStart(ev, n, kind){
     setTool(null);
     if(Math.abs(x1 - x0) < 6 || Math.abs(y1 - y0) < 6) return;
     const p1 = d.vp.convertToPdfPoint(Math.min(x0, x1), Math.max(y0, y1)), p2 = d.vp.convertToPdfPoint(Math.max(x0, x1), Math.min(y0, y1));
+    if(kind === 'crop'){ cropArea(n, Math.min(p1[0], p2[0]), Math.min(p1[1], p2[1]), Math.abs(p2[0] - p1[0]), Math.abs(p2[1] - p1[1])).catch(err => { console.error(err); toast('Gagal memotong area', 4000); }); return; }
     const s = addShape(n, kind, Math.min(p1[0], p2[0]), Math.min(p1[1], p2[1]), Math.abs(p2[0] - p1[0]), Math.abs(p2[1] - p1[1]));
     selectOnly(s); markDirty();
   };
@@ -436,12 +440,19 @@ function fillToolbar(){
   $('#fmt').hidden = !S.length;
   $('#tg').hidden = !bl.length;
   $('#btnSplitLines').hidden = !(S.length === 1 && bl.length === 1 && bl[0].parts && bl[0].parts.length > 1);
-  $('#btnJoinLines').hidden = !(bl.length > 1 && !sh.length && bl.every(b => b.parts && b.page === bl[0].page));
+  $('#btnJoinLines').hidden = !(bl.length > 1 && !sh.length && bl.every(b => b.parts && !b.cell && b.page === bl[0].page));
   $('#sg').hidden = !vis.length;
   const ln = vis.filter(o => o.kind === 'line').pop();
   $('#lg').hidden = !ln;
   if(ln && document.activeElement !== $('#lwIn')) $('#lwIn').value = +Math.min(ln.w, ln.h).toFixed(1);
   $('#btnTable').hidden = !tableOfSel();
+  const cells = bl.length && !sh.length && bl.every(b => b.cell);
+  $('#cg').hidden = !cells;
+  if(cells){ const c = bl[bl.length - 1]; $('#cellIn').value = c.fill || c.bg; }
+  $('#zg').hidden = !vis.length;
+  const wash = vis.filter(o => o.kind === 'rect' || o.kind === 'img');
+  $('#btnUnder').hidden = !wash.length;
+  $('#btnUnder').classList.toggle('on', !!wash.length && wash.every(o => o.under));
   $('#colorIn').hidden = !(bl.length || vis.some(o => o.kind !== 'img'));
   $('#btnReset').hidden = !bl.length;
   $('#sep1').hidden = !S.length;
@@ -512,11 +523,28 @@ $('#lhIn').oninput = e => { const v = parseFloat(e.target.value); if(v >= 0.8 &&
 $('#colorIn').oninput = e => { const v = e.target.value; mutate(b => b.color = v); mutateShape(s => { if(s.kind === 'rect' || s.kind === 'hl' || s.kind === 'line') s.color = v; }); };
 $('#lwIn').oninput = e => { const v = parseFloat(e.target.value); if(v >= .3 && v <= 20) mutateShape(s => { if(s.kind === 'line') setLineWidth(s, v); }); };
 $('#opIn').oninput = e => { const v = e.target.value / 100; mutateShape(s => s.op = v); };
+$('#cellIn').oninput = e => { const v = e.target.value; mutate(b => { if(b.cell) b.fill = v; }); };
+// susunan: urutan di daftar objek = urutan tumpukan
+function arrange(front){
+  const pick = new Set(state.selSet.filter(o => o.kind && o.kind !== 'redact')); if(!pick.size) return;
+  new Set([...pick].map(o => o.page)).forEach(n => {
+    const D = state.data[n], mine = D.shapes.filter(s => pick.has(s)), rest = D.shapes.filter(s => !pick.has(s));
+    D.shapes = front ? rest.concat(mine) : mine.concat(rest);
+    D.shapes.forEach(s => s.el && s.el.parentNode.appendChild(s.el));
+  });
+  markDirty();
+}
+$('#btnFront').onclick = () => arrange(true);
+$('#btnBack').onclick = () => arrange(false);
+$('#btnUnder').onclick = () => {
+  const list = state.selSet.filter(o => o.kind === 'rect' || o.kind === 'img'), on = !list.every(o => o.under);
+  mutateShape(s => { if(s.kind === 'rect' || s.kind === 'img') s.under = on; });
+};
 
 $('#btnReset').onclick = () => {
   state.selSet.filter(o => !o.kind).forEach(b => {
     if(b.isNew){ removeBlock(b); return; }
-    Object.assign(b, b.def); b.text = b.orig; b.edited = false;
+    Object.assign(b, b.def); b.text = b.orig; b.edited = false; delete b.fill;
     b.el.textContent = b.orig; styleBlock(b);
   });
   markDirty(); syncToolbar();
@@ -562,7 +590,7 @@ function placeCopies(pack, n){
   const groups = {};
   const same = pack.doc === cur.id, made = pack.items.map(src => {
     const o = JSON.parse(JSON.stringify(src));
-    o.id = ++uidN; o.page = n;
+    o.id = ++uidN; o.page = n; delete o.oy;
     if(o.grp) o.grp = groups[o.grp] || (groups[o.grp] = 'g' + (++uidN));
     if(o.kind){
       if(o.imgId && !same){
@@ -577,7 +605,7 @@ function placeCopies(pack, n){
         o.font = 'c' + i;
       }
       Object.assign(o, {isNew:true, edited:true, orig:'', hard:false});
-      delete o.o; delete o.parts; delete o.cell;
+      delete o.o; delete o.parts; delete o.cell; delete o.fill;
       o.def = {font:o.font, bold:o.bold, italic:o.italic, color:o.color, fs:o.fs};
       D.blocks.push(o); mountBlock(n, o);
     }
@@ -642,7 +670,7 @@ document.querySelectorAll('[data-align]').forEach(x => x.onclick = () => alignSe
 $('#btnDup').onclick = duplicateSel;
 
 /* ================= alat (teks / kotak / sorot / redaksi) ================= */
-const toolBtn = {select:'#btnSelect', text:'#btnAdd', rect:'#btnRect', line:'#btnLine', hl:'#btnHl', redact:'#btnRedact'};
+const toolBtn = {select:'#btnSelect', text:'#btnAdd', rect:'#btnRect', line:'#btnLine', hl:'#btnHl', redact:'#btnRedact', crop:'#btnCrop'};
 let baseTool = 'select';   // mode diam: 'select' (blok & copy) atau 'edit' (ubah tulisan)
 function setTool(t){
   const before = state.tool;
@@ -689,8 +717,8 @@ async function addTextLayer(n){
     }
     // teks asli yang sudah diganti, ditutup kotak, atau diredaksi nggak ikut ter-copy
     const D = state.data[n];
-    const covers = D.blocks.filter(b => b.edited && b.cv).map(b => b.cv)
-      .concat(D.shapes.filter(s => (s.kind === 'redact' || s.kind === 'rect') && s.el).map(s => s.el))
+    const covers = D.blocks.filter(b => b.edited && b.cv).map(b => b.fl || b.cv)
+      .concat(D.shapes.filter(s => (s.kind === 'redact' || s.kind === 'rect' && !s.under) && s.el).map(s => s.el))
       .map(x => x.getBoundingClientRect());
     if(covers.length) el.querySelectorAll('span').forEach(sp => {
       const r = sp.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
@@ -715,6 +743,7 @@ $('#btnRect').onclick = () => setTool('rect');
 $('#btnHl').onclick = () => setTool('hl');
 $('#btnLine').onclick = () => setTool('line');
 $('#btnRedact').onclick = () => setTool('redact');
+$('#btnCrop').onclick = () => setTool('crop');
 
 function pageDown(ev, n){
   if(ev.button !== 0) return;

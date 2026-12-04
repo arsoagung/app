@@ -33,7 +33,7 @@ body{margin:0;display:flex;flex-direction:column;background:var(--bg);color:var(
 .grp{display:flex;align-items:center;gap:6px}
 .grp.right{margin-left:auto}
 body.home .doc{display:none!important}
-@media (max-width:1180px){.bt{display:none}}
+@media (max-width:1230px){.bt{display:none}}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;height:36px;padding:0 13px;border:0;border-radius:10px;
   background:var(--soft);color:var(--ink);font:600 13px 'Plus Jakarta Sans',sans-serif;cursor:pointer;outline:none;transition:background .12s,color .12s;white-space:nowrap}
 .btn:hover{background:var(--soft2)}
@@ -41,8 +41,8 @@ body.home .doc{display:none!important}
 .btn.lab{gap:0;min-width:36px;padding:0 9.5px}
 .btn.lab .tl{max-width:0;opacity:0;overflow:hidden;white-space:nowrap;margin-left:0;transition:max-width .28s ease,margin-left .28s ease,opacity .18s}
 .btn.lab.on .tl{max-width:110px;opacity:1;margin-left:7px}
-@media (max-width:1220px){#btnSide.on .tl{max-width:0;opacity:0;margin-left:0}}
-@media (max-width:1110px){.btn.lab.on .tl{max-width:0;opacity:0;margin-left:0}}
+@media (max-width:1300px){#btnSide.on .tl{max-width:0;opacity:0;margin-left:0}}
+@media (max-width:1155px){.btn.lab.on .tl{max-width:0;opacity:0;margin-left:0}}
 .btn.on{background:var(--accent);color:#fff}
 .btn.primary{background:var(--accent);color:#fff}
 .btn.primary:hover{background:#0F64CC}
@@ -250,4 +250,13 @@ body.home #side,body.home #pages{display:none}
 .sh.line.hz .rz.tr,.sh.line.hz .rz.bl,.sh.line.vt .rz.tr,.sh.line.vt .rz.bl{display:none}
 .sh.line .rz.tl,.sh.line .rz.br{width:10px;height:10px}
 .sh.line.hz .rz{cursor:ew-resize}.sh.line.vt .rz{cursor:ns-resize}
-@media (max-width:1040px){.bar{column-gap:6px;padding-left:8px;padding-right:8px}.bar .grp{gap:2px}.bar .btn.ic,.bar .btn.lab{min-width:32px;width:auto;padding-left:7px;padding-right:7px}.bar .btn.ic{width:32px;padding:0}}
+@media (max-width:1055px){.bar{column-gap:6px;padding-left:8px;padding-right:8px}.bar .grp{gap:2px}.bar .btn.ic,.bar .btn.lab{min-width:32px;width:auto;padding-left:7px;padding-right:7px}.bar .btn.ic{width:32px;padding:0}}
+/* susunan objek, warna sel, gambar bawaan PDF */
+.sh.under{mix-blend-mode:multiply}
+.picking .sh.under{pointer-events:none;z-index:0}
+#cg input[type=color]{width:20px;height:20px;margin:0 9px}
+.pimg{position:absolute;z-index:0;cursor:pointer;transition:background .12s}
+.pimg:hover{background:rgba(20,115,230,.18)}
+.picking .pimg,.adding .pimg{display:none}
+/* selama animasi label ganti alat, bar jangan sempat turun baris (halaman jadi loncat waktu di-drag) */
+@media (min-width:940px){.bar{flex-wrap:nowrap}}

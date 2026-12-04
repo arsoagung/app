@@ -148,6 +148,10 @@ async function buildPdf(){
   }
   let substituted = false;
   const srcPages = doc.getPages(), flatten = new Set();
+  // gambar asli yang sudah diambil jadi objek dibuang dari isi halaman, bukan cuma ditutup
+  const removed = new Set();
+  state.pages.forEach(p => { const g = DD(p.src).gone; if(g && g.length) stripImages(doc, p.src - 1, g).forEach(r => removed.add(r)); });
+  pruneImages(doc, removed);
   let original = null;
   for(const e of state.pages){
     const page = srcPages[e.src - 1], D = DD(e.src);
@@ -160,18 +164,26 @@ async function buildPdf(){
     }
     const plan = tablePlan(e.src, b => wrapped.get(b) || 1);
     if(plan && plan.segs.length){
-      if(!original) original = await PDFDocument.load(state.bytes, {ignoreEncryption:true});
+      if(!original){
+        original = await PDFDocument.load(state.bytes, {ignoreEncryption:true});
+        state.pages.forEach(p => { const g = DD(p.src).gone; if(g && g.length) stripImages(original, p.src - 1, g); });
+      }
       await exportTables(doc, original, page, e.src, plan);
+    }
+    // warna sel tabel, paling bawah
+    for(const b of D.blocks.filter(b => b.edited && b.cell && b.fill)){
+      const r = cellRect(e.src, b, plan), c = hexRgb(b.fill);
+      page.drawRectangle({x: r.x, y: r.y, width: r.w, height: r.h, color: rgb(c.r, c.g, c.b)});
     }
     // 1. kotak, sorot, gambar (di bawah teks)
     for(const s of D.shapes){
       if(s.kind === 'redact') continue;
       if(s.kind === 'img'){
-        page.drawImage(await getImg(s.imgId), {x:s.x, y:s.y, width:s.w, height:s.h, opacity:s.op});
+        page.drawImage(await getImg(s.imgId), {x:s.x, y:s.y - shapeShift(s, plan), width:s.w, height:s.h, opacity:s.op, ...(s.under ? {blendMode: BlendMode.Multiply} : {})});
       }else{
         const c = hexRgb(s.color);
         page.drawRectangle({x:s.x, y:s.y, width:s.w, height:s.h, color: rgb(c.r, c.g, c.b), opacity: s.op,
-          ...(s.kind === 'hl' ? {blendMode: BlendMode.Multiply} : {})});
+          ...(s.kind === 'hl' || s.under ? {blendMode: BlendMode.Multiply} : {})});
       }
     }
     // 2. teks yang diedit
@@ -183,7 +195,7 @@ async function buildPdf(){
       const tl = layoutText(txt, b, f);
       const maxW = Math.max(0, ...tl.map(l => l.t ? f.widthOfTextAtSize(l.t, b.fs) + l.ind : 0));
       const boxW = b.bw || Math.max(b.w, maxW);
-      if(!b.isNew){
+      if(!b.isNew && !(b.cell && b.fill)){
         // tutup teks lama; kalau posisinya nggak digeser, tutup juga area teks barunya
         const sh = tableShift(plan, b.o.y), o = {...b.o, y: b.o.y - sh}, moved = b.x !== o.x || b.y !== b.o.y;
         let x0 = o.x - 1, x1 = o.x + o.w + 1;
@@ -220,7 +232,8 @@ async function buildPdf(){
   }
   // halaman diredaksi / dibuang / diurutkan: salin ke dokumen baru, jadi cuma yang masih terpakai yang ikut
   let out = await doc.save(), nFlat = 0;
-  if(!identity || flatten.size){
+  // (disalin ulang juga kalau ada gambar yang dibuang, supaya datanya nggak tertinggal di file)
+  if(!identity || flatten.size || removed.size){
     if(flatten.size){
       const redacts = new Map();
       state.pages.forEach(p => { if(flatten.has(p.src)) redacts.set(p.src - 1, DD(p.src).shapes.filter(s => s.kind === 'redact')); });
@@ -239,7 +252,7 @@ async function buildPdf(){
 }
 
 const isIdentity = () => state.pages.length === state.pdf.numPages && state.pages.every((p, i) => p.src === i + 1 && !p.rot);
-const hasChanges = () => state.altered || !isIdentity() || state.pages.some(p => { const D = state.data[p.src]; return D && (D.blocks.some(b => b.edited) || D.shapes.length); });
+const hasChanges = () => state.altered || !isIdentity() || state.pages.some(p => { const D = state.data[p.src]; return D && (D.blocks.some(b => b.edited) || D.shapes.length || (D.gone && D.gone.length)); });
 
 let exporting = false;
 async function exportPdf(){
