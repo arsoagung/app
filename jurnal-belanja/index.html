@@ -7,8 +7,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="Belanjaan">
-<title>Belanjaan</title>
+<meta name="apple-mobile-web-app-title" content="Jurnal Belanja">
+<title>Jurnal Belanja</title>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
@@ -216,6 +216,10 @@ h2 small{font-size:12px;font-weight:500;color:var(--muted);text-align:right;lett
 .ring b{position:absolute;inset:0;display:grid;place-items:center;font-size:16px;font-weight:800;letter-spacing:-.02em}
 .bt{font-size:12.5px;color:var(--muted-on);margin-top:6px}
 .cardrow.bf{margin-top:14px;align-items:center}
+.duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.duo:empty{display:none}.duo>:only-child{grid-column:1/-1}
+.mini{padding:14px 14px 12px;text-align:left;font:inherit;color:inherit;border:0;width:100%;cursor:pointer}
+.mini .label{font-size:12px}.mini .money{font-size:clamp(17px,5.4vw,21px);margin:4px 0 2px}.mini .bt{font-size:11.5px;margin-top:2px}
+.mini.over .money{color:var(--up)}
 .btn.sm{min-height:36px;padding:0 16px;font-size:12.5px}
 .pchart{display:block;width:100%;height:auto;overflow:visible}
 .pchart .pv{font-size:11px;font-weight:700;fill:var(--ink)}
@@ -471,24 +475,16 @@ function saveHTML(){
   const life=sum(M.receipts,r=>r.saved);
   if(!M.receipts.length||life<=0)return '';
   const k=S.month,all=k==='all',R=inPeriod(M.receipts,k),amt=all?life:sum(R,r=>r.saved),base=sum(R,r=>r.paid)+amt;
-  const n=R.filter(r=>r.saved>0).length,cur=M.stat[M.cur]&&M.stat[M.cur].saved||0;
-  const note=all?`Since ${dFull(M.receipts[0].date)}, across ${pl(n,'receipt')}.`:`${periodName(k)}, across ${pl(n,'receipt')}.`;
-  const t1=all?['This month',cur]:['All-time total',life];
-  return `<section class="card peri save"><div class="label">Total discounts</div>
-    <div class="money gr">${rp(amt)}</div><div class="cmp">${note}${base>0?` Approximately ${pct(amt/base)} of the pre-discount purchase value.`:''}</div>
-    <div class="tiles"><div><span>${t1[0]}</span><b>${rp(t1[1])}</b></div><div><span>Avg. per receipt</span><b>${R.length?rp(amt/R.length):'-'}</b></div></div></section>`;
+  const sub=base>0?`${pct(amt/base)} of pre-discount purchases`:`${pl(R.filter(r=>r.saved>0).length,'receipt')}`;
+  return `<div class="card peri mini save"><div class="label">Total discounts</div><div class="money gr">${rp(amt)}</div><div class="bt">${sub}</div></div>`;
 }
 function budgetHTML(){
   const k=S.month;if(k==='all'||curStore()!=='all')return '';
   const b=D.budget,paid=M.stat[k].paid;
-  if(!b)return `<section class="card sage"><div class="cardrow"><div><b>Monthly budget</b><div class="label">Not set</div></div><button class="btn" data-act="bedit">Set budget</button></div></section>`;
-  const left=b-paid;let tail=left>=0?`${pct(paid/b)} used`:`${pct(paid/b)} used, ${rp(-left)} over`;
-  if(k===M.cur&&left>0){const [y,m,d]=D.today.split('-').map(Number),rem=new Date(y,m,0).getDate()-d+1;
-    tail=rem>=7?`${pl(rem,'day')} left, about ${rp(left/(rem/7))} per week`:`${pl(rem,'day')} left`}
-  const RR=36,CC=2*Math.PI*RR,f=Math.min(1,paid/b);
-  const ring=`<div class="ring ${left<0?'over':''}" role="img" aria-label="${pct(paid/b)} of budget used"><svg viewBox="0 0 88 88" aria-hidden="true"><circle class="rt" cx="44" cy="44" r="${RR}"/>${f>0?`<circle class="rp" cx="44" cy="44" r="${RR}" stroke-dasharray="${(f*CC).toFixed(1)} ${CC.toFixed(1)}"/>`:''}</svg><b>${pct(paid/b)}</b></div>`;
-  return `<section class="card sage"><div class="cardrow"><div><div class="label">${left>=0?'Remaining budget':'Over budget'}</div><div class="money">${rp(Math.abs(left))}</div><div class="bt">${tail}</div></div>${ring}</div>
-    <div class="cardrow small bf"><span>Budget ${rp(b)}</span><button class="btn white sm" data-act="bedit">Edit budget</button></div></section>`;
+  if(!b)return `<button class="card sage mini" data-act="bedit"><div class="label">Monthly budget</div><div class="money">Not set</div><div class="bt">Tap to set budget</div></button>`;
+  const left=b-paid;let tail=`of ${rp(b)} budget, ${pct(paid/b)} used`;
+  if(k===M.cur&&left>0){const [y,m,d]=D.today.split('-').map(Number),rem=new Date(y,m,0).getDate()-d+1;tail=`of ${rp(b)}, ${pl(rem,'day')} left`}
+  return `<button class="card sage mini ${left<0?'over':''}" data-act="bedit" aria-label="Edit budget"><div class="label">${left>=0?'Remaining budget':'Over budget'}</div><div class="money">${rp(Math.abs(left))}</div><div class="bt">${tail}</div></button>`;
 }
 function insights(){
   const k=S.month,R=inPeriod(M.receipts,k);if(!R.length)return '';
@@ -518,7 +514,7 @@ function latestHTML(){
 function viewHome(){
   const first=(fullName().trim().split(/\s+/)[0])||'';
   return `${title('Welcome,',esc(first||'Guest'))}${monthPills()}
-    <div class="stack two"><div class="col">${heroHTML()}${saveHTML()}${budgetHTML()}</div><div class="col">${insights()}${latestHTML()}</div></div>`;
+    <div class="stack two"><div class="col">${heroHTML()}<div class="duo">${saveHTML()}${budgetHTML()}</div></div><div class="col">${insights()}${latestHTML()}</div></div>`;
 }
 
 /* ---------- analisis ---------- */
@@ -841,7 +837,7 @@ function enter(user){
   load();
 }
 Auth.init({
-  name:'Belanjaan',
+  name:'Jurnal Belanja',
   tagline:'Household spending summary',
   strings:{signInTitle:'Sign in to ',loading:'Loading…',checking:'Verifying access…',google:'Sign in with Google',retry:'Try again',logout:'Sign out',
     foot:'Private access · registered accounts only',denied:'This account is not authorized. Please use a registered email.',

@@ -1,6 +1,6 @@
 /**
  * Belanja Superindo API (Google Apps Script web app)
- * Tampilan ada di GitHub Pages (belanja-superindo/index.html). Script ini cuma API.
+ * Tampilan ada di GitHub Pages (jurnal-belanja/index.html). Script ini cuma API.
  *
  * Semua request = POST, body JSON (Content-Type: text/plain biar tanpa preflight CORS):
  *   { token, action: 'read' }
@@ -40,7 +40,7 @@ function doPost(e) {
 }
 
 // Buka URL di browser tidak menampilkan data apa pun
-function doGet() { return json_({ ok: true, service: 'belanja-superindo' }); }
+function doGet() { return json_({ ok: true, service: 'jurnal-belanja' }); }
 
 // Jalankan SEKALI dari editor untuk memberi izin (akses sheet + cek login ke Supabase)
 function izin() {

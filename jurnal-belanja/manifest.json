@@ -1,8 +1,8 @@
 {
-  "name": "Belanjaan",
-  "short_name": "Belanjaan",
+  "name": "Jurnal Belanja",
+  "short_name": "Jurnal Belanja",
   "description": "Household grocery spending summary.",
-  "start_url": "/app/belanja-superindo/",
+  "start_url": "/app/jurnal-belanja/",
   "display": "standalone",
   "background_color": "#F4F2F0",
   "theme_color": "#F4F2F0",
