@@ -37,15 +37,7 @@ async function renderPage(n){
   await page.render({canvasContext:ctx, viewport:vp, transform: os !== 1 ? [os,0,0,os,0,0] : null}).promise;
   if(gen !== state.gen) return;
   d.pg.appendChild(canvas);
-  if(!state.data[n]){
-    const blocks = await extractBlocks(n, page, vp, ctx, os);
-    if(gen !== state.gen) return;
-    if(!state.data[n]){
-      upgradeBlocks(blocks);
-      state.data[n] = {blocks, shapes: state.stash[n] || [], tables: blocks.tables}; delete state.stash[n];
-      registerExtracted(n);
-    }
-  }
+  if(!state.data[n]) await readPageData(n, page, vp, ctx, os, gen);
   if(gen !== state.gen) return;
   upgradeBlocks(state.data[n] ? state.data[n].blocks : []);
   await ensureFonts(state.data[n] ? state.data[n].blocks : []);
@@ -55,11 +47,30 @@ async function renderPage(n){
   mountPage(n);
   if(state.tool === 'select') addTextLayer(n);
 }
+async function readPageData(n, page, vp, ctx, os, gen){
+  const blocks = await extractBlocks(n, page, vp, ctx, os);
+  if(gen !== state.gen || state.data[n]) return;
+  upgradeBlocks(blocks);
+  state.data[n] = {blocks, shapes: state.stash[n] || [], tables: blocks.tables}; delete state.stash[n];
+  registerExtracted(n);
+}
+// baca teks halaman yang belum tampil (dipakai cari dan ganti)
+async function ensureData(n){
+  if(state.data[n]) return;
+  const gen = state.gen, d = state.dom[n], page = state.pageObjs[n], os = state.os;
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.floor(d.vp.width * os); canvas.height = Math.floor(d.vp.height * os);
+  const ctx = canvas.getContext('2d', {willReadFrequently:true});
+  await page.render({canvasContext:ctx, viewport:d.vp, transform: os !== 1 ? [os,0,0,os,0,0] : null}).promise;
+  if(gen === state.gen && !state.data[n]) await readPageData(n, page, d.vp, ctx, os, gen);
+  canvas.width = canvas.height = 0;
+}
 function mountPage(n){
   const d = state.dom[n], D = state.data[n];
   D.shapes.forEach(s => mountShape(n, s));
   D.blocks.forEach(b => mountBlock(n, b));
   delete plans[n]; tableRefresh(n); syncImages(n);
+  findRepaint();
 }
 function remountAll(){
   for(const p of state.pages){
@@ -317,6 +328,7 @@ function mountBlock(n, b){
       const k = e.key.toLowerCase();
       if(k === 'b'){ e.preventDefault(); toggle('bold'); }
       else if(k === 'i'){ e.preventDefault(); toggle('italic'); }
+      else if(k === 'u'){ e.preventDefault(); toggleUnderline(); }
     }
   });
   el.addEventListener('paste', e => {
@@ -338,7 +350,8 @@ function styleBlock(b){
     minWidth: b.bw ? '0' : (b.w * s) + 'px', width: b.bw ? (b.bw * s) + 'px' : '',
     whiteSpace: b.bw ? 'pre-wrap' : 'pre', textIndent: ((b.indent || 0) * s) + 'px',
     fontFamily: cssFamily(b.font), textAlign: b.align || 'left',
-    fontWeight: b.bold ? 700 : 400, fontStyle: b.italic ? 'italic' : 'normal'
+    fontWeight: b.bold ? 700 : 400, fontStyle: b.italic ? 'italic' : 'normal',
+    textDecorationLine: b.u ? 'underline' : 'none', textDecorationThickness: Math.max(1, fs * ULINE.t) + 'px', textUnderlineOffset: (fs * .1) + 'px', textDecorationSkipInk: 'none'
   });
   el.classList.toggle('ed', !!b.edited);
   el.style.color = b.edited ? b.color : 'transparent';

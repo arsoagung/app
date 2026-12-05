@@ -1,7 +1,7 @@
 /* Editor PDF: menu bar (File, Edit, dst.). Isinya cuma jalan pintas ke fungsi yang sudah ada */
 
 const MAC = /Mac|iPhone|iPad/.test(navigator.platform);
-const kb = s => MAC ? s : s.replace('⇧⌘', 'Ctrl+Shift+').replace('⌘', 'Ctrl+');
+const kb = s => MAC ? s : s.replace(/⇧⌘/g, 'Ctrl+Shift+').replace(/⌘/g, 'Ctrl+');
 const onDoc = () => !!state.pdf && !atHome();
 const picks = () => onDoc() ? state.selSet : [];
 const textSel = () => !getSelection().isCollapsed;
@@ -38,9 +38,9 @@ function selectAll(){
 }
 function stepTab(step){ const i = tabs.indexOf(cur); switchTab(tabs[(i + step + tabs.length) % tabs.length]); }
 function showKeys(){
-  const rows = [['Buka PDF','⌘O'],['Unduh PDF','⌘S'],['Unduh ke lokasi lain','⇧⌘S'],['Urungkan','⌘Z'],['Ulangi','⇧⌘Z'],['Salin, potong, tempel','⌘C  ⌘X  ⌘V'],['Duplikat objek','⌘D'],['Hapus objek','Delete'],['Geser objek (10x pakai Shift)','Tombol panah'],['Tebal, miring','⌘B  ⌘I'],['Mode Pilih','V'],['Mode Edit teks','E'],['Batal alat / lepas pilihan','Esc']];
+  const rows = [['Buka PDF','⌘O'],['Unduh PDF','⌘S'],['Unduh ke lokasi lain','⇧⌘S'],['Cetak','⌘P'],['Cari dan ganti','⌘F'],['Temuan berikutnya / sebelumnya','⌘G  ⇧⌘G'],['Perbesar, perkecil, 100%','⌘+  ⌘−  ⌘0'],['Urungkan','⌘Z'],['Ulangi','⇧⌘Z'],['Salin, potong, tempel','⌘C  ⌘X  ⌘V'],['Duplikat objek','⌘D'],['Hapus objek','Delete'],['Geser objek (10x pakai Shift)','Tombol panah'],['Tebal, miring, garis bawah','⌘B  ⌘I  ⌘U'],['Mode Pilih','V'],['Mode Edit teks','E'],['Batal alat / lepas pilihan','Esc']];
   const m = document.createElement('div'); m.className = 'modal'; m.id = 'helpModal';
-  m.innerHTML = '<div class="sheet keys"><h3>Pintasan keyboard</h3>' + rows.map(([a, k]) => '<div><span>' + a + '</span><kbd>' + (MAC ? k : k.replace(/⇧⌘/g, 'Ctrl+Shift+').replace(/⌘/g, 'Ctrl+')) + '</kbd></div>').join('') + '<button class="btn primary">Tutup</button></div>';
+  m.innerHTML = '<div class="sheet keys"><h3>Pintasan keyboard</h3>' + rows.map(([a, k]) => '<div><span>' + a + '</span><kbd>' + kb(k) + '</kbd></div>').join('') + '<button class="btn primary">Tutup</button></div>';
   m.onclick = e => { if(e.target === m || e.target.closest('button')) m.remove(); };
   document.body.appendChild(m);
 }
@@ -59,6 +59,7 @@ const MENUS = {
     ['Unduh PNG (ZIP)', () => exportImages('png', true), {if: onDoc()}],
     ['Unduh JPG (ZIP)', () => exportImages('jpg', true), {if: onDoc()}],
     ['Unduh PDF per halaman (ZIP)', splitZip, {if: onDoc()}],
+    ['Cetak…', printPdf, {k:'⌘P', if: onDoc()}],
     0,
     ['Ganti nama…', () => renameTab(cur), {if: onDoc()}],
     ['Tutup tab', () => closeTab(cur), {if: onDoc()}],
@@ -75,6 +76,7 @@ const MENUS = {
     ['Hapus', deleteSelected, {k:'Delete', if: picks().length > 0}],
     0,
     ['Pilih semua objek di halaman ini', selectAll, {if: pageObjects().length > 0}],
+    ['Cari dan ganti…', openFind, {k:'⌘F', if: onDoc()}],
     ['Kembalikan teks asli', press('#btnReset'), {if: picks().some(o => !o.kind && !o.isNew && o.edited)}]
   ],
   Sisipkan: () => [
@@ -101,8 +103,13 @@ const MENUS = {
       align('Rata atas', 'top', 2), align('Rata tengah vertikal', 'vc', 2), align('Rata bawah', 'bottom', 2),
       align('Sebar jarak horizontal', 'dh', 3), align('Sebar jarak vertikal', 'dv', 3),
       0,
+      ['Putar 90° ke kanan', () => turnSel(90), {if: onDoc() && turnables().length > 0}],
+      ['Putar 90° ke kiri', () => turnSel(-90), {if: onDoc() && turnables().length > 0}],
+      ['Luruskan', () => turnSel(null), {if: onDoc() && turnables().some(o => o.ang)}],
+      0,
       ['Tebal', () => toggle('bold'), {k:'⌘B', if: text.length > 0}],
       ['Miring', () => toggle('italic'), {k:'⌘I', if: text.length > 0}],
+      ['Garis bawah', toggleUnderline, {k:'⌘U', if: text.length > 0, on: text.length > 0 && text.every(b => b.u)}],
       ['Pecah per baris', splitLines, {if: n > 0 && !$('#btnSplitLines').hidden}],
       ['Gabung jadi paragraf', joinLines, {if: n > 0 && !$('#btnJoinLines').hidden}],
       ['Salin tabel', press('#btnTable'), {if: n > 0 && !!tableOfSel()}]
@@ -128,9 +135,9 @@ const MENUS = {
     ['Mode Pilih', () => setTool('select'), {k:'V', if: onDoc(), on: onDoc() && state.tool === 'select'}],
     ['Mode Edit teks', () => setTool('edit'), {k:'E', if: onDoc(), on: onDoc() && !state.tool}],
     0,
-    ['Perbesar', press('#zIn'), {if: onDoc()}],
-    ['Perkecil', press('#zOut'), {if: onDoc()}],
-    ['Ukuran 100%', () => zoomTo(1), {if: onDoc()}],
+    ['Perbesar', press('#zIn'), {k:'⌘+', if: onDoc()}],
+    ['Perkecil', press('#zOut'), {k:'⌘−', if: onDoc()}],
+    ['Ukuran 100%', () => zoomTo(1), {k:'⌘0', if: onDoc()}],
     ['Pas lebar layar', fitWidth, {if: onDoc()}],
     0,
     ['Panel halaman', press('#btnSide'), {if: onDoc(), on: onDoc() && !$('#side').hidden}],
@@ -153,11 +160,9 @@ function closeMenu(){
   const p = $('#menuPop'); if(p) p.remove();
   bar.querySelectorAll('button').forEach(b => b.classList.remove('on'));
 }
-function showMenu(name, btn){
-  closeMenu(); openMenu = name; btn.classList.add('on');
-  $('#signPop').hidden = true; $('#dlMenu').hidden = true;
+function buildPop(items){
   const pop = document.createElement('div'); pop.id = 'menuPop'; pop.className = 'mpop'; pop.setAttribute('role', 'menu');
-  for(const it of MENUS[name]()){
+  for(const it of items){
     if(!it){ pop.appendChild(document.createElement('hr')); continue; }
     const [label, run, o = {}] = it, b = document.createElement('button');
     b.setAttribute('role', 'menuitem'); b.disabled = o.if === false;
@@ -169,10 +174,25 @@ function showMenu(name, btn){
     pop.appendChild(b);
   }
   pop.addEventListener('mousedown', e => e.preventDefault());   // pilihan teks / objek jangan hilang
+  pop.addEventListener('contextmenu', e => e.preventDefault());
   document.body.appendChild(pop);
-  const r = btn.getBoundingClientRect();
+  return pop;
+}
+function place(pop, x, y){
+  pop.style.left = Math.max(6, Math.min(x, innerWidth - pop.offsetWidth - 6)) + 'px';
+  pop.style.top = Math.max(6, Math.min(y, innerHeight - pop.offsetHeight - 6)) + 'px';
+}
+function showMenu(name, btn){
+  closeMenu(); openMenu = name; btn.classList.add('on');
+  $('#signPop').hidden = true; $('#dlMenu').hidden = true;
+  const pop = buildPop(MENUS[name]()), r = btn.getBoundingClientRect();
   pop.style.top = r.bottom + 4 + 'px';
   pop.style.left = Math.max(6, Math.min(r.left, innerWidth - pop.offsetWidth - 6)) + 'px';
+}
+function openContext(x, y, items){
+  closeMenu(); openMenu = 'ctx';
+  $('#signPop').hidden = true; $('#dlMenu').hidden = true;
+  place(buildPop(items), x, y);
 }
 Object.keys(MENUS).forEach(name => {
   const b = document.createElement('button'); b.textContent = name;

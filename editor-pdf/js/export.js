@@ -179,7 +179,12 @@ async function buildPdf(){
     for(const s of D.shapes){
       if(s.kind === 'redact') continue;
       if(s.kind === 'img'){
-        page.drawImage(await getImg(s.imgId), {x:s.x, y:s.y - shapeShift(s, plan), width:s.w, height:s.h, opacity:s.op, ...(s.under ? {blendMode: BlendMode.Multiply} : {})});
+        let x = s.x, y = s.y - shapeShift(s, plan);
+        if(s.ang){   // pdf-lib memutar dari sudut kiri bawah, layar dari tengah
+          const a = -s.ang * Math.PI / 180, cx = x + s.w / 2, cy = y + s.h / 2;
+          x = cx - s.w / 2 * Math.cos(a) + s.h / 2 * Math.sin(a); y = cy - s.w / 2 * Math.sin(a) - s.h / 2 * Math.cos(a);
+        }
+        page.drawImage(await getImg(s.imgId), {x, y, width:s.w, height:s.h, opacity:s.op, ...(s.ang ? {rotate: degrees(-s.ang)} : {}), ...(s.under ? {blendMode: BlendMode.Multiply} : {})});
       }else{
         const c = hexRgb(s.color);
         page.drawRectangle({x:s.x, y:s.y, width:s.w, height:s.h, color: rgb(c.r, c.g, c.b), opacity: s.op,
@@ -213,7 +218,12 @@ async function buildPdf(){
         if(!ln.t.trim()) return;
         const y = b.y - (b.isNew ? 0 : tableShift(plan, b.o.y)) - k * lh, avail = boxW - ln.ind, lw = f.widthOfTextAtSize(ln.t, b.fs);
         let x = b.x + ln.ind;
-        if(b.align === 'justify' && ln.just && ln.t.includes(' ') && lw < avail){
+        const full = b.align === 'justify' && ln.just && ln.t.includes(' ') && lw < avail;
+        if(b.u){
+          const ux = x + (full ? 0 : b.align === 'center' ? (avail - lw) / 2 : b.align === 'right' ? avail - lw : 0);
+          page.drawRectangle({x: ux, y: y - b.fs * (ULINE.y + ULINE.t / 2), width: full ? avail : lw, height: b.fs * ULINE.t, color: rgb(c.r, c.g, c.b)});
+        }
+        if(full){
           // rata kanan-kiri: sisa ruang dibagi rata ke sela-sela kata
           const ws = ln.t.split(' '), tw = ws.reduce((a, w) => a + f.widthOfTextAtSize(w, b.fs), 0), gap = (avail - tw) / (ws.length - 1);
           ws.forEach(w => { if(w) page.drawText(w, {x, y, size: b.fs, font: f, color: rgb(c.r, c.g, c.b)}); x += f.widthOfTextAtSize(w, b.fs) + gap; });

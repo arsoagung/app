@@ -14,12 +14,22 @@ document.addEventListener('keydown', e => {
   }
   if(mod && k === 'o'){ e.preventDefault(); $('#fileIn').click(); return; }
   if(!state.pdf || atHome()) return;
+  if(mod && !e.altKey){
+    if(k === 'p'){ e.preventDefault(); printPdf(); return; }
+    if(k === 'f' && !e.shiftKey){ e.preventDefault(); openFind(); return; }
+    if(k === 'g'){ e.preventDefault(); if(find) findStep(e.shiftKey ? -1 : 1); else openFind(); return; }
+    if(k === '=' || k === '+'){ e.preventDefault(); zoom(1.15); return; }
+    if(k === '-' || k === '_'){ e.preventDefault(); zoom(1 / 1.15); return; }
+    if(k === '0'){ e.preventDefault(); zoomTo(1); return; }
+    if(k === 'u' && state.selSet.some(o => !o.kind)){ if(!e.defaultPrevented){ e.preventDefault(); toggleUnderline(); } return; }
+  }
   if(mod && k === 'z'){ e.preventDefault(); if(e.shiftKey) redo(); else undo(); return; }
   if(mod && k === 'y'){ e.preventDefault(); redo(); return; }
   const a = document.activeElement;
   if(a && (a.isContentEditable || /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName))) return;
   if(k === 'v' && !mod && !e.altKey){ setTool('select'); return; }
   if(k === 'e' && !mod && !e.altKey){ e.preventDefault(); setTool('edit'); return; }
+  if(e.key === 'Escape' && find){ closeFind(); return; }
   if(e.key === 'Escape'){ if(state.tool && state.tool !== 'select') setTool(null); else { clearSel(); getSelection().removeAllRanges(); } return; }
   if(mod && !e.altKey){
     const textPicked = !getSelection().isCollapsed;

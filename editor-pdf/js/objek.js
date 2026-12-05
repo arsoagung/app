@@ -21,6 +21,13 @@ function mountShape(n, s){
     const k = document.createElement('div'); k.className = 'rz ' + c;
     k.addEventListener('mousedown', e => startResize(e, s, c)); el.appendChild(k);
   });
+  if(s.kind === 'img'){
+    const k = document.createElement('div'); k.className = 'rk'; k.title = 'Putar (Shift: per 15°, klik dua kali: luruskan)';
+    k.innerHTML = svg(P.turn, 13);
+    k.addEventListener('mousedown', e => startRotate(e, s));
+    k.addEventListener('dblclick', e => { e.stopPropagation(); setAngle(s, 0); markDirty(); });
+    el.appendChild(k);
+  }
   el.addEventListener('mousedown', e => shapeDown(e, s));
   d.layer.appendChild(el);
   if(state.selSet.includes(s)) el.classList.add('sel');
@@ -37,6 +44,7 @@ function styleShape(s){
     width: Math.max(1, Math.abs(r[2] - r[0])) + 'px', height: Math.max(1, Math.abs(r[3] - r[1])) + 'px'
   });
   s.el.classList.toggle('under', !!s.under);
+  s.el.style.transform = s.ang ? `rotate(${s.ang}deg)` : '';
   if(s.kind === 'img') s.el.firstChild.style.opacity = s.op;
   else s.el.style.background = rgba(s.color, s.op);
 }
@@ -64,7 +72,10 @@ function startResize(e, s, corner){
   const im = s.kind === 'img' && state.images[s.imgId];
   const ratio = im ? (d.vp.rotation % 180 ? im.h / im.w : im.w / im.h) : (R - L) / Math.max(1, B - T);
   const mv = ev => {
-    const [dx, dy] = localDelta(n, ev.clientX - sx, ev.clientY - sy);
+    let [dx, dy] = localDelta(n, ev.clientX - sx, ev.clientY - sy);
+    // objek miring: gerakan mouse dibaca searah sisi objeknya
+    const a = (s.ang || 0) * Math.PI / 180, co = Math.cos(a), si = Math.sin(a);
+    [dx, dy] = [dx * co + dy * si, dy * co - dx * si];
     let l = L, t = T, rr = R, bb = B;
     if(corner.includes('l')) l = L + dx; else rr = R + dx;
     if(corner.includes('t')) t = T + dy; else bb = B + dy;
@@ -75,7 +86,11 @@ function startResize(e, s, corner){
       if(corner.includes('t')) t = bb - ky * H; else bb = t + ky * H;
     }
     if(s.kind === 'line'){ if(R - L >= B - T){ t = T; bb = B; } else { l = L; rr = R; } }   // garis cuma bisa dipanjang-pendekkan
-    const x1 = Math.min(l, rr), x2 = Math.max(l, rr), y1 = Math.min(t, bb), y2 = Math.max(t, bb);
+    let x1 = Math.min(l, rr), x2 = Math.max(l, rr), y1 = Math.min(t, bb), y2 = Math.max(t, bb);
+    if(a){   // sudut seberangnya harus tetap di tempat
+      const mx = (x1 + x2) / 2 - (L + R) / 2, my = (y1 + y2) / 2 - (T + B) / 2, ox = mx * co - my * si - mx, oy = mx * si + my * co - my;
+      x1 += ox; x2 += ox; y1 += oy; y2 += oy;
+    }
     const p1 = d.vp.convertToPdfPoint(x1, y2), p2 = d.vp.convertToPdfPoint(x2, y1);
     s.x = Math.min(p1[0], p2[0]); s.y = Math.min(p1[1], p2[1]);
     const min = s.kind === 'line' ? .3 : 2;
@@ -471,7 +486,7 @@ function fillToolbar(){
   if(document.activeElement !== $('#sizeIn')) $('#sizeIn').value = +b.fs.toFixed(1);
   if(document.activeElement !== $('#lhIn')) $('#lhIn').value = +b.lhr.toFixed(2);
   const cust = b.font[0] === 'c';
-  $('#btnB').classList.toggle('on', b.bold); $('#btnI').classList.toggle('on', b.italic);
+  $('#btnB').classList.toggle('on', b.bold); $('#btnI').classList.toggle('on', b.italic); $('#btnU').classList.toggle('on', !!b.u);
   const off = k => cust || (isLocal(b.font) && !b[k] && !hasStyle(b.font, k));
   $('#btnB').classList.toggle('dim', off('bold')); $('#btnI').classList.toggle('dim', off('italic'));
   ['alL','alC','alR','alJ'].forEach((id, i) => $('#' + id).classList.toggle('on', (b.align || 'left') === ['left','center','right','justify'][i]));
@@ -488,6 +503,10 @@ function mutateShape(fn){
   const sh = state.selSet.filter(o => o.kind); if(!sh.length) return;
   sh.forEach(s => { fn(s); styleShape(s); });
   markDirty(); syncToolbar();
+}
+function toggleUnderline(){
+  const bl = state.selSet.filter(o => !o.kind), on = !bl.every(b => b.u);
+  mutate(b => { if(on) b.u = true; else delete b.u; });
 }
 function toggle(k){
   mutate(b => {
@@ -515,6 +534,7 @@ $('#szMinus').onclick = () => mutate(b => b.fs = Math.max(4, Math.round((b.fs - 
 $('#szPlus').onclick = () => mutate(b => b.fs = Math.min(300, Math.round((b.fs + 1) * 10) / 10));
 $('#btnB').onclick = () => toggle('bold');
 $('#btnI').onclick = () => toggle('italic');
+$('#btnU').onclick = toggleUnderline;
 $('#alL').onclick = () => mutate(b => b.align = 'left');
 $('#alC').onclick = () => mutate(b => b.align = 'center');
 $('#alR').onclick = () => mutate(b => b.align = 'right');
@@ -544,7 +564,7 @@ $('#btnUnder').onclick = () => {
 $('#btnReset').onclick = () => {
   state.selSet.filter(o => !o.kind).forEach(b => {
     if(b.isNew){ removeBlock(b); return; }
-    Object.assign(b, b.def); b.text = b.orig; b.edited = false; delete b.fill;
+    Object.assign(b, b.def); b.text = b.orig; b.edited = false; delete b.fill; delete b.u;
     b.el.textContent = b.orig; styleBlock(b);
   });
   markDirty(); syncToolbar();

@@ -278,3 +278,21 @@ body.home #side,body.home #pages{display:none}
 .keys div{display:flex;justify-content:space-between;gap:24px;padding:5px 0;font-size:13px}
 .keys{width:min(440px,100%);max-height:100%;overflow:auto}
 .keys .btn{display:flex;margin:12px 0 0 auto}
+/* garis bawah, putar gambar, cari dan ganti, cetak */
+.rk{position:absolute;left:50%;top:-30px;width:22px;height:22px;margin-left:-11px;border-radius:50%;background:var(--accent);color:#fff;box-shadow:0 0 0 2px #fff;display:none;place-items:center;cursor:grab}
+.rk::after{content:'';position:absolute;left:10px;top:22px;width:2px;height:8px;background:var(--accent)}
+.sh.sel.one .rk{display:grid}
+.sh[data-ang]::before{content:attr(data-ang);position:absolute;left:50%;top:-54px;transform:translateX(-50%);padding:2px 7px;border-radius:6px;background:#111;color:#fff;font:600 11px 'Plus Jakarta Sans',sans-serif;white-space:nowrap}
+.fhit{position:absolute;z-index:5;pointer-events:none;border-radius:2px;background:rgba(255,168,0,.5);mix-blend-mode:multiply}
+#find{position:absolute;z-index:9;top:10px;right:calc(var(--side,184px) + 20px);width:min(380px,calc(100% - 32px));display:flex;flex-direction:column;gap:6px;padding:8px;border-radius:14px;background:var(--panel);box-shadow:0 14px 40px rgba(0,0,0,.55)}
+.work:has(#side[hidden]) #find{right:20px}
+body.home #find{display:none}
+#find .fr{display:flex;align-items:center;gap:4px}
+#find input{flex:1;min-width:0;height:34px;padding:0 10px;border:0;border-radius:9px;outline:none;background:var(--field);color:var(--ink);font:500 13px 'Plus Jakarta Sans',sans-serif}
+#find input:focus{box-shadow:0 0 0 2px var(--accent)}
+#findN{flex:none;min-width:44px;text-align:center;font-size:12px;color:var(--muted);white-space:nowrap}
+#find .btn{flex:none;height:34px;font-size:12px}
+#find .btn.ic{width:34px;min-width:34px;padding:0}
+#find .btn.on{background:var(--accent);color:#fff}
+#printFrame{position:fixed;right:0;bottom:0;width:1px;height:1px;border:0;opacity:0;pointer-events:none}
+@media (max-width:760px){#find,.work:has(#side[hidden]) #find{right:8px;left:8px;width:auto}}
