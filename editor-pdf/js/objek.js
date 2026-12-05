@@ -460,7 +460,9 @@ function fillToolbar(){
   const ln = vis.filter(o => o.kind === 'line').pop();
   $('#lg').hidden = !ln;
   if(ln && document.activeElement !== $('#lwIn')) $('#lwIn').value = +Math.min(ln.w, ln.h).toFixed(1);
-  $('#btnTable').hidden = !tableOfSel();
+  const tq = tableOfSel();
+  $('#btnTable').hidden = !tq;
+  $('#rg').hidden = !tq || !!sh.length;
   const cells = bl.length && !sh.length && bl.every(b => b.cell);
   $('#cg').hidden = !cells;
   if(cells){ const c = bl[bl.length - 1]; $('#cellIn').value = c.fill || c.bg; }
@@ -556,6 +558,9 @@ function arrange(front){
 }
 $('#btnFront').onclick = () => arrange(true);
 $('#btnBack').onclick = () => arrange(false);
+$('#btnRowAbove').onclick = () => rowEdit('above');
+$('#btnRowBelow').onclick = () => rowEdit('below');
+$('#btnRowDel').onclick = () => rowEdit('del');
 $('#btnUnder').onclick = () => {
   const list = state.selSet.filter(o => o.kind === 'rect' || o.kind === 'img'), on = !list.every(o => o.under);
   mutateShape(s => { if(s.kind === 'rect' || s.kind === 'img') s.under = on; });
@@ -565,6 +570,7 @@ $('#btnReset').onclick = () => {
   state.selSet.filter(o => !o.kind).forEach(b => {
     if(b.isNew){ removeBlock(b); return; }
     Object.assign(b, b.def); b.text = b.orig; b.edited = false; delete b.fill; delete b.u;
+    if(b.cell && b.cell.ins) b.edited = true;
     b.el.textContent = b.orig; styleBlock(b);
   });
   markDirty(); syncToolbar();
@@ -739,7 +745,8 @@ async function addTextLayer(n){
       const top = el.getBoundingClientRect().top;
       el.querySelectorAll('span').forEach(sp => {
         const r = sp.getBoundingClientRect(), y = d.vp.convertToPdfPoint(0, r.top - top + r.height * .75)[1], sh = tableShift(plans[n], y);
-        if(sh) sp.style.marginTop = (sh * d.vp.scale) + 'px';
+        if(inCut(plans[n], y)) sp.remove();
+        else if(sh) sp.style.marginTop = (sh * d.vp.scale) + 'px';
       });
     }
     // teks asli yang sudah diganti, ditutup kotak, atau diredaksi nggak ikut ter-copy

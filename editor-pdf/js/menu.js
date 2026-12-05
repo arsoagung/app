@@ -52,6 +52,7 @@ const MENUS = {
     ['Halaman A4 baru', createBlank],
     ['Gabung beberapa PDF…', () => { showHome(); setMode('multi'); $('#multiIn').click(); }],
     ['Buka dari Google Drive', () => { showHome(); setMode('drive'); refreshList(); }],
+    ['Pulihkan draf…', () => offerDrafts(true)],
     0,
     ['Simpan ke Drive', saveDrive, {if: onDoc()}],
     ['Unduh PDF', exportPdf, {k:'⌘S', if: onDoc()}],
@@ -112,6 +113,10 @@ const MENUS = {
       ['Garis bawah', toggleUnderline, {k:'⌘U', if: text.length > 0, on: text.length > 0 && text.every(b => b.u)}],
       ['Pecah per baris', splitLines, {if: n > 0 && !$('#btnSplitLines').hidden}],
       ['Gabung jadi paragraf', joinLines, {if: n > 0 && !$('#btnJoinLines').hidden}],
+      0,
+      ['Tambah baris di atas', () => rowEdit('above'), {if: n > 0 && !!tableOfSel()}],
+      ['Tambah baris di bawah', () => rowEdit('below'), {if: n > 0 && !!tableOfSel()}],
+      ['Hapus baris', () => rowEdit('del'), {if: n > 0 && !!tableOfSel()}],
       ['Salin tabel', press('#btnTable'), {if: n > 0 && !!tableOfSel()}]
     ];
   },

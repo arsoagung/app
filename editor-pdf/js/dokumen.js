@@ -2,7 +2,7 @@
 
 /* ================= tab dokumen ================= */
 // kondisi dokumen yang aktif tinggal di `state`; tab lain menyimpan salinannya di tab.s
-const DOC_KEYS = ['pdf','bytes','name','pageObjs','pages','data','stash','scale','group','images','thumbs','custom','fh','dirty','driveId','cloudDirty','rev','fresh','altered','driveBytes'];
+const DOC_KEYS = ['pdf','bytes','name','pageObjs','pages','data','stash','scale','group','images','thumbs','custom','fh','dirty','driveId','cloudDirty','rev','fresh','altered','driveBytes','form','draftId'];
 const DOC_BTNS = ['#btnDl','#btnDlMore','#btnSelect','#btnEdit','#btnAdd','#btnRect','#btnLine','#btnHl','#btnImg','#btnCrop','#btnSign','#btnRedact','#btnSide','#btnSave','#btnBlank','#btnInsert','#btnSplit'];
 let tabs = [], cur = null, tabN = 0;
 const tabVal = (t, k) => t === cur ? state[k] : t.s[k];
@@ -62,6 +62,7 @@ function leaveDoc(){
 function stashTab(){
   if(!cur) return;
   leaveDoc(); if(ct) commit();
+  saveDraft();
   cur.s = {}; DOC_KEYS.forEach(k => cur.s[k] = state[k]);
   Object.assign(cur, {history, hIdx, scroll: atHome() ? homeScroll : stage.scrollTop, side: $('#side').hidden});
 }
@@ -88,6 +89,7 @@ function closeTab(t){
   if(t === cur && ct) commit();
   if(tabVal(t, 'dirty') && !confirm('"' + tabVal(t, 'name') + '" belum diunduh atau disimpan. Tutup tab?')) return;
   const wasCur = t === cur, wasHome = atHome();
+  dropDraft(tabVal(t, 'draftId'));
   if(wasCur) leaveDoc();
   const pdf = tabVal(t, 'pdf'), images = tabVal(t, 'images'), i = tabs.indexOf(t);
   tabs.splice(i, 1);
@@ -104,7 +106,7 @@ function clearDoc(){
   clearTimeout(ct); ct = null; history = []; hIdx = -1; state.gen++;
   if(state.observer) state.observer.disconnect();
   if(thumbObs) thumbObs.disconnect();
-  Object.assign(state, {pdf:null, bytes:null, name:'dokumen', pageObjs:{}, pages:[], data:{}, stash:{}, dom:{}, images:{}, thumbs:{}, fh:null, dirty:false, driveId:null, cloudDirty:false, rev:0, fresh:false, altered:false, driveBytes:null});
+  Object.assign(state, {pdf:null, bytes:null, name:'dokumen', pageObjs:{}, pages:[], data:{}, stash:{}, dom:{}, images:{}, thumbs:{}, fh:null, dirty:false, driveId:null, cloudDirty:false, rev:0, fresh:false, altered:false, driveBytes:null, form:{}, draftId:null});
   $('#pages').innerHTML = ''; $('#thumbs').innerHTML = ''; $('#side').hidden = true;
   DOC_BTNS.forEach(s => $(s).disabled = true);
   $('#btnDl').classList.remove('dirty'); paintSave();
@@ -251,7 +253,7 @@ async function loadFile(file, saved, opt = {}){
     stashTab();
     cur = {id: ++tabN}; tabs.push(cur);
     Object.assign(state, {pdf, bytes: new Uint8Array(buf.slice(0)), name: file.name.replace(/\.pdf$/i, ''), pageObjs, pages,
-      data:{}, stash:{}, images:{}, thumbs:{}, custom, fh:null, dirty: !!opt.dirty, driveId: opt.driveId || null, cloudDirty:false, rev:0, fresh: !!opt.fresh, altered:false, driveBytes:null});
+      data:{}, stash:{}, images:{}, thumbs:{}, custom, fh:null, dirty: !!opt.dirty, driveId: opt.driveId || null, cloudDirty:false, rev:0, fresh: !!opt.fresh, altered:false, driveBytes:null, form:{}, draftId: opt.draftId || newDraftId()});
     if(opt.driveId) state.driveBytes = state.bytes;
     if(saved) applyProject(saved);
     docUI(false);
@@ -262,6 +264,7 @@ async function loadFile(file, saved, opt = {}){
     setTool('select');   // tiap file baru dibuka mulai dari mode pilih
     stage.scrollTop = 0;
     toast(state.pages.length + ' halaman dimuat. Mau ubah tulisan? Klik Edit teks (E)', 4500);
+    hasFields(pdf).then(yes => { if(yes && state.pdf === pdf) toast('PDF ini punya kolom isian. Tinggal klik kolomnya buat mengisi', 5000); });
     return true;
   }catch(err){
     console.error(err);

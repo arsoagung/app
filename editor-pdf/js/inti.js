@@ -14,7 +14,7 @@ const state = {
   data:{},              // nomor asli -> {blocks:[], shapes:[]}
   dom:{}, scale:1.3, gen:0, stash:{},
   sel:null, selSet:[], tool:null, custom:[], observer:null,
-  group:true, fh:null, dirty:false, images:{}, thumbs:{}, fresh:false, altered:false, driveBytes:null,
+  group:true, form:{}, fh:null, dirty:false, images:{}, thumbs:{}, fresh:false, altered:false, driveBytes:null,
   os: Math.min(window.devicePixelRatio || 1, 2)
 };
 let uidN = 0;
@@ -52,6 +52,9 @@ const P = {
   type:'<polyline points="4 7 4 4 20 4 20 7"/><line x1="9" y1="20" x2="15" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/>',
   bold:'<path d="M6 4h8a4 4 0 0 1 4 4 4 4 0 0 1-4 4H6z"/><path d="M6 12h9a4 4 0 0 1 4 4 4 4 0 0 1-4 4H6z"/>',
   under:'<path d="M7 4v7a5 5 0 0 0 10 0V4"/><line x1="5" y1="20" x2="19" y2="20"/>',
+  rowUp:'<rect x="3" y="13" width="18" height="8" rx="1.5"/><path d="M12 2v7M8.5 5.5h7"/>',
+  rowDown:'<rect x="3" y="3" width="18" height="8" rx="1.5"/><path d="M12 15v7M8.5 18.5h7"/>',
+  rowDel:'<rect x="3" y="4" width="18" height="8" rx="1.5"/><path d="M9.5 16.5l5 5M14.5 16.5l-5 5"/>',
   turn:'<path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/>',
   up:'<polyline points="6 15 12 9 18 15"/>',
   close:'<line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/>',
@@ -264,8 +267,8 @@ let history = [], hIdx = -1, ct = null;
 const pickO = o => { const r = {}; for(const k in o) if(k !== 'el' && k !== 'cv' && k !== 'fl') r[k] = o[k]; return r; };
 function snap(){
   const data = {};
-  for(const n in state.data) data[n] = {blocks: state.data[n].blocks.map(pickO), shapes: state.data[n].shapes.map(pickO), tables: state.data[n].tables, gone: state.data[n].gone};
-  return JSON.stringify({pages: state.pages, data});
+  for(const n in state.data) data[n] = {blocks: state.data[n].blocks.map(pickO), shapes: state.data[n].shapes.map(pickO), tables: state.data[n].tables, gone: state.data[n].gone, tr: state.data[n].tr};
+  return JSON.stringify({pages: state.pages, data, form: state.form});
 }
 function updateUndoBtns(){ $('#btnUndo').disabled = hIdx <= 0; $('#btnRedo').disabled = hIdx >= history.length - 1; }
 function resetHistory(){ clearTimeout(ct); ct = null; history = [snap()]; hIdx = 0; updateUndoBtns(); }
@@ -287,7 +290,7 @@ function registerExtracted(n){
 function markDirty(){ queueMicrotask(refreshTables); state.dirty = true; paintDirty(); markCloud(); commitSoon(); if(state.tool === 'select') refreshTextSoon(); }
 function restore(str){
   const s = JSON.parse(str), prevSig = JSON.stringify(state.pages);
-  state.pages = s.pages; state.data = {};
+  state.pages = s.pages; state.data = {}; state.form = s.form || {};
   for(const n in s.data) state.data[n] = s.data[n];
   upgradeBlocks(allBlocks());
   clearSel();

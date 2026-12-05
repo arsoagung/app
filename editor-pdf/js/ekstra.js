@@ -96,7 +96,7 @@ function ctxItems(){
     if(wash.length) items.push(['Di belakang teks', press('#btnUnder'), {on: wash.every(o => o.under)}]);
     if(img.length) items.push(0, ['Putar 90° ke kanan', () => turnSel(90)], ['Putar 90° ke kiri', () => turnSel(-90)], ['Luruskan', () => turnSel(null), {if: img.some(o => o.ang)}]);
     if(text.length) items.push(0, ['Tebal', () => toggle('bold'), {k:'⌘B', on: text.every(b => b.bold)}], ['Miring', () => toggle('italic'), {k:'⌘I', on: text.every(b => b.italic)}], ['Garis bawah', toggleUnderline, {k:'⌘U', on: text.every(b => b.u)}]);
-    if(tableOfSel()) items.push(['Salin tabel', press('#btnTable')]);
+    if(tableOfSel() && !sh.length) items.push(0, ['Tambah baris di atas', () => rowEdit('above')], ['Tambah baris di bawah', () => rowEdit('below')], ['Hapus baris', () => rowEdit('del')], ['Salin tabel', press('#btnTable')]);
   }else{
     items.push(['Tempel', pasteClip, {k:'⌘V', if: !!clip}], ['Pilih semua objek di halaman ini', selectAll, {if: pageObjects().length > 0}], 0,
       ['Teks baru', press('#btnAdd')], ['Gambar…', press('#btnImg')], ['Tanda tangan', () => setTimeout(() => $('#btnSign').click())], 0,

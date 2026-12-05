@@ -296,3 +296,27 @@ body.home #find{display:none}
 #find .btn.on{background:var(--accent);color:#fff}
 #printFrame{position:fixed;right:0;bottom:0;width:1px;height:1px;border:0;opacity:0;pointer-events:none}
 @media (max-width:760px){#find,.work:has(#side[hidden]) #find{right:8px;left:8px;width:auto}}
+/* kolom isian formulir */
+.ff{position:absolute;z-index:1;margin:0;padding:0 2px;border:0;border-radius:2px;outline:none;background:rgba(20,115,230,.13);color:transparent;font-family:Arimo,Arial,sans-serif;line-height:1.15}
+.ff:hover{background:rgba(20,115,230,.22)}
+.ff.set,.ff:focus{background:#fff;color:#111}
+.ff:focus{box-shadow:0 0 0 2px var(--accent)}
+textarea.ff{resize:none;padding:1px 2px;white-space:pre-wrap}
+select.ff{-webkit-appearance:none;appearance:none;cursor:pointer}
+select.ff option{color:#111;background:#fff}
+button.ff{display:grid;place-items:center;padding:0;cursor:pointer}
+button.ff.radio{border-radius:50%}
+button.ff svg{visibility:hidden;width:90%;height:90%}
+button.ff.set{box-shadow:inset 0 0 0 1px #555}
+button.ff.set.on svg{visibility:visible}
+button.ff.set.radio.on::after{content:'';width:52%;height:52%;border-radius:50%;background:#111}
+button.ff.radio svg{display:none}
+.picking .ff{z-index:4}
+.adding .ff{pointer-events:none}
+.drafts{display:flex;flex-direction:column;gap:6px;max-height:50vh;overflow:auto;margin-top:12px}
+.drafts .d{display:flex;align-items:center;gap:8px;padding:8px 8px 8px 12px;border-radius:12px;background:var(--soft)}
+.drafts .d div{flex:1;min-width:0}
+.drafts b{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.drafts small{color:var(--muted);font-size:12px}
+.sheet .note{margin:0;color:var(--muted);font-size:12.5px;line-height:1.5}
+.sheet .row.end{justify-content:flex-end}

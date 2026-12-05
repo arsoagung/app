@@ -71,6 +71,7 @@ function mountPage(n){
   D.blocks.forEach(b => mountBlock(n, b));
   delete plans[n]; tableRefresh(n); syncImages(n);
   findRepaint();
+  mountForm(n).catch(e => console.warn(e));
 }
 function remountAll(){
   for(const p of state.pages){
@@ -290,7 +291,7 @@ function readText(el){ return el.innerText.replace(/\r/g, ''); }
 function mountBlock(n, b){
   const d = state.dom[n];
   b.fl = null;
-  if(!b.isNew){
+  if(!b.isNew && !(b.cell && b.cell.ins)){
     const cv = document.createElement('div'); cv.className = 'cv'; b.cv = cv; d.layer.appendChild(cv);
   }
   const el = document.createElement('div');

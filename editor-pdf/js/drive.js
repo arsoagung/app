@@ -86,14 +86,14 @@ async function serializeProject(){
   for(const r of need.values()){ const bytes = await famBytes(r.family, r.v); size += bytes.length; local.push({...r, b64: await toB64(new Blob([bytes]))}); }
   const stash = {};
   for(const n in state.stash) stash[n] = state.stash[n].map(pickO);
-  return {size, json: JSON.stringify({v:1, pages: state_.pages, data: state_.data, stash, group: state.group, fresh: state.fresh, altered: state.altered, uid: uidN, images, custom, local})};
+  return {size, json: JSON.stringify({v:1, pages: state_.pages, data: state_.data, form: state_.form, stash, group: state.group, fresh: state.fresh, altered: state.altered, uid: uidN, images, custom, local})};
 }
 
 // font harus terdaftar dulu sebelum halaman digambar
 async function loadFonts(list){
   const out = [];
   for(let i = 0; i < list.length; i++){
-    const bytes = fromB64(list[i].b64), family = 'CF' + i + '_' + Date.now();
+    const bytes = list[i].bytes || fromB64(list[i].b64), family = 'CF' + i + '_' + Date.now();
     const ff = new FontFace(family, bytes.slice().buffer); await ff.load(); document.fonts.add(ff);
     out.push({name: list[i].name, bytes, family});
   }
@@ -102,12 +102,12 @@ async function loadFonts(list){
 
 // dipanggil dari loadFile, sebelum halaman dibangun
 function applyProject(p){
-  state.pages = p.pages; state.data = p.data; state.stash = p.stash || {};
+  state.pages = p.pages; state.data = p.data; state.stash = p.stash || {}; state.form = p.form || {};
   state.group = p.group; state.fresh = !!p.fresh; state.altered = !!p.altered;
   uidN = Math.max(uidN, p.uid || 0);
   state.custom = p.fonts;
   for(const id in p.images){
-    const im = p.images[id], bytes = fromB64(im.b64);
+    const im = p.images[id], bytes = im.bytes || fromB64(im.b64);
     state.images[id] = {bytes, mime: im.mime, w: im.w, h: im.h, url: URL.createObjectURL(new Blob([bytes], {type: im.mime}))};
   }
 }
@@ -279,11 +279,11 @@ async function refreshList(){
 
 $('#btnSave').onclick = saveDrive;
 $('#brand').onclick = () => showHome();
-$('#btnOut').onclick = () => { if(!tabs.some(t => tabVal(t, 'cloudDirty')) || confirm('Ada perubahan yang belum disimpan ke Drive. Tetap keluar?')) Auth.signOut(); };
+$('#btnOut').onclick = async () => { if(!tabs.some(t => tabVal(t, 'cloudDirty')) || confirm('Ada perubahan yang belum disimpan ke Drive. Draf di browser ini juga dihapus. Tetap keluar?')){ await clearDrafts(); Auth.signOut(); } };
 setMode('single');
 
 Auth.init({
   name:'Editor PDF', tagline:'Edit PDF, simpan ke Drive', accent:'#D30910', icon: '<img src="icon-192.png" alt="" style="width:100%;height:100%">',
-  onSignIn: () => refreshList(),
+  onSignIn: () => { refreshList(); offerDrafts(); },
   onSignOut: () => { leaving = true; location.reload(); }
 });

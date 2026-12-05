@@ -147,6 +147,8 @@ async function buildPdf(){
     return imgCache[id];
   }
   let substituted = false;
+  // isian formulir ditulis dulu, sebelum editan lain digambar di atasnya
+  if(hasForm()) await fillForm(doc, !identity || state.pages.some(p => { const D = DD(p.src); return (D.gone && D.gone.length) || D.shapes.some(s => s.kind === 'redact'); }));
   const srcPages = doc.getPages(), flatten = new Set();
   // gambar asli yang sudah diambil jadi objek dibuang dari isi halaman, bukan cuma ditutup
   const removed = new Set();
@@ -163,7 +165,7 @@ async function buildPdf(){
       wrapped.set(b, layoutText(isStd ? txt.split('\n').map(t => safeText(f, t).out).join('\n') : txt, b, f).length);
     }
     const plan = tablePlan(e.src, b => wrapped.get(b) || 1);
-    if(plan && plan.segs.length){
+    if(planDraws(plan)){
       if(!original){
         original = await PDFDocument.load(state.bytes, {ignoreEncryption:true});
         state.pages.forEach(p => { const g = DD(p.src).gone; if(g && g.length) stripImages(original, p.src - 1, g); });
@@ -200,9 +202,9 @@ async function buildPdf(){
       const tl = layoutText(txt, b, f);
       const maxW = Math.max(0, ...tl.map(l => l.t ? f.widthOfTextAtSize(l.t, b.fs) + l.ind : 0));
       const boxW = b.bw || Math.max(b.w, maxW);
-      if(!b.isNew && !(b.cell && b.fill)){
+      if(!b.isNew && !(b.cell && (b.fill || b.cell.ins))){
         // tutup teks lama; kalau posisinya nggak digeser, tutup juga area teks barunya
-        const sh = tableShift(plan, b.o.y), o = {...b.o, y: b.o.y - sh}, moved = b.x !== o.x || b.y !== b.o.y;
+        const sh = blockShift(plan, b), o = {...b.o, y: b.o.y - sh}, moved = b.x !== o.x || b.y !== b.o.y;
         let x0 = o.x - 1, x1 = o.x + o.w + 1;
         let yb = o.y - (o.n - 1) * o.lh - (BOXH - ASC) * o.fs, yt = o.y + ASC * o.fs;
         if(!moved && !b.cell){
@@ -216,7 +218,7 @@ async function buildPdf(){
       const c = hexRgb(b.color);
       tl.forEach((ln, k) => {
         if(!ln.t.trim()) return;
-        const y = b.y - (b.isNew ? 0 : tableShift(plan, b.o.y)) - k * lh, avail = boxW - ln.ind, lw = f.widthOfTextAtSize(ln.t, b.fs);
+        const y = b.y - blockShift(plan, b) - k * lh, avail = boxW - ln.ind, lw = f.widthOfTextAtSize(ln.t, b.fs);
         let x = b.x + ln.ind;
         const full = b.align === 'justify' && ln.just && ln.t.includes(' ') && lw < avail;
         if(b.u){
@@ -262,7 +264,8 @@ async function buildPdf(){
 }
 
 const isIdentity = () => state.pages.length === state.pdf.numPages && state.pages.every((p, i) => p.src === i + 1 && !p.rot);
-const hasChanges = () => state.altered || !isIdentity() || state.pages.some(p => { const D = state.data[p.src]; return D && (D.blocks.some(b => b.edited) || D.shapes.length || (D.gone && D.gone.length)); });
+const hasRows = D => !!D.tr && Object.values(D.tr).some(x => x.ins.length || x.del.length);
+const hasChanges = () => state.altered || !isIdentity() || hasForm() || state.pages.some(p => { const D = state.data[p.src]; return D && (D.blocks.some(b => b.edited) || D.shapes.length || (D.gone && D.gone.length) || hasRows(D)); });
 
 let exporting = false;
 async function exportPdf(){

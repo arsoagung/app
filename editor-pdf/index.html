@@ -16,7 +16,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.min.js"></script>
 <script src="../shared/auth.js"></script>
-<link rel="stylesheet" href="app.css?v=20261205d">
+<link rel="stylesheet" href="app.css?v=20261205e">
 </head>
 <body class="home">
 
@@ -125,6 +125,11 @@
         <button class="btn ic" id="btnBack" data-i="zback" title="Kirim ke belakang" aria-label="Kirim ke belakang"></button>
         <button class="btn ic" id="btnUnder" data-i="zunder" title="Di belakang teks: warnanya nembus kayak stabilo" aria-label="Di belakang teks"></button>
       </div>
+      <div class="tg" id="rg" hidden>
+        <button class="btn ic" id="btnRowAbove" data-i="rowUp" title="Tambah baris di atas" aria-label="Tambah baris di atas"></button>
+        <button class="btn ic" id="btnRowBelow" data-i="rowDown" title="Tambah baris di bawah" aria-label="Tambah baris di bawah"></button>
+        <button class="btn ic" id="btnRowDel" data-i="rowDel" title="Hapus baris" aria-label="Hapus baris"></button>
+      </div>
       <span class="sep" id="sep1" hidden></span>
       <button class="btn ic" id="btnReset" data-i="reset" title="Kembalikan ke teks asli" hidden></button>
       <button class="btn ic" id="btnTable" data-i="tablecopy" title="Salin tabel (ke Sheets, Excel, atau halaman lain)" aria-label="Salin tabel" hidden></button>
@@ -190,18 +195,20 @@
 <div id="toast"></div>
 
 <!-- urutan file JS penting (saling bergantung). Naikkan ?v= tiap ada file css/js yang berubah. -->
-<script src="js/inti.js?v=20261205d"></script>
-<script src="js/dokumen.js?v=20261205d"></script>
-<script src="js/teks.js?v=20261205d"></script>
-<script src="js/tabel.js?v=20261205d"></script>
-<script src="js/objek.js?v=20261205d"></script>
-<script src="js/gambar.js?v=20261205d"></script>
-<script src="js/halaman.js?v=20261205d"></script>
-<script src="js/export.js?v=20261205d"></script>
-<script src="js/drive.js?v=20261205d"></script>
-<script src="js/menu.js?v=20261205d"></script>
-<script src="js/cari.js?v=20261205d"></script>
-<script src="js/ekstra.js?v=20261205d"></script>
-<script src="js/main.js?v=20261205d"></script>
+<script src="js/inti.js?v=20261205e"></script>
+<script src="js/dokumen.js?v=20261205e"></script>
+<script src="js/teks.js?v=20261205e"></script>
+<script src="js/tabel.js?v=20261205e"></script>
+<script src="js/objek.js?v=20261205e"></script>
+<script src="js/gambar.js?v=20261205e"></script>
+<script src="js/halaman.js?v=20261205e"></script>
+<script src="js/export.js?v=20261205e"></script>
+<script src="js/drive.js?v=20261205e"></script>
+<script src="js/menu.js?v=20261205e"></script>
+<script src="js/cari.js?v=20261205e"></script>
+<script src="js/ekstra.js?v=20261205e"></script>
+<script src="js/formulir.js?v=20261205e"></script>
+<script src="js/draf.js?v=20261205e"></script>
+<script src="js/main.js?v=20261205e"></script>
 </body>
 </html>
