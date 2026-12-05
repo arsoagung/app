@@ -16,7 +16,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.min.js"></script>
 <script src="../shared/auth.js"></script>
-<link rel="stylesheet" href="app.css?v=20261205e">
+<link rel="stylesheet" href="app.css?v=20261205f">
 </head>
 <body class="home">
 
@@ -56,6 +56,8 @@
       <button class="btn primary" id="btnDl" data-i="download" disabled title="Unduh PDF (⌘S)">Unduh</button>
       <button class="btn ic" id="btnDlMore" data-i="chevron" disabled title="Opsi unduh lainnya"></button>
       <div class="menu" id="dlMenu" hidden>
+        <button class="btn" data-out="flat" data-i="layers">PDF rata (jadi gambar)…</button>
+        <button class="btn" data-out="zip" data-i="shrink">Kompres PDF…</button>
         <button class="btn" data-img="png" data-i="image">Gambar PNG per halaman</button>
         <button class="btn" data-img="jpg" data-i="image">Gambar JPG per halaman</button>
         <button class="btn" data-img="png" data-zip="1" data-i="download">Semua PNG dalam ZIP</button>
@@ -186,7 +188,7 @@
 </div>
 
 <input type="file" id="fileIn" accept="application/pdf" hidden>
-<input type="file" id="multiIn" accept="application/pdf" multiple hidden>
+<input type="file" id="multiIn" accept="application/pdf,image/*" multiple hidden>
 <input type="file" id="fontIn" accept=".ttf,.otf" multiple hidden>
 <input type="file" id="imgIn" accept="image/*" hidden>
 <input type="file" id="insIn" accept="application/pdf" multiple hidden>
@@ -195,20 +197,21 @@
 <div id="toast"></div>
 
 <!-- urutan file JS penting (saling bergantung). Naikkan ?v= tiap ada file css/js yang berubah. -->
-<script src="js/inti.js?v=20261205e"></script>
-<script src="js/dokumen.js?v=20261205e"></script>
-<script src="js/teks.js?v=20261205e"></script>
-<script src="js/tabel.js?v=20261205e"></script>
-<script src="js/objek.js?v=20261205e"></script>
-<script src="js/gambar.js?v=20261205e"></script>
-<script src="js/halaman.js?v=20261205e"></script>
-<script src="js/export.js?v=20261205e"></script>
-<script src="js/drive.js?v=20261205e"></script>
-<script src="js/menu.js?v=20261205e"></script>
-<script src="js/cari.js?v=20261205e"></script>
-<script src="js/ekstra.js?v=20261205e"></script>
-<script src="js/formulir.js?v=20261205e"></script>
-<script src="js/draf.js?v=20261205e"></script>
-<script src="js/main.js?v=20261205e"></script>
+<script src="js/inti.js?v=20261205f"></script>
+<script src="js/dokumen.js?v=20261205f"></script>
+<script src="js/teks.js?v=20261205f"></script>
+<script src="js/tabel.js?v=20261205f"></script>
+<script src="js/objek.js?v=20261205f"></script>
+<script src="js/gambar.js?v=20261205f"></script>
+<script src="js/halaman.js?v=20261205f"></script>
+<script src="js/export.js?v=20261205f"></script>
+<script src="js/drive.js?v=20261205f"></script>
+<script src="js/menu.js?v=20261205f"></script>
+<script src="js/cari.js?v=20261205f"></script>
+<script src="js/ekstra.js?v=20261205f"></script>
+<script src="js/formulir.js?v=20261205f"></script>
+<script src="js/draf.js?v=20261205f"></script>
+<script src="js/unduh.js?v=20261205f"></script>
+<script src="js/main.js?v=20261205f"></script>
 </body>
 </html>

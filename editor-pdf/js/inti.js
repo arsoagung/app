@@ -55,6 +55,8 @@ const P = {
   rowUp:'<rect x="3" y="13" width="18" height="8" rx="1.5"/><path d="M12 2v7M8.5 5.5h7"/>',
   rowDown:'<rect x="3" y="3" width="18" height="8" rx="1.5"/><path d="M12 15v7M8.5 18.5h7"/>',
   rowDel:'<rect x="3" y="4" width="18" height="8" rx="1.5"/><path d="M9.5 16.5l5 5M14.5 16.5l-5 5"/>',
+  layers:'<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>',
+  shrink:'<path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7"/>',
   turn:'<path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/>',
   up:'<polyline points="6 15 12 9 18 15"/>',
   close:'<line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/>',

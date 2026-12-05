@@ -118,7 +118,7 @@ function clearDoc(){
 /* ================= buka / buat file ================= */
 const MODES = {
   single:['Buka satu PDF', 'Tarik file ke sini atau pilih dari komputer.', 'Pilih file PDF'],
-  multi:['Gabung beberapa PDF', 'Pilih beberapa file, atur urutannya dulu, baru digabung jadi satu PDF.', 'Pilih beberapa PDF'],
+  multi:['Gabung PDF dan foto', 'Pilih beberapa PDF atau foto (boleh campur), atur urutannya dulu, baru dijadikan satu PDF.', 'Pilih PDF atau foto'],
   blank:['Halaman kosong', 'Mulai dokumen baru dari satu halaman A4 polos.', 'Buat halaman A4']
 };
 let mode = 'single';
@@ -145,9 +145,11 @@ stage.addEventListener('dragleave', () => $('#empty').classList.remove('drag'));
 stage.addEventListener('drop', async e => {
   e.preventDefault(); $('#empty').classList.remove('drag');
   if(!e.dataTransfer.files.length) return;
-  const files = [...e.dataTransfer.files].filter(f => /pdf$/i.test(f.type || f.name));
+  const all = [...e.dataTransfer.files], files = all.filter(f => /pdf$/i.test(f.type || f.name)), home = $('#empty').hidden === false;
+  // foto yang dijatuhkan di beranda masuk ke daftar susun
+  if(home && all.some(isPicture)){ setMode('multi'); addToPile(all.filter(f => isPicture(f) || files.includes(f))); return; }
   if(!files.length){ toast('File harus berformat PDF'); return; }
-  if(mode === 'multi' && $('#empty').hidden === false) addToPile(files);
+  if(mode === 'multi' && home) addToPile(files);
   else for(const f of files) await loadFile(f);
 });
 
@@ -166,8 +168,35 @@ async function createBlank(){
   }catch(err){ console.error(err); toast('Gagal membuat halaman: ' + err.message, 5000); }
   finally{ making = false; }
 }
-// daftar file yang lagi disusun: [{name, lib, pages, cv}]
-let pile = [], pileFrom = null;
+// daftar file yang lagi disusun: [{name, lib | img, pages, cv}]
+let pile = [], pileFrom = null, pileFit = 'a4';
+const isPicture = f => /^image\//.test(f.type) || /\.(jpe?g|png|webp|gif|bmp|avif|heic|heif)$/i.test(f.name);
+const canvasBlob = (cv, mime, q) => new Promise((res, rej) => cv.toBlob(b => b ? res(b) : rej(new Error('gambar gagal diolah')), mime, q));
+// foto dibaca browser (arah dari kamera ikut diterapkan), lalu disimpan ulang jadi JPG / PNG yang bisa masuk PDF
+async function readPicture(f){
+  const bmp = await createImageBitmap(f, {imageOrientation:'from-image'});
+  const k = Math.min(1, 4000 / Math.max(bmp.width, bmp.height)), w = Math.round(bmp.width * k), h = Math.round(bmp.height * k);
+  const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+  const jpg = /jpe?g|heic|heif|bmp/i.test(f.type || f.name), ctx = cv.getContext('2d');
+  if(jpg){ ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h); }
+  ctx.drawImage(bmp, 0, 0, w, h); bmp.close();
+  const mime = jpg ? 'image/jpeg' : 'image/png';
+  const bytes = new Uint8Array(await (await canvasBlob(cv, mime, .92)).arrayBuffer());
+  const t = Math.min(1, 300 / Math.max(w, h)), pv = document.createElement('canvas');
+  pv.width = Math.max(1, Math.round(w * t)); pv.height = Math.max(1, Math.round(h * t));
+  const p = pv.getContext('2d'); p.fillStyle = '#fff'; p.fillRect(0, 0, pv.width, pv.height); p.drawImage(cv, 0, 0, pv.width, pv.height);
+  cv.width = cv.height = 0;
+  return {img: {bytes, mime, w, h}, cv: pv};
+}
+async function addPicture(out, im){
+  const pic = im.mime === 'image/png' ? await out.embedPng(im.bytes) : await out.embedJpg(im.bytes);
+  const A4 = [595.28, 841.89];
+  let pw, ph;
+  if(pileFit === 'a4') [pw, ph] = im.w > im.h ? [A4[1], A4[0]] : A4;
+  else{ const k = A4[1] / Math.max(im.w, im.h); pw = im.w * k; ph = im.h * k; }
+  const k = Math.min(pw / im.w, ph / im.h), w = im.w * k, h = im.h * k;
+  out.addPage([pw, ph]).drawImage(pic, {x: (pw - w) / 2, y: (ph - h) / 2, width: w, height: h});
+}
 async function addToPile(files){
   if(making || isBusy()) return;
   making = true;
@@ -177,6 +206,7 @@ async function addToPile(files){
     for(const f of files.slice().sort((a, b) => a.name.localeCompare(b.name, 'id', {numeric:true}))){
       let pdf = null;
       try{
+        if(isPicture(f)){ pile.push({name: f.name, pages: 1, ...await readPicture(f)}); continue; }
         const bytes = new Uint8Array(await f.arrayBuffer());
         const lib = await PDFLib.PDFDocument.load(bytes.slice());
         pdf = await pdfjsLib.getDocument({data: bytes.slice()}).promise;
@@ -188,7 +218,7 @@ async function addToPile(files){
       }catch(err){ console.warn(err); bad.push(f.name); }
       finally{ if(pdf) pdf.destroy(); }
     }
-    if(bad.length) toast('Dilewati karena terkunci atau rusak: ' + bad.join(', '), 6000);
+    if(bad.length) toast('Dilewati karena terkunci atau rusak: ' + bad.join(', ') + (bad.some(n => /\.hei[cf]$/i.test(n)) ? '. Foto HEIC dari iPhone ubah ke JPG dulu' : ''), 7000);
     else toast(pile.length + ' file siap disusun');
   }finally{ making = false; paintPile(); }
 }
@@ -207,8 +237,8 @@ function paintPile(){
     c.innerHTML = '<div class="pv"></div><span class="no"></span><button class="rm" title="Keluarkan dari daftar"></button><b></b><small></small>';
     c.querySelector('.pv').appendChild(x.cv);
     c.querySelector('.no').textContent = i + 1;
-    c.querySelector('b').textContent = x.name.replace(/\.pdf$/i, '');
-    c.querySelector('small').textContent = x.pages + ' halaman';
+    c.querySelector('b').textContent = x.name.replace(/\.(pdf|jpe?g|png|webp|gif|bmp|avif)$/i, '');
+    c.querySelector('small').textContent = x.img ? 'Foto' : x.pages + ' halaman';
     const rm = c.querySelector('.rm'); rm.innerHTML = svg('<line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/>', 14);
     rm.onclick = () => { pile.splice(i, 1); paintPile(); };
     c.ondragstart = e => { pileFrom = i; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', String(i)); c.classList.add('drag'); };
@@ -223,17 +253,28 @@ function paintPile(){
   grid.appendChild(add);
   box.querySelector('[data-a=cancel]').onclick = () => { pile = []; paintPile(); };
   const go = box.querySelector('[data-a=go]');
-  go.textContent = pile.length < 2 ? 'Tambah minimal 2 file' : 'Gabungkan ' + pile.length + ' file';
-  go.disabled = pile.length < 2; go.onclick = mergePile;
+  const one = pile.length === 1 && !!pile[0].img;
+  go.textContent = one ? 'Jadikan PDF' : pile.length < 2 ? 'Tambah minimal 2 file' : 'Gabungkan ' + pile.length + ' file';
+  go.disabled = pile.length < 2 && !one; go.onclick = mergePile;
+  if(pile.some(x => x.img)){
+    const fit = document.createElement('div'); fit.className = 'fit';
+    fit.innerHTML = '<span>Halaman foto</span><button class="btn" data-fit="a4">A4</button><button class="btn" data-fit="img">Ikut bentuk foto</button>';
+    fit.querySelectorAll('button').forEach(b => { b.classList.toggle('on', b.dataset.fit === pileFit); b.onclick = () => { pileFit = b.dataset.fit; paintPile(); }; });
+    box.querySelector('.afoot').prepend(fit);
+  }
 }
 async function mergePile(){
-  if(pile.length < 2 || making || isBusy()) return;
+  if(!pile.length || (pile.length < 2 && !pile[0].img) || making || isBusy()) return;
   making = true;
   try{
     toast('Menggabungkan ' + pile.length + ' file…', 60000);
     const out = await PDFLib.PDFDocument.create();
-    for(const x of pile) (await out.copyPages(x.lib, x.lib.getPageIndices())).forEach(p => out.addPage(p));
-    const file = new File([await out.save()], uniqueName('Gabungan') + '.pdf', {type:'application/pdf'});
+    for(const x of pile){
+      if(x.img) await addPicture(out, x.img);
+      else (await out.copyPages(x.lib, x.lib.getPageIndices())).forEach(p => out.addPage(p));
+    }
+    const base = pile.length === 1 ? pile[0].name.replace(/\.[^.]+$/, '') : 'Gabungan';
+    const file = new File([await out.save()], uniqueName(base) + '.pdf', {type:'application/pdf'});
     if(await loadFile(file, null, {fresh:true, dirty:true})){ pile = []; setMode('single'); }
   }catch(err){ console.error(err); toast('Gagal menggabungkan: ' + err.message, 6000); }
   finally{ making = false; }

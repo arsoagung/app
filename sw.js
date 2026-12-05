@@ -11,7 +11,7 @@
 
    Naikkan VERSION kalau mau buang semua cache lama.
    ═══════════════════════════════════════════════════════════════════ */
-const VERSION = 'v10';
+const VERSION = 'v11';
 const SHELL = 'shell-' + VERSION;
 const LIB   = 'lib-' + VERSION;
 const NET_TIMEOUT = 4000;
@@ -49,6 +49,7 @@ const PRECACHE = [
   'editor-pdf/js/ekstra.js',
   'editor-pdf/js/formulir.js',
   'editor-pdf/js/draf.js',
+  'editor-pdf/js/unduh.js',
   'editor-pdf/js/main.js',
   'bensin/', 'bensin/index.html'
 ];

@@ -358,7 +358,8 @@ $('#btnDlMore').onclick = e => { e.stopPropagation(); $('#dlMenu').hidden = !$('
 $('#dlMenu').onclick = e => {
   const x = e.target.closest('button'); if(!x) return;
   $('#dlMenu').hidden = true;
-  if(x.dataset.split) splitZip(); else exportImages(x.dataset.img, !!x.dataset.zip);
+  if(x.dataset.out) (x.dataset.out === 'flat' ? openFlat : openCompress)();
+  else if(x.dataset.split) splitZip(); else exportImages(x.dataset.img, !!x.dataset.zip);
 };
 document.addEventListener('mousedown', e => { if(!e.target.closest('.dl')) $('#dlMenu').hidden = true; }, true);
 document.addEventListener('keydown', e => { if(e.key === 'Escape') $('#dlMenu').hidden = true; });

@@ -320,3 +320,18 @@ button.ff.radio svg{display:none}
 .drafts small{color:var(--muted);font-size:12px}
 .sheet .note{margin:0;color:var(--muted);font-size:12.5px;line-height:1.5}
 .sheet .row.end{justify-content:flex-end}
+/* halaman foto di layar susun */
+.fit{display:flex;align-items:center;gap:6px;margin-right:auto;color:var(--muted);font-size:12.5px}
+.fit .btn.on{background:var(--accent);color:#fff}
+/* unduh rata dan kompres */
+.sheet.out{width:min(560px,100%);max-height:calc(100vh - 32px);overflow:auto}
+.sheet.out h3{margin-bottom:8px}
+.sheet.out .prev{display:block;width:100%;aspect-ratio:5/2;margin-top:12px;border-radius:12px;background:#fff;cursor:default}
+.sheet.out .q{display:flex;align-items:center;gap:12px;margin-top:14px}
+.sheet.out .q input{flex:1;min-width:0}
+.sheet.out .q b{min-width:46px;text-align:right}
+.sheet.out .size_{margin-top:12px;padding:12px;border-radius:12px;background:var(--soft);font-size:13px;line-height:1.6}
+.sheet.out .size_ b{font-size:18px}
+.sheet.out .size_ small{display:block;color:var(--muted);font-size:12px}
+.afoot{flex-wrap:wrap}
+.afoot .fit .btn{height:32px;padding:0 12px;box-shadow:none}
