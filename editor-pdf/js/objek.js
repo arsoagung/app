@@ -440,10 +440,32 @@ function refreshFontSelect(){
 }
 refreshFontSelect();
 
+// flex yang isinya turun baris selalu melebar penuh, jadi lebarnya dipaskan ke baris terpanjang
+function hugFmt(){
+  const bar = $('#fmt'); bar.style.width = '';
+  // grup .tg/.sg bisa turun baris sendiri di layar sempit, jadi yang diukur isinya
+  const leaves = e => e.matches('#ag.row2') ? [] : e.matches('.tg,.sg') ? [...e.children].flatMap(leaves) : [e];
+  const boxes = [...bar.children].flatMap(leaves), rows = [];
+  const side = (e, k) => parseFloat(getComputedStyle(e)[k]) || 0;
+  for(const e of boxes){
+    const r = e.getBoundingClientRect(); if(!r.width) continue;
+    const mid = r.top + r.height / 2, left = r.left - side(e, 'marginLeft'), right = r.right + side(e, 'marginRight');
+    const row = rows.find(x => Math.abs(x.mid - mid) < 12);
+    if(row){ row.left = Math.min(row.left, left); row.right = Math.max(row.right, right); }
+    else rows.push({mid, left, right});
+  }
+  const widths = rows.map(x => x.right - x.left), ag = $('#ag');
+  if(ag.matches('.row2') && !ag.hidden){
+    const inner = [...ag.children].map(e => [e, e.getBoundingClientRect().width]).filter(x => x[1]);
+    widths.push(inner.reduce((a, [e, w]) => a + w + side(e, 'marginLeft') + side(e, 'marginRight'), 0) + (inner.length - 1) * side(ag, 'columnGap'));
+  }
+  if(widths.length) bar.style.width = Math.ceil(Math.max(...widths) + side(bar, 'paddingLeft') + side(bar, 'paddingRight') + 1) + 'px';
+}
 // bar format pindah ke bawah kalau di atas bakal menutupi yang lagi diedit
 function placeFmt(){
   const wrap = $('#fmtWrap'); wrap.classList.remove('low');
   if($('#fmt').hidden) return;
+  hugFmt();
   const f = $('#fmt').getBoundingClientRect();
   if(state.selSet.some(o => { if(!o.el) return false; const r = o.el.getBoundingClientRect(); return r.top < f.bottom + 8 && r.bottom > f.top && r.left < f.right && r.right > f.left; })) wrap.classList.add('low');
 }
@@ -836,3 +858,4 @@ $('#fontIn').onchange = async e => {
 
 let leaving = false;
 window.addEventListener('beforeunload', e => { if(!leaving && tabs.some(t => tabVal(t, 'dirty'))){ e.preventDefault(); e.returnValue = ''; } });
+addEventListener('resize', placeFmt);

@@ -54,7 +54,8 @@ body.home .doc{display:none!important}
 .fmtwrap.low{top:auto;bottom:14px}
 .work:has(#side[hidden]) .fmtwrap{right:12px}
 body.home .fmtwrap{display:none}
-.fmt{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:4px;padding:5px;border-radius:14px;background:var(--soft);min-height:42px;pointer-events:auto;box-shadow:0 12px 34px rgba(0,0,0,.55)}
+.fmt{max-width:100%;box-sizing:border-box;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:4px;padding:5px;border-radius:14px;background:var(--soft);min-height:42px;pointer-events:auto;box-shadow:0 12px 34px rgba(0,0,0,.55)}
+.fmt .tg,.fmt .sg{flex-wrap:wrap;justify-content:center;max-width:100%;min-width:0}
 .fmt .btn{background:transparent;height:32px}
 .fmt .btn:hover{background:var(--soft2)}
 .fmt .btn.on{background:var(--accent);color:#fff}
