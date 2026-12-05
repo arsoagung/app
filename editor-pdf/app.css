@@ -312,6 +312,11 @@ button.ff.set{box-shadow:inset 0 0 0 1px #555}
 button.ff.set.on svg{visibility:visible}
 button.ff.set.radio.on::after{content:'';width:52%;height:52%;border-radius:50%;background:#111}
 button.ff.radio svg{display:none}
+.ff.dot{background:rgba(20,115,230,.07);color:#000}
+.ff.dot:hover{background:rgba(20,115,230,.18)}
+.ff.dot.set{background:transparent}
+.ff.dot.set:hover{background:rgba(20,115,230,.12)}
+.ff.dot:focus{background:rgba(20,115,230,.14);color:#000;box-shadow:none}
 .picking .ff{z-index:4}
 .adding .ff{pointer-events:none}
 .drafts{display:flex;flex-direction:column;gap:6px;max-height:50vh;overflow:auto;margin-top:12px}

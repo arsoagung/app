@@ -305,7 +305,10 @@ async function loadFile(file, saved, opt = {}){
     setTool('select');   // tiap file baru dibuka mulai dari mode pilih
     stage.scrollTop = 0;
     toast(state.pages.length + ' halaman dimuat. Mau ubah tulisan? Klik Edit teks (E)', 4500);
-    hasFields(pdf).then(yes => { if(yes && state.pdf === pdf) toast('PDF ini punya kolom isian. Tinggal klik kolomnya buat mengisi', 5000); });
+    hasFields(pdf).then(async yes => {
+      const msg = yes ? 'PDF ini punya kolom isian. Tinggal klik kolomnya buat mengisi' : await hasDots(pdf) ? 'Baris titik-titiknya bisa langsung diklik buat diisi' : '';
+      if(msg && state.pdf === pdf) toast(msg, 5000);
+    }).catch(e => console.warn(e));
     return true;
   }catch(err){
     console.error(err);

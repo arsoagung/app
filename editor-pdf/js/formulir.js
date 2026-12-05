@@ -4,7 +4,7 @@ const fieldCache = new WeakMap(), annotCache = new WeakMap();
 // hanya kolom yang terdaftar di formulir dokumen: halaman hasil gabung kehilangan daftarnya, jadi nggak bisa disimpan
 function fieldNames(pdf){
   let p = fieldCache.get(pdf);
-  if(!p) fieldCache.set(pdf, p = pdf.getFieldObjects().then(o => new Set(Object.keys(o || {}))).catch(() => new Set()));
+  if(!p) fieldCache.set(pdf, p = pdf.getFieldObjects().then(o => new Set(Object.keys(o || {}).filter(k => o[k].some(f => f.type !== 'signature' && f.type !== 'button')))).catch(() => new Set()));
   return p;
 }
 const hasFields = pdf => fieldNames(pdf).then(s => s.size > 0);
@@ -27,7 +27,7 @@ function paintField(el){
 }
 function setField(a, v){
   state.form[a.fieldName] = v;
-  document.querySelectorAll('.ff').forEach(el => { if(el.ann.fieldName === a.fieldName) paintField(el); });
+  document.querySelectorAll('.ff:not(.dot)').forEach(el => { if(el.ann.fieldName === a.fieldName) paintField(el); });
   markDirty();
 }
 function makeField(d, a){
@@ -63,7 +63,7 @@ async function mountForm(n){
   const names = await fieldNames(pdf); if(!names.size) return;
   const list = await widgetsOf(state.pageObjs[n]);
   if(state.pdf !== pdf || state.dom[n] !== d || d.layer !== layer) return;
-  layer.querySelectorAll('.ff').forEach(x => x.remove());
+  layer.querySelectorAll('.ff:not(.dot)').forEach(x => x.remove());
   // di bawah objek dan teks yang ditambahkan, jadi tanda tangan tetap bisa ditaruh di atas kolom
   const before = layer.querySelector('.sh,.cv,.tb');
   list.filter(a => names.has(a.fieldName)).forEach(a => layer.insertBefore(makeField(d, a), before));
@@ -96,7 +96,7 @@ async function fillForm(doc, flatten){
   const form = doc.getForm(), failed = [];
   let font = null;
   const textFont = async () => font || (font = await doc.embedFont(await fontBytes('Arimo-Regular'), EMBED));
-  for(const [name, v] of Object.entries(state.form)){
+  for(const [name, v] of Object.entries(state.form).filter(x => !isDot(x[0]))){
     try{
       const f = form.getField(name);
       if(f instanceof PDFTextField){

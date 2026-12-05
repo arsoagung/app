@@ -148,7 +148,8 @@ async function buildPdf(){
   }
   let substituted = false;
   // isian formulir ditulis dulu, sebelum editan lain digambar di atasnya
-  if(hasForm()) await fillForm(doc, !identity || state.pages.some(p => { const D = DD(p.src); return (D.gone && D.gone.length) || D.shapes.some(s => s.kind === 'redact'); }));
+  // formulirnya cuma disentuh kalau ada kolom bawaan yang diisi (isian titik-titik digambar biasa)
+  if(hasForm() && Object.keys(state.form).some(k => !isDot(k))) await fillForm(doc, !identity || state.pages.some(p => { const D = DD(p.src); return (D.gone && D.gone.length) || D.shapes.some(s => s.kind === 'redact'); }));
   const srcPages = doc.getPages(), flatten = new Set();
   // gambar asli yang sudah diambil jadi objek dibuang dari isi halaman, bukan cuma ditutup
   const removed = new Set();
@@ -234,6 +235,13 @@ async function buildPdf(){
           page.drawText(ln.t, {x, y, size: b.fs, font: f, color: rgb(c.r, c.g, c.b)});
         }
       });
+    }
+    // isian titik-titik
+    for(const v of Object.entries(state.form || {}).filter(([k, v]) => isDot(k) && v.page === e.src).map(x => x[1])){
+      const {f, isStd} = await getFont({font: v.font, bold:false, italic:false});
+      let t = v.t; if(isStd){ const r = safeText(f, t); if(r.bad) substituted = true; t = r.out; }
+      const w = f.widthOfTextAtSize(t, 1), size = w ? Math.max(DOT_MIN, Math.min(v.fs, (v.w - DOT_PAD * 2) / w)) : v.fs;
+      page.drawText(t, {x: v.x + DOT_PAD, y: v.y - tableShift(plan, v.y) + v.fs * DOT_LIFT, size, font: f, color: rgb(0, 0, 0)});
     }
     // 3. redaksi paling atas
     for(const s of D.shapes.filter(s => s.kind === 'redact')){

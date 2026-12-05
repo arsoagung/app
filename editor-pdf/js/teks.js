@@ -72,6 +72,7 @@ function mountPage(n){
   delete plans[n]; tableRefresh(n); syncImages(n);
   findRepaint();
   mountForm(n).catch(e => console.warn(e));
+  mountDots(n).catch(e => console.warn(e));
 }
 function remountAll(){
   for(const p of state.pages){
