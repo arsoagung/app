@@ -72,7 +72,7 @@ function buildThumbs(){
     act.innerHTML = `<button data-a="rot" title="Putar 90°">${svg(P.rot, 15)}</button><button data-a="del" title="Hapus halaman">${svg(P.trash, 15)}</button>`;
     act.addEventListener('click', ev => {
       const a = ev.target.closest('button'); if(!a) return; ev.stopPropagation();
-      if(a.dataset.a === 'rot') rotatePage(i); else deletePage(i);
+      if(a.dataset.a === 'rot') rotatePage(i); else if(picked.size > 1 && picked.has(e.src)) deletePicked(); else deletePage(i);
     });
     th.append(tw, tn, act);
     th.dataset.src = e.src; if(picked.has(e.src)) th.classList.add('pick');
@@ -82,14 +82,22 @@ function buildThumbs(){
         const a = state.pages.findIndex(p => p.src === lastPick);
         if(a >= 0){ picked.clear(); state.pages.slice(Math.min(a, i), Math.max(a, i) + 1).forEach(p => picked.add(p.src)); paintPicked(); return; }
       }
-      picked.clear(); lastPick = e.src; paintPicked();
+      picked.clear(); picked.add(e.src); lastPick = e.src; paintPicked();
       const d = state.dom[e.src]; if(d) d.div.scrollIntoView({block:'start', behavior:'smooth'});
     });
-    th.addEventListener('dragstart', ev => { dragFrom = i; ev.dataTransfer.effectAllowed = 'move'; ev.dataTransfer.setData('text/plain', String(i)); th.classList.add('drag'); });
+    th.addEventListener('dragstart', ev => { dragFrom = i; ev.dataTransfer.effectAllowed = 'move'; ev.dataTransfer.setData('text/plain', String(i));
+      const many = picked.size > 1 && picked.has(e.src);
+      box.querySelectorAll('.th').forEach(x => x.classList.toggle('drag', x === th || (many && picked.has(+x.dataset.src))));
+    });
     th.addEventListener('dragend', () => { dragFrom = null; box.querySelectorAll('.th').forEach(x => x.classList.remove('drag', 'over')); });
     th.addEventListener('dragover', ev => { ev.preventDefault(); th.classList.add('over'); });
     th.addEventListener('dragleave', () => th.classList.remove('over'));
-    th.addEventListener('drop', ev => { ev.preventDefault(); ev.stopPropagation(); th.classList.remove('over'); if(dragFrom !== null && dragFrom !== i) movePage(dragFrom, i); });
+    th.addEventListener('drop', ev => { ev.preventDefault(); ev.stopPropagation(); th.classList.remove('over'); if(dragFrom !== null && dragFrom !== i) dragPages(dragFrom, i); });
+    th.addEventListener('contextmenu', ev => {
+      ev.preventDefault();
+      if(!picked.has(e.src)){ picked.clear(); picked.add(e.src); lastPick = e.src; paintPicked(); }
+      openContext(ev.clientX, ev.clientY, pageItems());
+    });
     box.appendChild(th);
     thumbObs.observe(tw);
   });
@@ -104,6 +112,94 @@ function deletePage(i){
   toast('Halaman dihapus. ⌘Z buat membatalkan');
 }
 function movePage(from, to){ const [m] = state.pages.splice(from, 1); state.pages.splice(to, 0, m); refreshPages(); }
+
+// yang diseret salah satu dari beberapa halaman terpilih: semuanya ikut, urutannya tetap
+function dragPages(from, to){
+  const src = state.pages[from].src, target = state.pages[to];
+  if(!(picked.size > 1 && picked.has(src))){ movePage(from, to); return; }
+  if(picked.has(target.src)) return;
+  const moving = state.pages.filter(p => picked.has(p.src)), rest = state.pages.filter(p => !picked.has(p.src));
+  rest.splice(rest.indexOf(target) + (from < to ? 1 : 0), 0, ...moving);
+  state.pages = rest; refreshPages();
+}
+
+/* ---------- aksi untuk halaman terpilih: hapus, salin, potong, tempel ---------- */
+let pageFocus = false, pageClip = null;   // pageFocus: klik terakhir di panel halaman, jadi pintasan berlaku buat halaman
+const pickedIdx = () => state.pages.map((p, i) => picked.has(p.src) ? i : -1).filter(i => i >= 0);
+const targetIdx = () => { const l = pickedIdx(); if(l.length) return l; const i = state.pages.findIndex(p => p.src === visiblePage()); return i < 0 ? [] : [i]; };
+function dropPages(idxs){
+  const gone = new Set(idxs);
+  state.pages = state.pages.filter((p, i) => !gone.has(i)); picked.clear(); lastPick = null; refreshPages();
+}
+function deletePicked(){
+  const idxs = targetIdx(); if(!idxs.length || isBusy()) return;
+  if(idxs.length >= state.pages.length){ toast('Minimal harus ada satu halaman'); return; }
+  dropPages(idxs);
+  toast(idxs.length + ' halaman dihapus. ⌘Z buat membatalkan');
+}
+function pickAll(){ state.pages.forEach(p => picked.add(p.src)); paintPicked(); pageFocus = true; }
+// salinan diambil dari hasil edit, jadi isian dan editannya ikut, termasuk kalau ditempel di tab lain
+function copyPages(cut){
+  const idxs = targetIdx(); if(!idxs.length || isBusy()) return;
+  if(cut && idxs.length >= state.pages.length){ toast('Minimal harus ada satu halaman'); return; }
+  const prev = pageClip, tab = cur, list = state.pages;
+  altering = true;
+  if(ct) commit();
+  toast(cut ? 'Memotong halaman…' : 'Menyalin halaman…', 30000);
+  pageClip = (async () => {
+    try{
+      const bytes = await pickPages(await builtPdf(), idxs);
+      altering = false;
+      if(cut && cur === tab && state.pages === list) dropPages(idxs);
+      toast(idxs.length + ' halaman ' + (cut ? 'dipotong' : 'disalin') + '. ⌘V buat menempel, bisa di tab lain', 4000);
+      return bytes;
+    }catch(err){ console.error(err); toast('Gagal menyalin halaman: ' + err.message, 6000); pageClip = prev; return null; }
+    finally{ altering = false; }
+  })();
+}
+async function pastePages(){
+  if(!pageClip){ toast('Belum ada halaman yang disalin'); return; }
+  const bytes = await pageClip; if(!bytes || !state.pdf) return;
+  const idxs = pickedIdx(), at = idxs.length ? idxs[idxs.length - 1] + 1 : insertPos(), before = new Set(state.pages);
+  await addPages(at, async lib => {
+    const src = await PDFLib.PDFDocument.load(bytes);
+    (await lib.copyPages(src, src.getPageIndices())).forEach(p => lib.addPage(p));
+  });
+  const added = state.pages.filter(p => !before.has(p));
+  if(added.length){ picked.clear(); added.forEach(p => picked.add(p.src)); lastPick = added[0].src; paintPicked(); }
+}
+function pageItems(){
+  const ok = !!state.pdf && !atHome(), n = ok ? targetIdx().length : 0, many = n > 1 ? n + ' halaman' : 'halaman';
+  return [
+    ['Pilih semua halaman', pickAll, {if: ok}],
+    ['Salin ' + many, () => copyPages(false), {k:'⌘C', if: ok}],
+    ['Potong ' + many, () => copyPages(true), {k:'⌘X', if: ok && n < state.pages.length}],
+    ['Tempel halaman', pastePages, {k:'⌘V', if: ok && !!pageClip}],
+    ['Hapus ' + many, deletePicked, {k:'Delete', if: ok && n < state.pages.length}]
+  ];
+}
+addEventListener('pointerdown', e => {
+  if(e.target.closest('#menubar,#menuPop')) return;
+  pageFocus = !!e.target.closest('#side');
+  // balik kerja di halaman: pilihan satu halaman dilepas, pilihan banyak dibiarkan
+  if(e.target.closest('#stage') && picked.size === 1){ picked.clear(); paintPicked(); }
+  if(pageFocus && e.target.closest('.th')) clearSel();
+}, true);
+addEventListener('keydown', e => {
+  if(!pageFocus || !state.pdf || atHome() || $('#side').hidden || document.querySelector('.modal:not([hidden]),#outModal:not([hidden])')) return;
+  const a = document.activeElement;
+  if(a && (a.isContentEditable || /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName))) return;
+  const mod = e.metaKey || e.ctrlKey, k = e.key.toLowerCase();
+  let run = null;
+  if(mod && !e.altKey && !e.shiftKey){
+    if(k === 'a') run = pickAll;
+    else if(k === 'c' && picked.size) run = () => copyPages(false);
+    else if(k === 'x' && picked.size) run = () => copyPages(true);
+    else if(k === 'v' && pageClip) run = pastePages;
+  }else if(!mod && (e.key === 'Delete' || e.key === 'Backspace') && picked.size) run = deletePicked;
+  if(!run) return;
+  e.preventDefault(); e.stopImmediatePropagation(); run();
+}, true);
 
 /* ================= tambah, sisipkan, pisahkan halaman ================= */
 let altering = false;

@@ -38,7 +38,7 @@ function selectAll(){
 }
 function stepTab(step){ const i = tabs.indexOf(cur); switchTab(tabs[(i + step + tabs.length) % tabs.length]); }
 function showKeys(){
-  const rows = [['Buka PDF','⌘O'],['Unduh PDF','⌘S'],['Unduh ke lokasi lain','⇧⌘S'],['Cetak','⌘P'],['Cari dan ganti','⌘F'],['Temuan berikutnya / sebelumnya','⌘G  ⇧⌘G'],['Perbesar, perkecil, 100%','⌘+  ⌘−  ⌘0'],['Urungkan','⌘Z'],['Ulangi','⇧⌘Z'],['Salin, potong, tempel','⌘C  ⌘X  ⌘V'],['Duplikat objek','⌘D'],['Hapus objek','Delete'],['Geser objek (10x pakai Shift)','Tombol panah'],['Tebal, miring, garis bawah','⌘B  ⌘I  ⌘U'],['Mode Pilih','V'],['Mode Edit teks','E'],['Batal alat / lepas pilihan','Esc']];
+  const rows = [['Buka PDF','⌘O'],['Unduh PDF','⌘S'],['Unduh ke lokasi lain','⇧⌘S'],['Cetak','⌘P'],['Cari dan ganti','⌘F'],['Temuan berikutnya / sebelumnya','⌘G  ⇧⌘G'],['Perbesar, perkecil, 100%','⌘+  ⌘−  ⌘0'],['Urungkan','⌘Z'],['Ulangi','⇧⌘Z'],['Salin, potong, tempel','⌘C  ⌘X  ⌘V'],['Duplikat objek','⌘D'],['Hapus objek','Delete'],['Panel halaman: pilih semua, salin, potong, tempel','⌘A  ⌘C  ⌘X  ⌘V'],['Panel halaman: hapus yang dipilih','Delete'],['Geser objek (10x pakai Shift)','Tombol panah'],['Tebal, miring, garis bawah','⌘B  ⌘I  ⌘U'],['Mode Pilih','V'],['Mode Edit teks','E'],['Batal alat / lepas pilihan','Esc']];
   const m = document.createElement('div'); m.className = 'modal'; m.id = 'helpModal';
   m.innerHTML = '<div class="sheet keys"><h3>Pintasan keyboard</h3>' + rows.map(([a, k]) => '<div><span>' + a + '</span><kbd>' + kb(k) + '</kbd></div>').join('') + '<button class="btn primary">Tutup</button></div>';
   m.onclick = e => { if(e.target === m || e.target.closest('button')) m.remove(); };
@@ -132,7 +132,7 @@ const MENUS = {
       ['Putar halaman ini 90°', () => rotatePage(i), {if: ok}],
       ['Pindah ke atas', () => movePage(i, i - 1), {if: ok && i > 0}],
       ['Pindah ke bawah', () => movePage(i, i + 1), {if: ok && i < state.pages.length - 1}],
-      ['Hapus halaman ini', () => deletePage(i), {if: ok && state.pages.length > 1}],
+      ...pageItems(),
       0,
       ['Halaman sebelumnya', () => goPage(-1), {if: ok && i > 0}],
       ['Halaman berikutnya', () => goPage(1), {if: ok && i < state.pages.length - 1}]
