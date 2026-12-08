@@ -45,11 +45,9 @@ const FALLS = ['Keserimpet!', 'Nyusruk!', 'Gdeblug!', 'Tersungkur!', 'Kesandung!
 const FYI_ICON =
   '<svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><path d="M16 5a8.5 8.5 0 0 0-4.6 15.7c.7.5 1.1 1.2 1.1 2V24h7v-1.3c0-.8.4-1.5 1.1-2A8.5 8.5 0 0 0 16 5z" fill="#ffb703"/><rect x="12.5" y="25" width="7" height="2.6" rx="1.3" fill="#b27f00"/><path d="M16 9.2a5.3 5.3 0 0 0-3.4 9.3" fill="none" stroke="#fff3c4" stroke-width="1.8" stroke-linecap="round" opacity=".9"/><path d="M26.5 6.5l.8 1.9 1.9.8-1.9.8-.8 1.9-.8-1.9-1.9-.8 1.9-.8zM5 8l.6 1.4 1.4.6-1.4.6L5 12l-.6-1.4L3 10l1.4-.6z" fill="#e8a000"/></svg>';
 const FACTS = [
-  'Kuda berjalan dengan pola empat ketukan: belakang kiri, depan kiri, belakang kanan, depan kanan. Persis urutan yang baru kamu mainkan.',
-  'Saat berjalan, kuda selalu punya minimal dua kaki di tanah. Makanya jalan santai jauh lebih stabil daripada lari.',
-  'Kuda mengangguk-angguk saat berjalan. Gerakan kepala dan leher itu membantunya menjaga keseimbangan.',
+  'Kuda berjalan dengan pola empat ketukan: belakang kiri, depan kiri, belakang kanan, depan kanan. Persis seperti langkahmu tadi.',
   'Kecepatan jalan kuda sekitar 6 km/jam. Ritmenya tetap, itulah sebabnya timing langkahmu tadi penting.',
-  'Kuda punya empat gaya jalan utama: walk, trot, canter, dan gallop. Kamu baru menaklukkan yang paling pelan.',
+  'Kuda punya empat gaya jalan utama: walk, trot, canter, dan gallop. Kamu baru menguasai yang paling pelan.',
 ];
 function pickFact() {
   return FACTS[Math.floor(Math.random() * FACTS.length)];
