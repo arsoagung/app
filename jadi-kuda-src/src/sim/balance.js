@@ -53,7 +53,7 @@ export class Balance {
   }
 
   // feet: [{contact, x, z, over}] dalam frame badan. speed: kecepatan maju badan (m/s).
-  update(dt, feet, speed) {
+  update(dt, feet, speed, idle = false) {
     const support = feet.filter((f) => f.contact);
     this.air = feet.length - support.length;
 
@@ -89,10 +89,16 @@ export class Balance {
     this.penCom = diag ? 0 : this.air <= 2 ? clamp((0.03 - this.margin) / 0.1, 0, 1) * (this.air === 2 ? 25 : 40) : 0;
     this.ceiling = clamp(100 - (this.penAir + this.penOver + this.penCom), 0, 100);
 
-    // kondisi menetap tidak pulih sendiri (recoverRate default 0): berdiri diam tidak memperbaiki
-    // keseimbangan, hanya langkah yang bagus (boost). Kalau sudah goyah, miringnya pelan-pelan makin parah.
-    this.base = Math.min(100, this.base + CFG.recoverRate * dt);
-    if (this.base < CFG.driftBelow) this.base = Math.max(0, this.base - Math.min(CFG.driftMax, (CFG.driftBelow - this.base) * CFG.driftRate) * dt);
+    // Berdiri diam di empat kaki = posisi paling stabil: tidak memburuk, justru pulih pelan.
+    // Saat bergerak, kondisi menetap hanya naik karena langkah bagus; kalau sudah goyah, miringnya makin parah.
+    if (idle && this.air === 0) {
+      this.base = Math.min(100, this.base + CFG.idleRecover * dt);
+    } else {
+      this.base = Math.min(100, this.base + CFG.recoverRate * dt);
+      if (this.base < CFG.driftBelow) this.base = Math.max(0, this.base - Math.min(CFG.driftMax, (CFG.driftBelow - this.base) * CFG.driftRate) * dt);
+      // titik berat sudah di luar kaki penopang = badan benar-benar terguling ke sisi itu
+      if (this.margin < 0 && this.air <= 2) this.base = Math.max(0, this.base + this.margin * CFG.tipRate * dt);
+    }
 
     // penalti sesaat (kaki terangkat, kaki tertinggal, titik berat) hanya menekan sementara
     const target = Math.min(this.base, this.ceiling);

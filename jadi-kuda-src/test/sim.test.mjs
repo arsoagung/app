@@ -211,12 +211,41 @@ test('walk normal & pulih dari salah urutan tidak memicu jatuh karena kaki ditin
   assert.ok(!sim.fall || !/^neglect/.test(sim.fall.causeKey));
 });
 
-test('tidak pulih sendiri: setelah salah langkah, diam saja tidak membuat stabil lagi', () => {
+test('berdiri diam di empat kaki: tidak jatuh sendiri, justru pulih pelan', () => {
   const { sim } = play((n) => ({ leg: n === 0 ? 'LH' : 'RF', wait: 0.6 }), { maxSteps: 2 });
-  const s0 = sim.balance.base;
-  assert.ok(s0 < 85, `harusnya goyah dulu: ${s0}`);
-  for (let i = 0; i < 120 * 5 && sim.mode === 'playing'; i++) sim.update(DT);
-  assert.ok(sim.balance.base <= s0 + 0.01, `tidak boleh pulih sendiri: ${s0} -> ${sim.balance.base}`);
+  for (let i = 0; i < 120 * 2; i++) sim.update(DT); // tunggu kaki mendarat & ritme berhenti
+  sim.balance.base = 30;
+  sim.balance.S = 30;
+  for (let i = 0; i < 120 * 6; i++) sim.update(DT);
+  assert.equal(sim.mode, 'playing');
+  assert.ok(sim.balance.base > 38 && sim.balance.base < 60, `pulih pelan (bukan instan): ${sim.balance.base}`);
+});
+
+test('arah jatuh mengikuti kemiringan badan, tidak selalu ke satu sisi', () => {
+  const sides = new Set();
+  for (const lean of [0.08, -0.08]) {
+    const sim = new HorseSim();
+    sim.tap('LH', 0);
+    sim.balance.com.x = lean;
+    sim.startFall();
+    sides.add(sim.fall.rs);
+  }
+  assert.equal(sides.size, 2);
+});
+
+test('hoof tidak berhenti di puncak ayunan', () => {
+  const sim = new HorseSim();
+  sim.tap('LF', 0);
+  const l = sim.legs.LF;
+  let minMid = Infinity;
+  let pz = l.pos.z;
+  for (let i = 0; i < 42; i++) {
+    sim.update(DT);
+    const v = (l.pos.z - pz) / DT;
+    pz = l.pos.z;
+    if (i > 15 && i < 27) minMid = Math.min(minMid, v);
+  }
+  assert.ok(minMid > 0.8, `kecepatan maju di sekitar puncak: ${minMid.toFixed(2)}`);
 });
 
 test('goyah lalu dikoreksi dengan langkah yang benar: pulih seimbang lagi', () => {

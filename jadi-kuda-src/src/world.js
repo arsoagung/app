@@ -304,8 +304,14 @@ export class World {
     this.cam.shake = Math.max(this.cam.shake, a);
   }
 
+  // setelah jatuh, kamera pindah ke sisi yang menghadap perut/kaki supaya jatuhnya terlihat jelas
+  viewFall(rs) {
+    this.cam.azGoal = rs < 0 ? -0.75 : 0.75;
+  }
+
   orbit(dAz, dEl) {
     const c = this.cam;
+    c.azGoal = null;
     c.az += dAz; // putar bebas 360°
     c.el = clamp(c.el + dEl, ...this.camLimits.el);
   }
@@ -324,6 +330,7 @@ export class World {
   }
 
   snapCamera(horse) {
+    this.cam.azGoal = null;
     this.cam.pos.set(horse.x, 0, horse.z);
     this.cam.yaw = horse.yaw;
     this.updateCamera(0.0001, horse, true);
@@ -379,6 +386,12 @@ export class World {
     let dy = horse.yaw - c.yaw;
     dy = Math.atan2(Math.sin(dy), Math.cos(dy));
     c.yaw += dy * (snap ? 1 : 1 - Math.exp(-1.2 * dt));
+
+    if (c.azGoal != null) {
+      let da = c.azGoal - c.az;
+      da = Math.atan2(Math.sin(da), Math.cos(da));
+      c.az += da * (1 - Math.exp(-2.2 * dt));
+    }
 
     // posisi bola: az 0 = tepat di belakang kuda, positif ke sisi kiri (+X), negatif ke sisi kanan
     const ce = Math.cos(c.el);

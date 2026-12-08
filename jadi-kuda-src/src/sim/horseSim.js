@@ -235,7 +235,9 @@ export class HorseSim {
       const l = this.legs[id];
       return { id, contact: l.contact, x: l.local.x, z: l.local.z, over: l.over };
     });
-    this.balance.update(dt, feet, this.body.speed);
+    const lt = this.judge.lastTime;
+    const idle = lt === null || this.time - lt > CFG.stepInterval + CFG.tolerance + 0.35;
+    this.balance.update(dt, feet, this.body.speed, idle);
     this.cause.overlap += this.balance.penAir * dt;
     this.cause.lag += this.balance.penOver * dt;
     this.cause.com += this.balance.penCom * dt;
@@ -390,17 +392,23 @@ export class HorseSim {
     const causeKey = force || (biggest && biggest[1] > 1 ? biggest[0] : 'order');
     // Kuda rebah ke sisi kiri (negatif roll = sisi kanan naik). Kamera default ada di sisi kanan,
     // jadi perut dan kaki yang terlipat tetap terlihat saat kuda tergeletak.
-    const rs = -1;
+    // Arah jatuh mengikuti ke mana badan miring: pergeseran titik berat, momentum ke samping,
+    // dan kaki yang sedang terangkat (sisi itu kehilangan topangan).
+    const bal = this.balance;
+    let lean = bal.com.x + 0.35 * bal.com.vx + 0.6 * this.body.yawVel;
+    for (const id of LEG_IDS) if (!this.legs[id].isGrounded) lean += this.legs[id].side * 0.04;
+    if (Math.abs(lean) < 1e-3) lean = this.legs.LF.side * (Math.sin(this.time * 7.7) > 0 ? 1 : -1);
+    const rs = lean > 0 ? -1 : 1; // rs -1 = rebah ke kiri (+X), rs +1 = rebah ke kanan
     for (const id of LEG_IDS) {
       const l = this.legs[id];
       if (l.phase === 'up') l.beginDown({ x: l.pos.x, z: l.pos.z }, l.yaw); // kaki yang masih terangkat turun saja
     }
-    this.fall = { kind, t: 0, rs, theta: 0, omega: 0.5, bounces: 0, settled: false, settledT: 0, fold: 0, causeKey };
+    this.fall = { kind, t: 0, rs, theta: 0, omega: 0.3 + Math.min(1, Math.abs(lean) * 2) * 0.6, bounces: 0, settled: false, settledT: 0, fold: 0, causeKey };
     this.mode = 'falling';
     this.stumble.active = false;
     this.body.pending *= 0.5;
     this.result = null;
-    this.events.push({ type: 'fall', cause: causeKey });
+    this.events.push({ type: 'fall', cause: causeKey, rs });
   }
 
   updateFall(dt) {
@@ -408,7 +416,7 @@ export class HorseSim {
     if (!f) return;
     f.t += dt;
     if (!f.settled) {
-      f.omega += 6.5 * dt;
+      f.omega += (3.5 + 11 * Math.sin(Math.min(f.theta, 1.2))) * dt; // makin cepat makin miring (guling)
       f.theta += f.omega * dt;
       if (f.theta >= ROLL_MAX) {
         f.theta = ROLL_MAX;

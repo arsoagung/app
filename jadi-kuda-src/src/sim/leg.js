@@ -43,6 +43,7 @@ export class Leg {
     this.rel = { x: 0, z: 0 }; // relatif terhadap home
     this.over = 0; // seberapa jauh melewati zona nyaman
     this.scuffPrev = 0;
+    this.swing = false;
   }
 
   get isGrounded() {
@@ -59,10 +60,12 @@ export class Leg {
     this.startYaw = this.yaw;
     this.target = { x: target.x, z: target.z };
     this.targetYaw = targetYaw;
+    this.swing = true;
   }
 
   // Turun dari posisi sekarang (dipakai saat jatuh: kaki yang masih naik langsung turun).
   beginDown(target, targetYaw) {
+    this.swing = false;
     this.phase = 'down';
     this.state = LegState.LANDING;
     this.t = 0;
@@ -94,8 +97,10 @@ export class Leg {
       const s = Math.min(1, this.t / RISE_T);
       const e = smoothstep(0, 1, s);
       this.pos.y = LIFT_PEAK * Math.sin((Math.PI / 2) * e);
-      this.pos.x = this.start.x + (this.target.x - this.start.x) * 0.5 * e;
-      this.pos.z = this.start.z + (this.target.z - this.start.z) * 0.5 * e;
+      // gerak maju memakai satu kurva halus untuk seluruh ayunan (tanpa berhenti di puncak)
+      const hf = smoothstep(0, 1, (this.t < RISE_T ? this.t : RISE_T) / (RISE_T + DOWN_T));
+      this.pos.x = this.start.x + (this.target.x - this.start.x) * hf;
+      this.pos.z = this.start.z + (this.target.z - this.start.z) * hf;
       this.u = 0.5 * s;
       this.state = s < 0.55 ? LegState.LIFTING : LegState.SWINGING;
       if (s >= 1) {
@@ -108,8 +113,14 @@ export class Leg {
     } else {
       const s = Math.min(1, this.t / DOWN_T);
       const h = smoothstep(0, 1, s);
-      this.pos.x = this.from.x + (this.target.x - this.from.x) * h;
-      this.pos.z = this.from.z + (this.target.z - this.from.z) * h;
+      if (this.swing) {
+        const hf = smoothstep(0, 1, (RISE_T + Math.min(this.t, DOWN_T)) / (RISE_T + DOWN_T));
+        this.pos.x = this.start.x + (this.target.x - this.start.x) * hf;
+        this.pos.z = this.start.z + (this.target.z - this.start.z) * hf;
+      } else {
+        this.pos.x = this.from.x + (this.target.x - this.from.x) * h;
+        this.pos.z = this.from.z + (this.target.z - this.from.z) * h;
+      }
       this.pos.y = this.from.y * Math.cos((Math.PI / 2) * s);
       this.yaw = this.startYaw + (this.targetYaw - this.startYaw) * h;
       this.u = 0.5 + 0.5 * s;

@@ -20,6 +20,8 @@ export const CFG = {
   reach: 0.45, // kaki mendarat segini di depan posisi "home" -> bergeser mundur selama stance
   // Keseimbangan
   recoverRate: num('recover', 0), // pemulihan stabilitas per detik saat diam (0 = tidak pulih sendiri)
+  idleRecover: num('idle', 2.5), // pulih per detik saat berdiri diam di empat kaki
+  tipRate: num('tip', 30), // pengurangan per detik per meter titik berat di luar kaki penopang
   driftBelow: num('driftbelow', 65), // di bawah ini miringnya makin parah kalau tidak dikoreksi
   driftMax: num('driftmax', 2), // batas laju memburuk per detik (supaya masih sempat dikoreksi)
   driftRate: num('drift', 0.07), // laju memburuk per detik, proporsional dengan seberapa jauh di bawah batas

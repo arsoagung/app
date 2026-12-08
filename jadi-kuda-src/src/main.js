@@ -124,6 +124,7 @@ function processEvents() {
         ui.toast('STUMBLE', 'TERSANDUNG', `${LEG_NAME[ev.leg]} kehilangan pijakan`);
         break;
       case 'fall':
+        world.viewFall(ev.rs);
         sfx.fall();
         world.shake(0.6);
         navigator.vibrate?.([60, 40, 90]);
