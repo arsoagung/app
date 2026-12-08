@@ -55,13 +55,13 @@ export class HorseModel {
   // ---------- Build ----------
   build() {
     const coatTex = makeCoatTexture();
-    const coat = new THREE.MeshStandardMaterial({ color: 0xffffff, map: coatTex, roughness: 0.82, metalness: 0 });
-    const coatLight = new THREE.MeshStandardMaterial({ color: 0xa8714a, roughness: 0.85 });
+    const coat = new THREE.MeshStandardMaterial({ color: 0xffffff, map: coatTex, roughness: 0.85, metalness: 0 });
+    const coatLight = new THREE.MeshStandardMaterial({ color: 0xa8714a, roughness: 0.88 });
     const dark = new THREE.MeshStandardMaterial({ color: 0x24160f, roughness: 0.9 });
     const hoofMat = new THREE.MeshStandardMaterial({ color: 0x1b1613, roughness: 0.45, metalness: 0.05 });
     const white = new THREE.MeshStandardMaterial({ color: 0xf4ece0, roughness: 0.85 });
     const eyeMat = new THREE.MeshStandardMaterial({ color: 0x0b0806, roughness: 0.15, metalness: 0.2 });
-    const legLower = new THREE.MeshStandardMaterial({ color: 0x5d3a22, roughness: 0.85 });
+    const legLower = new THREE.MeshStandardMaterial({ color: 0x5d3a22, roughness: 0.88 });
     this.mats = { coat, dark, hoofMat };
 
     const add = (parent, geo, mat, x = 0, y = 0, z = 0) => {
@@ -72,80 +72,87 @@ export class HorseModel {
       parent.add(m);
       return m;
     };
-    const sphere = (r, ws = 20, hs = 14) => new THREE.SphereGeometry(r, ws, hs);
+    const sphere = (r, ws = 18, hs = 12) => new THREE.SphereGeometry(r, ws, hs);
 
     // --- badan ---
     this.body = new THREE.Group();
     this.body.rotation.order = 'ZXY';
     this.root.add(this.body);
 
-    const barrelGeo = new THREE.CapsuleGeometry(0.34, 1.0, 8, 20);
-    barrelGeo.rotateX(Math.PI / 2);
-    const barrel = add(this.body, barrelGeo, coat);
-    barrel.scale.set(1, 1.15, 1);
-    // perut agak terang
-    const belly = add(this.body, sphere(0.3), coatLight, 0, -0.2, 0);
-    belly.scale.set(0.9, 0.55, 2.3);
+    // badan dibangun dari elipsoid low-poly yang saling menyatu (tanpa tonjolan di punggung)
+    const barrel = add(this.body, sphere(0.36, 20, 14), coat);
+    barrel.scale.set(1, 1.1, 2.4);
+    // perut agak terang, naik ke arah pinggang (flank tuck)
+    const belly = add(this.body, sphere(0.3, 16, 10), coatLight, 0, -0.2, 0.04);
+    belly.scale.set(0.85, 0.5, 2.0);
 
     this.chest = new THREE.Group();
     this.chest.position.set(0, 0, 0.55);
     this.chest.rotation.order = 'YXZ';
     this.body.add(this.chest);
-    const chestMesh = add(this.chest, sphere(0.38, 24, 16), coat, 0, 0.0, 0.1);
-    chestMesh.scale.set(0.95, 1.12, 1.05);
-    const withers = add(this.chest, sphere(0.2), coat, 0, 0.37, -0.12);
-    withers.scale.set(0.8, 0.8, 1.5);
+    const chestMesh = add(this.chest, sphere(0.38, 20, 14), coat, 0, -0.02, 0.1);
+    chestMesh.scale.set(0.92, 1.1, 1.02);
+    // punggung depan (withers) landai, menyatu dengan pangkal leher
+    const withers = add(this.chest, sphere(0.2, 16, 10), coat, 0, 0.33, -0.22);
+    withers.scale.set(0.62, 0.4, 2.0);
 
     this.hipG = new THREE.Group();
     this.hipG.position.set(0, 0, -0.58);
     this.hipG.rotation.order = 'YXZ';
     this.body.add(this.hipG);
-    const rump = add(this.hipG, sphere(0.4, 24, 16), coat, 0, 0.03, -0.1);
-    rump.scale.set(0.92, 1.02, 1.0);
+    const rump = add(this.hipG, sphere(0.4, 20, 14), coat, 0, 0.0, -0.08);
+    rump.scale.set(0.9, 0.98, 1.12);
+    // croup melandai ke pangkal ekor
+    const croup = add(this.hipG, sphere(0.2, 16, 10), coat, 0, 0.12, -0.34);
+    croup.scale.set(0.8, 0.62, 1.2);
 
     // --- leher & kepala ---
     this.neck = new THREE.Group();
     this.neck.position.set(0, 0.2, 0.22);
     this.neck.rotation.order = 'YXZ';
     this.chest.add(this.neck);
-    const neckGeo = new THREE.CylinderGeometry(0.1, 0.2, 0.78, 16);
-    neckGeo.translate(0, 0.39, 0);
-    add(this.neck, neckGeo, coat);
-    add(this.neck, sphere(0.2), coat, 0, 0, 0);
-    add(this.neck, sphere(0.105), coat, 0, 0.77, 0);
+    // leher dua segmen melengkung (crest), tebal di pangkal, meruncing ke kepala
+    const neckLowGeo = new THREE.CylinderGeometry(0.15, 0.23, 0.42, 14);
+    neckLowGeo.translate(0, 0.19, 0);
+    add(this.neck, neckLowGeo, coat);
+    const neckUpGeo = new THREE.CylinderGeometry(0.095, 0.15, 0.42, 14);
+    neckUpGeo.translate(0, 0.21, 0);
+    const neckUp = add(this.neck, neckUpGeo, coat, 0, 0.38, 0);
+    neckUp.rotation.x = 0.18;
+    add(this.neck, sphere(0.22, 16, 12), coat, 0, 0.02, -0.02);
+    add(this.neck, sphere(0.1, 16, 12), coat, 0, 0.77, 0.07);
     // surai di sepanjang tengkuk leher
     for (let i = 0; i < 9; i++) {
       const t = i / 8;
       const y = 0.05 + t * 0.74;
-      const rad = 0.2 - (0.2 - 0.1) * t;
-      const tuft = add(this.neck, new THREE.CapsuleGeometry(0.028, 0.1, 4, 6), dark, 0, y, -rad - 0.015);
+      const rad = 0.225 - (0.225 - 0.1) * t;
+      const arch = t > 0.5 ? (t - 0.5) * 0.14 : 0;
+      const tuft = add(this.neck, new THREE.CapsuleGeometry(0.03, 0.1, 4, 6), dark, 0, y, -rad - 0.01 + arch);
       tuft.rotation.set(0.5 + (i % 2) * 0.12, 0, ((i % 3) - 1) * 0.08);
       tuft.userData.baseZ = tuft.rotation.z;
       (this.mane ||= []).push(tuft);
     }
 
     this.head = new THREE.Group(); // frame sejajar badan: +Z depan, +Y atas
-    this.head.position.set(0, 0.77, 0);
+    this.head.position.set(0, 0.77, 0.07);
     this.neck.add(this.head);
-    const skullGeo = new THREE.CapsuleGeometry(0.14, 0.2, 6, 14);
+    // kepala berbentuk baji: tengkorak lebar di belakang, moncong meruncing
+    const skullGeo = new THREE.CylinderGeometry(0.082, 0.155, 0.5, 14);
     skullGeo.rotateX(Math.PI / 2);
-    const skull = add(this.head, skullGeo, coat, 0, 0.0, 0.14);
-    skull.scale.set(0.85, 1.0, 1.0);
-    const muzzleGeo = new THREE.CapsuleGeometry(0.095, 0.16, 6, 12);
-    muzzleGeo.rotateX(Math.PI / 2);
-    add(this.head, muzzleGeo, coat, 0, -0.035, 0.37);
-    add(this.head, sphere(0.095), coatLight, 0, -0.045, 0.47).scale.set(0.95, 0.85, 0.7);
-    const jaw = add(this.head, sphere(0.1), coat, 0, -0.1, 0.2);
-    jaw.scale.set(0.85, 0.9, 1.3);
+    const skull = add(this.head, skullGeo, coat, 0, 0.0, 0.27);
+    skull.scale.set(0.86, 1.0, 1.0);
+    add(this.head, sphere(0.088, 16, 12), coatLight, 0, -0.035, 0.53).scale.set(0.95, 0.8, 0.8);
+    const jaw = add(this.head, sphere(0.115, 16, 12), coat, 0, -0.085, 0.16);
+    jaw.scale.set(0.8, 0.9, 1.25);
     const blazeGeo = new THREE.CapsuleGeometry(0.03, 0.34, 4, 8);
     blazeGeo.rotateX(Math.PI / 2);
-    const blaze = add(this.head, blazeGeo, white, 0, 0.098, 0.3);
+    const blaze = add(this.head, blazeGeo, white, 0, 0.1, 0.3);
     blaze.scale.set(1, 0.5, 1);
     blaze.rotation.x = 0.08;
     for (const s of [-1, 1]) {
-      add(this.head, sphere(0.03, 12, 10), eyeMat, s * 0.108, 0.04, 0.1);
-      add(this.head, sphere(0.018, 8, 8), dark, s * 0.045, -0.04, 0.52);
-      const ear = add(this.head, new THREE.ConeGeometry(0.04, 0.17, 10), coat, s * 0.07, 0.15, -0.0);
+      add(this.head, sphere(0.03, 16, 12), eyeMat, s * 0.1, 0.04, 0.1);
+      add(this.head, sphere(0.018, 14, 10), dark, s * 0.04, -0.035, 0.6);
+      const ear = add(this.head, new THREE.ConeGeometry(0.042, 0.18, 10), coat, s * 0.07, 0.15, -0.0);
       ear.rotation.set(-0.35, 0, -s * 0.22);
       (this.ears ||= []).push(ear);
     }
@@ -168,7 +175,7 @@ export class HorseModel {
       const g = new THREE.CylinderGeometry(rads[i], rads[i + 1], lens[i], 10);
       g.translate(0, -lens[i] / 2, 0);
       add(seg, g, dark);
-      add(seg, sphere(rads[i + 1] * 1.05, 8, 6), dark, 0, -lens[i], 0);
+      add(seg, sphere(rads[i + 1] * 1.05, 14, 10), dark, 0, -lens[i], 0);
       this.tailSegs.push(seg);
       parent = seg;
     }
@@ -193,30 +200,30 @@ export class HorseModel {
 
     const upper = new THREE.Group();
     hip.add(upper);
-    const thick = info.fore ? [0.135, 0.085] : [0.17, 0.09];
+    const thick = info.fore ? [0.125, 0.07] : [0.165, 0.075];
     const upperGeo = new THREE.CylinderGeometry(thick[0], thick[1], GEO.L1, 14);
     upperGeo.translate(0, -GEO.L1 / 2, 0);
     add(upper, upperGeo, coat);
-    add(hip, sphere(info.fore ? 0.19 : 0.22, 16, 12), coat); // bahu / pinggul
+    add(hip, sphere(info.fore ? 0.18 : 0.21, 16, 12), coat); // bahu / pinggul
 
     const knee = new THREE.Group();
     knee.position.y = -GEO.L1;
     upper.add(knee);
-    add(knee, sphere(0.09, 14, 10), legLower);
-    const lowerGeo = new THREE.CylinderGeometry(0.07, 0.05, GEO.L2, 12);
+    add(knee, sphere(0.082, 14, 10), legLower).scale.set(1, 1.1, 1.15);
+    const lowerGeo = new THREE.CylinderGeometry(0.06, 0.044, GEO.L2, 12);
     lowerGeo.translate(0, -GEO.L2 / 2, 0);
     add(knee, lowerGeo, legLower);
     // pita warna pengenal kaki (sama dengan warna tombolnya)
     const bandMat = new THREE.MeshStandardMaterial({ color: info.color, roughness: 0.5, emissive: info.color, emissiveIntensity: 0.18 });
-    add(knee, new THREE.CylinderGeometry(0.063, 0.063, 0.06, 14), bandMat, 0, -GEO.L2 * 0.66, 0);
+    add(knee, new THREE.CylinderGeometry(0.056, 0.056, 0.06, 14), bandMat, 0, -GEO.L2 * 0.66, 0);
 
     const fet = new THREE.Group();
     fet.position.y = -GEO.L2;
     knee.add(fet);
-    add(fet, sphere(0.06, 12, 10), legLower);
-    const pastern = add(fet, new THREE.CapsuleGeometry(0.045, 0.07, 4, 8), legLower, 0, -0.045, 0.03);
+    add(fet, sphere(0.055, 14, 10), legLower);
+    const pastern = add(fet, new THREE.CapsuleGeometry(0.04, 0.07, 4, 8), legLower, 0, -0.045, 0.03);
     pastern.rotation.x = 0.5;
-    const hoofGeo = new THREE.CylinderGeometry(0.062, 0.085, 0.075, 14);
+    const hoofGeo = new THREE.CylinderGeometry(0.06, 0.082, 0.075, 14);
     const hoof = add(fet, hoofGeo, hoofMat, 0, -GEO.hoofH + 0.0375, GEO.hoofFwd);
     hoof.rotation.x = 0.0;
 
