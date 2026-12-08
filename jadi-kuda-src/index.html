@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <!-- Anti-zoom: tanpa pinch/double-tap zoom supaya tap berulang di iPhone tidak merusak game -->
+    <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="format-detection" content="telephone=no" />
+    <meta name="theme-color" content="#14231b" />
+    <link rel="icon" href="data:," />
+    <title>Jadi Kuda</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <div id="app">
+      <div id="stage">
+        <canvas id="gl"></canvas>
+
+        <div id="hud">
+          <div class="row">
+            <div class="pill stats">
+              <div><span class="lbl">Jarak</span><b id="v-dist">0.0 m</b></div>
+              <div><span class="lbl">Langkah</span><b id="v-steps">0</b></div>
+              <div><span class="lbl">Skor</span><b id="v-score">0</b></div>
+            </div>
+            <div class="tools">
+              <button class="tool" id="b-pause" aria-label="Jeda"></button>
+              <button class="tool" id="b-restart" aria-label="Mulai ulang"></button>
+              <button class="tool" id="b-mute" aria-label="Suara"></button>
+            </div>
+          </div>
+          <div class="pill meter">
+            <div class="mrow">
+              <span class="gait" id="v-gait">BERDIRI</span>
+              <span class="mval"><b id="v-stab">100</b><span id="v-level">STABIL</span></span>
+            </div>
+            <div class="track"><div class="fill" id="v-fill"></div></div>
+          </div>
+        </div>
+
+        <div id="toast"><b id="toast-t"></b><span id="toast-s"></span></div>
+      </div>
+
+      <div id="panel">
+        <div id="pad">
+          <button class="leg" data-leg="LF" style="--c: #ff6b57"><i class="dot"></i><span class="name">Depan Kiri</span></button>
+          <button class="leg" data-leg="RF" style="--c: #2ec4b6"><i class="dot"></i><span class="name">Depan Kanan</span></button>
+          <button class="leg" data-leg="LH" style="--c: #ffb703"><i class="dot"></i><span class="name">Belakang Kiri</span></button>
+          <button class="leg" data-leg="RH" style="--c: #8b7bff"><i class="dot"></i><span class="name">Belakang Kanan</span></button>
+        </div>
+      </div>
+
+      <div id="intro" class="overlay">
+        <div class="card pop">
+          <div class="badge"><svg viewBox="0 0 48 48" width="34" height="34" aria-hidden="true"><path d="M11 40V22a13 13 0 0 1 26 0v18h-7.5V22a5.5 5.5 0 0 0-11 0v18z" fill="currentColor"/><circle cx="14.8" cy="33" r="1.7" fill="#f7efdc"/><circle cx="14.8" cy="26" r="1.7" fill="#f7efdc"/><circle cx="33.2" cy="33" r="1.7" fill="#f7efdc"/><circle cx="33.2" cy="26" r="1.7" fill="#f7efdc"/></svg></div>
+          <h1>Jadi Kuda</h1>
+          <p class="lead">Kamu adalah kuda, latihan jalan dulu biar terbiasa.</p>
+          <ol class="how">
+            <li><i>1</i><span>Tap tombol kaki untuk jalan.</span></li>
+            <li><i>2</i><span>Latih dirimu agar seimbang, tidak oleng, dan jangan sampai tersandung.</span></li>
+            <li><i>3</i><span>Jalan sampai 20 meter dan dapatkan sertifikat eligible jadi kuda.</span></li>
+          </ol>
+          <button class="primary" id="b-start"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M7 4.5v15l13-7.5z" fill="currentColor"/></svg><span>MULAI</span></button>
+        </div>
+      </div>
+
+      <div id="pause" class="overlay hidden">
+        <div class="card pop">
+          <h2>Jeda</h2>
+          <button class="primary" id="b-resume">LANJUT</button>
+          <button class="ghost" id="b-restart2">Mulai ulang</button>
+        </div>
+      </div>
+
+      <div id="over" class="overlay sheet">
+        <div class="card pop">
+          <div class="badge" id="o-badge"><svg viewBox="0 0 48 48" width="34" height="34" aria-hidden="true"><path d="M11 40V22a13 13 0 0 1 26 0v18h-7.5V22a5.5 5.5 0 0 0-11 0v18z" fill="currentColor"/><circle cx="14.8" cy="33" r="1.7" fill="#f7efdc"/><circle cx="14.8" cy="26" r="1.7" fill="#f7efdc"/><circle cx="33.2" cy="33" r="1.7" fill="#f7efdc"/><circle cx="33.2" cy="26" r="1.7" fill="#f7efdc"/></svg></div>
+          <div class="eyebrow" id="o-eyebrow">PERINGKAT</div>
+          <h2 id="o-rank">Kamu jatuh</h2>
+          <p id="o-cause" class="cause"></p>
+          <div class="grid">
+            <div><span class="lbl">Skor</span><b id="o-score">0</b></div>
+            <div><span class="lbl">Jarak</span><b id="o-dist">0 m</b></div>
+            <div><span class="lbl">Langkah berhasil</span><b id="o-steps">0</b></div>
+          </div>
+          <button class="primary amber" id="b-cert" hidden>CETAK SERTIFIKAT</button>
+          <button class="primary" id="b-retry">COBA LAGI</button>
+        </div>
+      </div>
+
+      <div id="cert-view" class="overlay hidden">
+        <div class="card pop view">
+          <img id="cert-img" alt="Sertifikat Layak Menjadi Kuda" />
+          <button class="primary" id="b-cert-close">TUTUP</button>
+        </div>
+      </div>
+
+      <div id="cert-pop" class="overlay hidden">
+        <div class="card pop">
+          <div class="eyebrow">SERTIFIKAT</div>
+          <h2>Siapa namamu?</h2>
+          <p class="cause">Satu kata saja, tanpa spasi.</p>
+          <div id="kb-name" class="kb-name"><span id="kb-text"></span><u></u></div>
+          <div id="kb" class="kb"></div>
+          <button class="primary amber" id="b-make" disabled>LIHAT SERTIFIKAT</button>
+          <button class="ghost" id="b-cert-cancel">Batal</button>
+        </div>
+      </div>
+    </div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
