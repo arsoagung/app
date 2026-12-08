@@ -27,14 +27,12 @@ export const submitScore = ({ name, score, time, distance }) =>
 
 export const fetchTop = () => rpc('jadikuda_top', {});
 
-// Teks info peringkat setelah skor dikirim.
-export function rankMessage(r) {
+// Perkiraan peringkat sebelum nama diisi (dihitung dari 10 besar yang ada).
+export function previewMessage(rows, score, time) {
   const n = (v) => Number(v).toLocaleString('id-ID');
-  if (r.improved) {
-    if (r.in_top) return `Skor tercatat. Kamu peringkat #${r.rank}, masuk 10 besar!`;
-    const need = r.cutoff_score != null ? ` 10 besar mulai dari skor ${n(r.cutoff_score)}.` : '';
-    return `Skor tercatat. Peringkat kamu #${r.rank} dari ${r.total}.${need}`;
-  }
-  const where = r.in_top ? `Kamu tetap di 10 besar, peringkat #${r.rank}.` : `Peringkat kamu #${r.rank} dari ${r.total}.`;
-  return `Skor terbaikmu (${n(r.best_score)}) lebih tinggi, jadi tidak diganti. ${where}`;
+  const ahead = rows.filter((r) => r.score > score || (r.score === score && r.time < time)).length;
+  const rank = ahead + 1;
+  if (rows.length < 10 || rank <= 10) return `Dengan skor ${n(score)}, kamu di peringkat #${rank}. Masuk 10 besar!`;
+  const last = rows[rows.length - 1];
+  return `Skor ${n(score)} belum masuk 10 besar. Skor peringkat 10 saat ini ${n(last.score)}.`;
 }

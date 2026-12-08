@@ -27,7 +27,7 @@ export function rankOf(distance, finished = false) {
 }
 
 import { cleanName, prettyName, renderCertificate } from './certificate.js';
-import { submitScore, fetchTop, rankMessage } from './leaderboard.js';
+import { submitScore, fetchTop, previewMessage } from './leaderboard.js';
 
 export const fmtTime = (t = 0) => {
   const s = Math.floor(t);
@@ -204,6 +204,7 @@ export class UI {
       this.certName = '';
       refresh();
       setOpen(true);
+      this.showRankHint();
     });
     click(document.getElementById('b-cert-cancel'), () => setOpen(false));
     click(make, async () => {
@@ -224,7 +225,6 @@ export class UI {
     const lb = document.getElementById('lb');
     const lbList = document.getElementById('lb-list');
     const lbNote = document.getElementById('lb-note');
-    this.lbStatus = document.getElementById('lb-status');
     this.myKey = '';
     click(document.getElementById('b-lb'), async () => {
       lb.classList.remove('hidden');
@@ -260,29 +260,35 @@ export class UI {
     };
   }
 
-  // Kirim skor ke leaderboard (hanya yang finish, setelah sertifikat dibuat).
+  // Di popup nama: gantikan "Satu kata saja..." dengan perkiraan peringkat skor ini.
+  async showRankHint() {
+    const hint = document.getElementById('kb-hint');
+    const base = 'Satu kata saja, tanpa spasi.';
+    hint.textContent = base;
+    const r = this.lastResult;
+    if (!r || !r.finished) return;
+    try {
+      const rows = await fetchTop();
+      if (document.getElementById('cert-pop').classList.contains('hidden')) return;
+      hint.textContent = previewMessage(rows, r.score, r.time);
+    } catch {
+      hint.textContent = base;
+    }
+  }
+
+  // Kirim skor ke leaderboard (hanya yang finish, setelah sertifikat dibuat). Diam-diam; hanya gagal yang diberi tahu.
   async sendScore(name) {
     const r = this.lastResult;
-    const el = this.lbStatus;
-    if (!r || !r.finished) {
-      el.textContent = '';
-      return;
-    }
+    if (!r || !r.finished) return;
     const key = `${name.toLowerCase()}|${r.score}|${r.time}`;
     this.myKey = name.toLowerCase();
-    if (this.sentKey === key && this.sentMsg) {
-      el.textContent = this.sentMsg;
-      return;
-    }
-    el.textContent = 'Mencatat skor…';
+    if (this.sentKey === key) return;
     try {
-      const res = await submitScore({ name, score: r.score, time: r.time, distance: r.distance });
+      await submitScore({ name, score: r.score, time: r.time, distance: r.distance });
       this.sentKey = key;
-      this.sentMsg = rankMessage(res);
-      el.textContent = this.sentMsg;
     } catch {
       this.sentKey = '';
-      el.textContent = 'Skor belum bisa dicatat (koneksi bermasalah). Buat sertifikat lagi untuk mencoba ulang.';
+      this.toast('BAD', 'Skor belum tercatat', 'Koneksi bermasalah. Buat sertifikat lagi untuk mencoba ulang.', true);
     }
   }
 
