@@ -1,12 +1,15 @@
 // Efek suara sintetis (Web Audio API) — tanpa file aset.
 // Suara hoof dipicu event landing tiap kaki, bukan loop acak.
 const KEY = 'hs4l.mute';
+// [offset, durasi] tiap klip di sfx/kuda.mp3
+const AMBIENT_CLIPS = [[0, 1.31], [1.71, 2.08], [4.19, 1.44], [6.03, 0.39], [6.82, 1.6], [8.82, 1.67], [10.89, 0.84], [12.13, 1.54], [14.07, 1.45], [15.92, 1.71]];
 
 export class Sfx {
   constructor() {
     this.ctx = null;
     this.master = null;
     this.noise = null;
+    this.clips = null;
     this.muted = false;
     try {
       this.muted = localStorage.getItem(KEY) === '1';
@@ -100,6 +103,38 @@ export class Sfx {
       /* ignore */
     }
     if (this.master) this.master.gain.setTargetAtTime(m ? 0 : 0.9, this.ctx.currentTime, 0.02);
+  }
+
+  // --- ambient: suara kuda NPC dari satu file berisi beberapa klip ---
+  async loadAmbient() {
+    if (this.clips || this._loading || !this.ctx) return;
+    this._loading = true;
+    try {
+      const res = await fetch('./sfx/kuda.mp3');
+      const buf = await this.ctx.decodeAudioData(await res.arrayBuffer());
+      this.clips = buf;
+    } catch {
+      /* tanpa ambient pun tidak masalah */
+    }
+    this._loading = false;
+  }
+
+  // dist 0..1 (jauh), pan -1..1
+  ambient(pan = 0, dist = 0.5) {
+    if (!this.ready || !this.clips) return;
+    const [off, dur] = AMBIENT_CLIPS[Math.floor(Math.random() * AMBIENT_CLIPS.length)];
+    const c = this.ctx;
+    const src = c.createBufferSource();
+    src.buffer = this.clips;
+    src.playbackRate.value = 0.94 + Math.random() * 0.14;
+    const lp = c.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.value = 2600 - dist * 1200;
+    const g = this._out(pan);
+    g.gain.value = 0.34 * (1 - dist * 0.55);
+    src.connect(lp);
+    lp.connect(g);
+    src.start(c.currentTime, off, dur);
   }
 
   get ready() {

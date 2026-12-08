@@ -42,6 +42,8 @@ const handlers = {
   start() {
     sfx.unlock();
     game.started = true;
+    sfx.loadAmbient();
+    game.nextAmb = performance.now() / 1000 + 6 + Math.random() * 8;
     ui.hideIntro();
     sfx.snort();
   },
@@ -246,6 +248,17 @@ function frame(now) {
   processEvents();
   horse.update(sim, dt);
   for (const n of npcs) n.update(now / 1000, dt);
+  if (game.started && !game.paused && now / 1000 > (game.nextAmb || Infinity)) {
+    game.nextAmb = now / 1000 + 12 + Math.random() * 18;
+    const vis = npcs.filter((n) => n.root?.visible !== false);
+    const n = vis[Math.floor(Math.random() * vis.length)];
+    if (n) {
+      const b = n.sim.body;
+      const dx = b.x - sim.body.x;
+      const dz = b.z - sim.body.z;
+      sfx.ambient(Math.max(-1, Math.min(1, dx / 12)), Math.min(1, Math.hypot(dx, dz) / 30));
+    }
+  }
   world.update(dt, sim.body, now / 1000);
   ui.update(sim);
   renderer.render(world.scene, world.camera);

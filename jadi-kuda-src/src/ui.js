@@ -34,8 +34,23 @@ export const fmtTime = (t = 0) => {
   return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
 };
 
+const GREET = {
+  pagi: ['Selamat Pagi, Calon Kuda!', 'Pagi, Kuda Pemula!', 'Pagi-pagi sudah mau jadi kuda?'],
+  siang: ['Selamat Siang, Calon Kuda!', 'Siang Bolong, Siap Meringkik?', 'Siang, Kuda Baru!'],
+  sore: ['Selamat Sore, Calon Kuda!', 'Sore-sore Enaknya Jadi Kuda', 'Sore, Kuda Pemula!'],
+  malam: ['Selamat Malam, Calon Kuda!', 'Malam-malam Kok Jadi Kuda?', 'Kuda Insomnia, Selamat Datang!'],
+};
+function greeting() {
+  const h = new Date().getHours();
+  const k = h >= 4 && h < 11 ? 'pagi' : h < 15 ? 'siang' : h < 18 ? 'sore' : 'malam';
+  const a = GREET[k];
+  return a[Math.floor(Math.random() * a.length)];
+}
+
 export class UI {
   constructor(h) {
+    const gr = document.getElementById('greet');
+    if (gr) gr.textContent = greeting();
     this.h = h;
     const $ = (id) => document.getElementById(id);
     this.el = {
