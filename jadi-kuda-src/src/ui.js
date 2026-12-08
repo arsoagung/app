@@ -45,9 +45,6 @@ const FACTS = [
   'Kuda berjalan dengan pola empat ketukan: belakang kiri, depan kiri, belakang kanan, depan kanan. Persis urutan yang baru kamu mainkan.',
   'Saat berjalan, kuda selalu punya minimal dua kaki di tanah. Makanya jalan santai jauh lebih stabil daripada lari.',
   'Kuda mengangguk-angguk saat berjalan. Gerakan kepala dan leher itu membantunya menjaga keseimbangan.',
-  'Tiap kaki kuda berujung satu jari saja. Kukunya adalah kuku jari tengah yang membesar.',
-  'Bagian kaki kuda di bawah lutut isinya tulang dan tendon, hampir tanpa otot. Ringan, hemat tenaga, dan cepat diayun.',
-  'Kuda bisa tidur sambil berdiri. Sendi kakinya punya sistem kunci yang menahan badan tanpa banyak tenaga.',
   'Kecepatan jalan kuda sekitar 6 km/jam. Ritmenya tetap, itulah sebabnya timing langkahmu tadi penting.',
   'Kuda punya empat gaya jalan utama: walk, trot, canter, dan gallop. Kamu baru menaklukkan yang paling pelan.',
 ];
