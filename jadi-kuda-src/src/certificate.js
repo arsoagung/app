@@ -4,12 +4,27 @@ const NAME_BOX = { cx: 527, y: 798, maxW: 680 }; // area kotak "Dengan ini menya
 export const cleanName = (v) => v.replace(/[^\p{L}]/gu, '').slice(0, 14);
 export const prettyName = (v) => (v ? v[0].toUpperCase() + v.slice(1).toLowerCase() : v);
 
-export async function makeCertificate(raw) {
+// Template 2 MB dimuat di latar belakang selama bermain, supaya saat submit nama tidak menunggu.
+let tplPromise = null;
+export function preloadCertificate() {
+  if (!tplPromise) {
+    const img = new Image();
+    img.src = './sertifikat.png';
+    tplPromise = img.decode().then(() => img);
+    tplPromise.catch(() => (tplPromise = null));
+  }
+  return tplPromise;
+}
+
+export async function drawCertificate(raw, target) {
   const name = prettyName(raw);
-  const img = new Image();
-  img.src = './sertifikat.png';
-  await img.decode();
-  const c = document.createElement('canvas');
+  const img = await preloadCertificate();
+  try {
+    await document.fonts?.load('800 40px "Plus Jakarta Sans"');
+  } catch {
+    /* pakai font cadangan */
+  }
+  const c = target;
   c.width = img.naturalWidth;
   c.height = img.naturalHeight;
   const g = c.getContext('2d');
@@ -26,11 +41,8 @@ export async function makeCertificate(raw) {
   g.textAlign = 'center';
   g.textBaseline = 'alphabetic';
   g.fillText(name, NAME_BOX.cx * k, NAME_BOX.y * k);
-  return new Promise((res) => c.toBlob(res, 'image/png'));
+  return c;
 }
 
-// Menampilkan sertifikat di layar (tanpa download). Return object URL gambar.
-export async function renderCertificate(name) {
-  const blob = await makeCertificate(name);
-  return URL.createObjectURL(blob);
-}
+// Menggambar sertifikat langsung ke canvas (tanpa encode PNG/JPEG yang lambat).
+export const renderCertificate = (name, canvas) => drawCertificate(name, canvas);

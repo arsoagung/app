@@ -573,7 +573,7 @@ h2 { font-size: 26px; }
 .kb button.wide { max-width: 52px; flex: 1.5 1 0; background: #e8dcc2; }
 
 .card.view { padding: 18px; margin-top: 0; max-width: 420px; }
-.card.view img { display: block; width: 100%; max-height: calc(100dvh - 250px); object-fit: contain; border-radius: 12px; margin-bottom: 14px; }
+.card.view img, .card.view canvas { display: block; width: 100%; max-height: calc(100dvh - 250px); object-fit: contain; border-radius: 12px; margin-bottom: 14px; }
 #h-badge svg { width: 30px; height: 30px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 #h-badge { background: #ffb703; color: #7a1f14; }
 

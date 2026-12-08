@@ -26,7 +26,7 @@ export function rankOf(distance, finished = false) {
   return 'Kamu belum siap jadi kuda!';
 }
 
-import { cleanName, prettyName, renderCertificate } from './certificate.js';
+import { cleanName, prettyName, preloadCertificate, renderCertificate } from './certificate.js';
 import { submitScore, fetchTop, previewMessage } from './leaderboard.js';
 
 export const fmtTime = (t = 0) => {
@@ -210,7 +210,11 @@ export class UI {
       kb.appendChild(d);
     }
     const view = document.getElementById('cert-view');
-    click(document.getElementById('b-cert-close'), () => view.classList.add('hidden'));
+    click(document.getElementById('b-cert-close'), () => {
+      view.classList.add('hidden');
+      this.h.restart();
+    });
+    setTimeout(() => preloadCertificate().catch(() => {}), 2500);
     const setOpen = (o) => {
       this.certOpen = o;
       pop.classList.toggle('hidden', !o);
@@ -226,9 +230,7 @@ export class UI {
       if (!this.certName) return;
       make.disabled = true;
       try {
-        const img = document.getElementById('cert-img');
-        if (img.src.startsWith('blob:')) URL.revokeObjectURL(img.src);
-        img.src = await renderCertificate(this.certName);
+        await renderCertificate(this.certName, document.getElementById('cert-img'));
         setOpen(false);
         view.classList.remove('hidden');
         this.sendScore(this.certName);
