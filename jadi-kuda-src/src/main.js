@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { HorseSim } from './sim/horseSim.js';
 import { HorseModel } from './horseModel.js';
+import { createNpcHorses } from './npcHorses.js';
 import { World } from './world.js';
 import { Sfx } from './audio.js';
 import { UI } from './ui.js';
@@ -23,6 +24,7 @@ const world = new World(renderer);
 const sim = new HorseSim();
 const horse = new HorseModel();
 world.scene.add(horse.root);
+const npcs = createNpcHorses(world.scene);
 const sfx = new Sfx();
 const confetti = new Confetti(stage);
 
@@ -242,6 +244,7 @@ function frame(now) {
 
   processEvents();
   horse.update(sim, dt);
+  for (const n of npcs) n.update(now / 1000, dt);
   world.update(dt, sim.body, now / 1000);
   ui.update(sim);
   renderer.render(world.scene, world.camera);
@@ -251,4 +254,4 @@ world.snapCamera(sim.body);
 requestAnimationFrame(frame);
 
 // Untuk debugging / tes otomatis di browser: buka dengan ?debug
-if (CFG.debug) window.__game = { sim, world, horse, CFG, LEG_INFO, handlers };
+if (CFG.debug) window.__game = { sim, world, horse, npcs, ui, CFG, LEG_INFO, handlers };

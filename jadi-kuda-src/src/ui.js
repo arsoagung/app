@@ -27,6 +27,7 @@ export function rankOf(distance, finished = false) {
 }
 
 import { cleanName, prettyName, renderCertificate } from './certificate.js';
+import { submitScore, fetchTop, rankMessage } from './leaderboard.js';
 
 export const fmtTime = (t = 0) => {
   const s = Math.floor(t);
@@ -214,16 +215,75 @@ export class UI {
         img.src = await renderCertificate(this.certName);
         setOpen(false);
         view.classList.remove('hidden');
+        this.sendScore(this.certName);
       } finally {
         refresh();
       }
     });
+    // ---- leaderboard ----
+    const lb = document.getElementById('lb');
+    const lbList = document.getElementById('lb-list');
+    const lbNote = document.getElementById('lb-note');
+    this.lbStatus = document.getElementById('lb-status');
+    this.myKey = '';
+    click(document.getElementById('b-lb'), async () => {
+      lb.classList.remove('hidden');
+      lbList.textContent = '';
+      lbNote.textContent = 'Memuat…';
+      try {
+        const rows = await fetchTop();
+        lbList.textContent = '';
+        rows.forEach((r) => {
+          const li = document.createElement('li');
+          if (r.key === this.myKey) li.className = 'me';
+          const rk = document.createElement('i');
+          rk.textContent = r.rank;
+          const nm = document.createElement('span');
+          nm.textContent = r.name;
+          const sc = document.createElement('b');
+          sc.textContent = Number(r.score).toLocaleString('id-ID');
+          li.append(rk, nm, sc);
+          lbList.appendChild(li);
+        });
+        lbNote.textContent = rows.length ? '' : 'Belum ada yang tercatat. Jadilah yang pertama!';
+      } catch {
+        lbNote.textContent = 'Leaderboard belum bisa dimuat. Cek koneksimu lalu coba lagi.';
+      }
+    });
+    click(document.getElementById('b-lb-close'), () => lb.classList.add('hidden'));
+
     this.certKey = (e) => {
       if (e.key === 'Escape') return setOpen(false);
       if (e.key === 'Enter') return make.click();
       if (e.key === 'Backspace') return press('<');
       if (/^\p{L}$/u.test(e.key)) press(e.key);
     };
+  }
+
+  // Kirim skor ke leaderboard (hanya yang finish, setelah sertifikat dibuat).
+  async sendScore(name) {
+    const r = this.lastResult;
+    const el = this.lbStatus;
+    if (!r || !r.finished) {
+      el.textContent = '';
+      return;
+    }
+    const key = `${name.toLowerCase()}|${r.score}|${r.time}`;
+    this.myKey = name.toLowerCase();
+    if (this.sentKey === key && this.sentMsg) {
+      el.textContent = this.sentMsg;
+      return;
+    }
+    el.textContent = 'Mencatat skor…';
+    try {
+      const res = await submitScore({ name, score: r.score, time: r.time, distance: r.distance });
+      this.sentKey = key;
+      this.sentMsg = rankMessage(res);
+      el.textContent = this.sentMsg;
+    } catch {
+      this.sentKey = '';
+      el.textContent = 'Skor belum bisa dicatat (koneksi bermasalah). Buat sertifikat lagi untuk mencoba ulang.';
+    }
   }
 
   // ---------- Feedback ----------
@@ -272,6 +332,7 @@ export class UI {
     $('o-dist').textContent = `${r.distance.toFixed(1)} m`;
     $('o-time').textContent = fmtTime(r.time);
     $('o-steps').textContent = r.steps;
+    this.lastResult = r;
     document.getElementById('b-cert').hidden = !r.finished;
     this.el.over.classList.toggle('win', !!r.finished);
     this.el.over.classList.add('show');

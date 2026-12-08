@@ -14,8 +14,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
-    <script type="module" crossorigin src="./assets/index-CsyWsLFm.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-B3mEWoP-.css">
+    <script type="module" crossorigin src="./assets/index-96UeWeK3.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-DrfnVl8k.css">
   </head>
   <body>
     <div id="app">
@@ -113,7 +113,20 @@
       <div id="cert-view" class="overlay hidden">
         <div class="card pop view">
           <img id="cert-img" alt="Sertifikat Layak Menjadi Kuda" />
+          <p id="lb-status" class="cause lbs"></p>
+          <button class="primary amber" id="b-lb"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3M12 14v3M8.5 20h7M10 17h4v3h-4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>LIHAT LEADERBOARD</span></button>
           <button class="primary" id="b-cert-close">TUTUP</button>
+        </div>
+      </div>
+
+      <div id="lb" class="overlay hidden">
+        <div class="card pop">
+          <div class="badge trophy"><svg viewBox="0 0 24 24" width="34" height="34" aria-hidden="true"><path d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3M12 14v3M8.5 20h7M10 17h4v3h-4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+          <div class="eyebrow">LEADERBOARD</div>
+          <h2>10 Besar</h2>
+          <ol id="lb-list" class="lb-list"></ol>
+          <p id="lb-note" class="cause lbs"></p>
+          <button class="primary" id="b-lb-close">TUTUP</button>
         </div>
       </div>
 

@@ -573,6 +573,29 @@ h2 { font-size: 26px; }
 .kb button.wide { max-width: 52px; flex: 1.5 1 0; background: #e8dcc2; }
 
 .card.view { padding: 18px; margin-top: 0; max-width: 420px; }
-.card.view img { display: block; width: 100%; max-height: calc(100dvh - 190px); object-fit: contain; border-radius: 12px; margin-bottom: 14px; }
+.card.view img { display: block; width: 100%; max-height: calc(100dvh - 340px); object-fit: contain; border-radius: 12px; margin-bottom: 14px; }
 #h-badge svg { width: 30px; height: 30px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 #h-badge { background: #ffb703; color: #7a1f14; }
+
+/* leaderboard */
+.lbs { text-align: center; min-height: 1.4em; margin: 0 0 12px; }
+.card.view .lbs { margin: -4px 0 12px; font-size: 13px; }
+.card.view .primary + .primary { margin-top: 12px; }
+.badge.trophy { background: #ffb703; color: #5a3d00; }
+.lb-list { list-style: none; margin: 12px 0 10px; padding: 0; display: grid; gap: 6px; }
+.lb-list li {
+  display: grid;
+  grid-template-columns: 30px 1fr auto;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  border-radius: 14px;
+  background: rgba(0, 0, 0, 0.05);
+  text-align: left;
+  font-size: 16px;
+  font-weight: 700;
+}
+.lb-list li i { font-style: normal; opacity: 0.55; font-variant-numeric: tabular-nums; }
+.lb-list li b { font-variant-numeric: tabular-nums; }
+.lb-list li:nth-child(1) i { color: #c98a00; opacity: 1; }
+.lb-list li.me { background: #ffe29a; }
