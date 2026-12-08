@@ -74,6 +74,7 @@ const handlers = {
   },
   restart() {
     sim.reset();
+    npcs.shuffle();
     game.paused = false;
     game.hint = false;
     ui.setHint(false);

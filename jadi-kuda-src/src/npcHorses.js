@@ -17,12 +17,8 @@ function cycle(t, up, down, trans = 1.4) {
 const wob = (t, f, ph = 0) => Math.sin(t * f + ph) * 0.6 + Math.sin(t * f * 2.3 + ph * 1.7) * 0.4;
 
 export class NpcHorse {
-  constructor({ x, z, yaw, kind = 'stand', phase = 0, tint = [1, 1, 1], look = 0 }) {
-    this.kind = kind;
-    this.phase = phase;
-    this.look = look; // arah pandang (rad) relatif badan untuk 'chat'
+  constructor() {
     this.model = new HorseModel();
-    this.model.mats.coat.color.setRGB(tint[0], tint[1], tint[2]);
     for (const id of LEG_IDS) {
       const b = this.model.legs[id].band;
       b.color.set(0x5d3a22);
@@ -30,7 +26,7 @@ export class NpcHorse {
     }
     this.sim = {
       time: 0,
-      body: { x, z, yaw, speed: 0, yawVel: 0 },
+      body: { x: 0, z: 0, yaw: 0, speed: 0, yawVel: 0 },
       stumble: { active: false, leg: null },
       pose: {
         bodyX: 0, bodyY: GEO.bodyY, roll: 0, pitch: 0, yawOff: 0,
@@ -40,20 +36,26 @@ export class NpcHorse {
       },
       legs: {},
     };
+    for (const id of LEG_IDS) this.sim.legs[id] = { id, pos: { x: 0, y: 0, z: 0 }, rel: { x: 0, z: 0 }, yaw: 0, isGrounded: true, u: 0 };
+  }
+
+  // (Re)tempatkan kuda ini: dipakai tiap sesi baru supaya posisinya acak.
+  setup({ x, z, yaw, kind = 'stand', phase = 0, tint = [1, 1, 1], look = 0 }) {
+    this.kind = kind;
+    this.phase = phase;
+    this.look = look; // arah pandang (rad) relatif badan untuk 'chat'
+    this.model.mats.coat.color.setRGB(tint[0], tint[1], tint[2]);
+    Object.assign(this.sim.body, { x, z, yaw });
     const sy = Math.sin(yaw);
     const cy = Math.cos(yaw);
     for (const id of LEG_IDS) {
       const info = LEG_INFO[id];
       const lx = info.side * GEO.footX;
       const lz = info.fore ? GEO.foreZ : GEO.hindZ;
-      this.sim.legs[id] = {
-        id,
-        pos: { x: x + lx * cy + lz * sy, y: 0, z: z - lx * sy + lz * cy },
-        rel: { x: 0, z: 0 },
-        yaw,
-        isGrounded: true,
-        u: 0,
-      };
+      const L = this.sim.legs[id];
+      L.pos.x = x + lx * cy + lz * sy;
+      L.pos.z = z - lx * sy + lz * cy;
+      L.yaw = yaw;
     }
     this.model.update(this.sim, 0.016);
   }
@@ -113,16 +115,53 @@ export class NpcHorse {
   }
 }
 
-// Posisi tersebar di kiri-kanan jalur, jangan terlalu ramai.
+const TINTS = [
+  [0.5, 0.48, 0.5], [1, 0.86, 0.74], [0.78, 0.74, 0.7], [1, 1, 1], [0.7, 0.66, 0.64], [0.9, 0.78, 0.7],
+];
+const rr = (a, b) => a + Math.random() * (b - a);
+const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+
+// Susunan acak tiap sesi: 4-5 kuda tersebar di kiri-kanan jalur (jangan terlalu ramai).
+function randomLayout() {
+  const count = Math.random() < 0.5 ? 4 : 5;
+  const withPair = Math.random() < 0.85;
+  const groups = []; // tiap grup butuh satu "slot" z
+  if (withPair) groups.push('pair');
+  while (groups.length + (withPair ? 1 : 0) < count) groups.push('single');
+  // slot z berjarak min 5 m (coba acak; kalau gagal, turunkan syarat)
+  const slots = [];
+  for (let tries = 0; slots.length < groups.length && tries < 200; tries++) {
+    const z = rr(5, 31);
+    if (slots.every((q) => Math.abs(q.z - z) > (tries < 150 ? 5 : 3))) slots.push({ z, side: Math.random() < 0.5 ? -1 : 1 });
+  }
+  while (slots.length < groups.length) slots.push({ z: rr(5, 31), side: pick([-1, 1]) });
+  const tints = [...TINTS].sort(() => Math.random() - 0.5);
+  const defs = [];
+  groups.forEach((g, i) => {
+    const { z, side } = slots[i];
+    const ax = side * rr(6.5, 12.5);
+    if (g === 'pair') {
+      const gap = rr(3.1, 3.7);
+      defs.push({ x: ax + gap / 2, z: z + rr(-0.3, 0.3), yaw: -Math.PI / 2 + rr(-0.15, 0.25), kind: 'chat', look: 0.25, phase: rr(0, 20), tint: tints.pop() });
+      defs.push({ x: ax - gap / 2, z: z + rr(-0.3, 0.3), yaw: Math.PI / 2 + rr(-0.25, 0.15), kind: 'chat', look: -0.22, phase: rr(0, 20), tint: tints.pop() });
+    } else {
+      defs.push({ x: ax, z, yaw: rr(-Math.PI, Math.PI), kind: Math.random() < 0.65 ? 'graze' : 'stand', phase: rr(0, 20), tint: tints.pop() });
+    }
+  });
+  return defs;
+}
+
 export function createNpcHorses(scene) {
-  const defs = [
-    { x: -8.5, z: 8, yaw: 0.9, kind: 'graze', phase: 0, tint: [0.5, 0.48, 0.5] },
-    { x: 10.2, z: 14.6, yaw: -Math.PI / 2 + 0.12, kind: 'chat', phase: 3.1, tint: [1, 0.86, 0.74], look: 0.25 },
-    { x: 6.8, z: 14.3, yaw: Math.PI / 2 - 0.1, kind: 'chat', phase: 1.7, tint: [0.78, 0.74, 0.7], look: -0.22 },
-    { x: -12, z: 21, yaw: -0.5, kind: 'graze', phase: 6.5, tint: [1, 1, 1] },
-    { x: 11.5, z: 29, yaw: -2.3, kind: 'stand', phase: 4.2, tint: [0.7, 0.66, 0.64] },
-  ];
-  const list = defs.map((d) => new NpcHorse(d));
+  const list = [0, 1, 2, 3, 4].map(() => new NpcHorse());
   for (const h of list) scene.add(h.root);
+  // dipanggil tiap sesi baru
+  list.shuffle = () => {
+    const defs = randomLayout();
+    list.forEach((h, i) => {
+      h.root.visible = i < defs.length;
+      if (i < defs.length) h.setup(defs[i]);
+    });
+  };
+  list.shuffle();
   return list;
 }
