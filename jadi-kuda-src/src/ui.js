@@ -41,6 +41,19 @@ const GREET = {
   malam: ['Selamat Malam, Calon Kuda!', 'Malam-malam Kok Jadi Kuda?', 'Kuda Insomnia, Selamat Datang!'],
 };
 const FALLS = ['Keserimpet!', 'Nyusruk!', 'Gdeblug!', 'Tersungkur!', 'Kesandung!', 'Kejungkel!', 'Nggedeblak!', 'Nyungsep!'];
+const FACTS = [
+  'Kuda berjalan dengan pola empat ketukan: belakang kiri, depan kiri, belakang kanan, depan kanan. Persis urutan yang baru kamu mainkan.',
+  'Saat berjalan, kuda selalu punya minimal dua kaki di tanah. Makanya jalan santai jauh lebih stabil daripada lari.',
+  'Kuda mengangguk-angguk saat berjalan. Gerakan kepala dan leher itu membantunya menjaga keseimbangan.',
+  'Tiap kaki kuda berujung satu jari saja. Kukunya adalah kuku jari tengah yang membesar.',
+  'Bagian kaki kuda di bawah lutut isinya tulang dan tendon, hampir tanpa otot. Ringan, hemat tenaga, dan cepat diayun.',
+  'Kuda bisa tidur sambil berdiri. Sendi kakinya punya sistem kunci yang menahan badan tanpa banyak tenaga.',
+  'Kecepatan jalan kuda sekitar 6 km/jam. Ritmenya tetap, itulah sebabnya timing langkahmu tadi penting.',
+  'Kuda punya empat gaya jalan utama: walk, trot, canter, dan gallop. Kamu baru menaklukkan yang paling pelan.',
+];
+function pickFact() {
+  return FACTS[Math.floor(Math.random() * FACTS.length)];
+}
 function greeting() {
   const h = new Date().getHours();
   const k = h >= 4 && h < 11 ? 'pagi' : h < 15 ? 'siang' : h < 18 ? 'sore' : 'malam';
@@ -356,6 +369,9 @@ export class UI {
     $('o-dist').textContent = `${r.distance.toFixed(1)} m`;
     $('o-time').textContent = fmtTime(r.time);
     $('o-steps').textContent = r.steps;
+    const fyi = $('o-fyi');
+    fyi.hidden = !r.finished;
+    if (r.finished) fyi.innerHTML = `<b>FYI:</b> ${pickFact()}`;
     this.lastResult = r;
     document.getElementById('b-cert').hidden = !r.finished;
     this.el.over.classList.toggle('win', !!r.finished);

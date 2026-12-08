@@ -454,6 +454,17 @@ h2 { font-size: 26px; }
   line-height: 1.4;
   opacity: 0.85;
 }
+.fyi {
+  margin: -4px 0 16px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(255, 183, 3, 0.18);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.45;
+  text-align: left;
+}
+.fyi b { font-weight: 800; }
 .grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
