@@ -40,6 +40,7 @@ const GREET = {
   sore: ['Selamat Sore, Calon Kuda!', 'Sore-sore Enaknya Jadi Kuda', 'Sore, Kuda Pemula!'],
   malam: ['Selamat Malam, Calon Kuda!', 'Malam-malam Kok Jadi Kuda?', 'Kuda Insomnia, Selamat Datang!'],
 };
+const FALLS = ['Keserimpet!', 'Nyusruk!', 'Gdeblug!', 'Tersungkur!', 'Kesandung!', 'Kejungkel!', 'Nggedeblak!', 'Nyungsep!'];
 function greeting() {
   const h = new Date().getHours();
   const k = h >= 4 && h < 11 ? 'pagi' : h < 15 ? 'siang' : h < 18 ? 'sore' : 'malam';
@@ -349,7 +350,7 @@ export class UI {
   showResult(r) {
     const $ = (id) => document.getElementById(id);
     $('o-rank').textContent = rankOf(r.distance, r.finished);
-    $('o-eyebrow').textContent = r.finished ? 'SELAMAT' : 'PERINGKAT';
+    $('o-eyebrow').textContent = r.finished ? 'SELAMAT' : FALLS[Math.floor(Math.random() * FALLS.length)];
     $('o-cause').textContent = r.cause;
     $('o-score').textContent = r.score.toLocaleString('id-ID');
     $('o-dist').textContent = `${r.distance.toFixed(1)} m`;
