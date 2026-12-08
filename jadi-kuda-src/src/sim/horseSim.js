@@ -77,7 +77,7 @@ export class HorseSim {
     this.balance.trot = false;
     this.time = 0;
     this.body = { x: 0, z: 0, yaw: 0, yawVel: 0, pending: 0, speed: 0 };
-    this.stats = { steps: 0, okSteps: 0, perfect: 0, good: 0, bad: 0, distance: 0, score: 0, streak: 0, bestStreak: 0 };
+    this.stats = { steps: 0, okSteps: 0, perfect: 0, good: 0, bad: 0, distance: 0, time: 0, score: 0, streak: 0, bestStreak: 0 };
     this.recentMistakes = 0;
     this.cause = { order: 0, timing: 0, overlap: 0, lag: 0, com: 0 };
     this.run = { group: null, n: 0 }; // berapa langkah beruntun hanya oleh kaki depan / hanya kaki belakang
@@ -245,6 +245,7 @@ export class HorseSim {
     }
 
     if (this.mode === 'playing') {
+      if (this.stats.steps > 0) this.stats.time += dt;
       this.updateCourse();
       const S = this.balance.S;
       if (this.stumble.cool > 0) this.stumble.cool -= dt;
@@ -441,6 +442,7 @@ export class HorseSim {
       steps: st.okSteps,
       totalSteps: st.steps,
       distance: st.distance,
+      time: st.time,
       cause: won ? 'Kamu berhasil jalan sejauh 20 meter tanpa jatuh.' : CAUSE_TEXT[this.fall.causeKey],
       causeKey: won ? null : this.fall.causeKey,
       bestStreak: st.bestStreak,

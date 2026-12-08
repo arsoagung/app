@@ -61,9 +61,10 @@ const test = (name, fn) => {
 
 console.log('Horse sim tests');
 
-test('berdiri tanpa input: stabil 100, tidak bergerak', () => {
+test('berdiri tanpa input: stabil 100, tidak bergerak, timer belum jalan', () => {
   const sim = new HorseSim();
   for (let i = 0; i < 600; i++) sim.update(DT);
+  assert.equal(sim.stats.time, 0);
   assert.equal(Math.round(sim.balance.S), 100);
   assert.equal(sim.body.z, 0);
   assert.equal(sim.mode, 'ready');
@@ -337,6 +338,7 @@ test('hasil selamat: finished true, jarak >= 20 m', () => {
   assert.equal(sim.mode, 'finished');
   assert.ok(sim.result.finished);
   assert.ok(sim.result.distance >= 20);
+  assert.ok(sim.result.time > 20 && sim.result.time < 200, `waktu ${sim.result.time}`);
 });
 
 test('tidak bisa tap setelah finish; jatuh di 10-20 m punya jarak > 10', () => {

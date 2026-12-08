@@ -70,12 +70,6 @@ const handlers = {
     game.paused = false;
     ui.setHint(false);
   },
-  togglePause() {
-    if (game.hint) return handlers.closeHint();
-    if (!game.started || sim.mode === 'fallen') return;
-    game.paused = !game.paused;
-    ui.setPaused(game.paused);
-  },
   restart() {
     sim.reset();
     game.paused = false;
@@ -84,7 +78,6 @@ const handlers = {
     game.acc = 0;
     game.lastLevel = 'stable';
     game.wasLow = false;
-    ui.setPaused(false);
     ui.hideResult();
     confetti.clear();
     if (!game.started) return;
@@ -230,9 +223,7 @@ ro.observe(document.getElementById('panel'));
 ro.observe(document.getElementById('hud'));
 resize();
 
-document.addEventListener('visibilitychange', () => {
-  if (document.hidden && game.started && !game.paused && sim.mode !== 'fallen') handlers.togglePause();
-});
+// Tab disembunyikan: browser menghentikan frame, dt dibatasi 0.1 s, jadi game & timer ikut berhenti sendiri.
 
 // ---------- Loop ----------
 let last = performance.now();

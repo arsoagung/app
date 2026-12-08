@@ -24,23 +24,36 @@
         <div id="hud">
           <div class="row">
             <div class="pill stats">
-              <div><span class="lbl">Jarak</span><b id="v-dist">0.0 m</b></div>
+              <div><span class="lbl">Waktu</span><b id="v-time">00:00</b></div>
               <div><span class="lbl">Langkah</span><b id="v-steps">0</b></div>
               <div><span class="lbl">Skor</span><b id="v-score">0</b></div>
             </div>
             <div class="tools">
               <button class="tool" id="b-hint" aria-label="Petunjuk"></button>
-              <button class="tool" id="b-pause" aria-label="Jeda"></button>
               <button class="tool" id="b-restart" aria-label="Mulai ulang"></button>
               <button class="tool" id="b-mute" aria-label="Suara"></button>
             </div>
           </div>
           <div class="pill meter">
-            <div class="mrow">
-              <span class="gait" id="v-gait">BERDIRI</span>
-              <span class="mval"><b id="v-stab">100</b><span id="v-level">STABIL</span></span>
+            <div class="mcol">
+              <div class="mrow">
+                <span class="mlbl">JARAK</span>
+                <span class="mval"><b id="v-dist">0,0</b><span>/ 20 m</span></span>
+              </div>
+              <div class="trackrow">
+                <div class="track" id="d-track"><div class="fill dist" id="d-fill"></div></div>
+                <svg class="flag" viewBox="0 0 16 16" aria-hidden="true"><rect x="1" y="1" width="1.6" height="15" fill="#fff"/><rect x="2.6" y="1" width="12" height="9" fill="#fff"/><g fill="#14201a"><rect x="2.6" y="1" width="4" height="3"/><rect x="10.6" y="1" width="4" height="3"/><rect x="6.6" y="4" width="4" height="3"/><rect x="2.6" y="7" width="4" height="3"/><rect x="10.6" y="7" width="4" height="3"/></g></svg>
+              </div>
             </div>
-            <div class="track"><div class="fill" id="v-fill"></div></div>
+            <div class="mcol">
+              <div class="mrow">
+                <span class="gait" id="v-gait">BERDIRI</span>
+                <span class="mval"><b id="v-stab">100</b><span id="v-level" hidden>STABIL</span></span>
+              </div>
+              <div class="trackrow">
+                <div class="track"><div class="fill" id="v-fill"></div></div>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -70,14 +83,6 @@
         </div>
       </div>
 
-      <div id="pause" class="overlay hidden">
-        <div class="card pop">
-          <h2>Jeda</h2>
-          <button class="primary" id="b-resume">LANJUT</button>
-          <button class="ghost" id="b-restart2">Mulai ulang</button>
-        </div>
-      </div>
-
       <div id="hint" class="overlay hidden">
         <div class="card pop">
           <div class="badge" id="h-badge"></div>
@@ -96,7 +101,8 @@
           <div class="grid">
             <div><span class="lbl">Skor</span><b id="o-score">0</b></div>
             <div><span class="lbl">Jarak</span><b id="o-dist">0 m</b></div>
-            <div><span class="lbl">Langkah berhasil</span><b id="o-steps">0</b></div>
+            <div><span class="lbl">Waktu</span><b id="o-time">00:00</b></div>
+            <div><span class="lbl">Langkah</span><b id="o-steps">0</b></div>
           </div>
           <button class="primary amber" id="b-cert" hidden>CETAK SERTIFIKAT</button>
           <button class="primary" id="b-retry">COBA LAGI</button>

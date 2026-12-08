@@ -1,8 +1,7 @@
-import { LEG_IDS } from './config.js';
+import { LEG_IDS, COURSE } from './config.js';
 
 const svg = (inner) => `<svg viewBox="0 0 24 24" aria-hidden="true">${inner}</svg>`;
 const ICON = {
-  pause: svg('<path d="M9 5v14M15 5v14"/>'),
   play: svg('<path d="M8 5.5l10.5 6.5L8 18.5z"/>'),
   restart: svg('<path d="M4.5 12a7.5 7.5 0 1 0 2.6-5.7"/><path d="M4 4.5V9h4.5"/>'),
   sound: svg('<path d="M4 9.5v5h3.5l5 3.8V5.7l-5 3.8z"/><path d="M16 9a4 4 0 0 1 0 6"/><path d="M18.6 6.5a7.5 7.5 0 0 1 0 11"/>'),
@@ -29,12 +28,19 @@ export function rankOf(distance, finished = false) {
 
 import { cleanName, prettyName, renderCertificate } from './certificate.js';
 
+export const fmtTime = (t = 0) => {
+  const s = Math.floor(t);
+  return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+};
+
 export class UI {
   constructor(h) {
     this.h = h;
     const $ = (id) => document.getElementById(id);
     this.el = {
       dist: $('v-dist'),
+      time: $('v-time'),
+      dFill: $('d-fill'),
       steps: $('v-steps'),
       score: $('v-score'),
       gait: $('v-gait'),
@@ -44,11 +50,9 @@ export class UI {
       toast: $('toast'),
       toastT: $('toast-t'),
       toastS: $('toast-s'),
-      pause: $('b-pause'),
       restart: $('b-restart'),
       mute: $('b-mute'),
       intro: $('intro'),
-      pauseOv: $('pause'),
       over: $('over'),
     };
     this.legBtn = {};
@@ -56,13 +60,20 @@ export class UI {
     this.prev = {};
     this.keysDown = new Set();
 
+    const track = document.getElementById('d-track');
+    for (const m of COURSE.milestones) {
+      const t = document.createElement('i');
+      t.className = 'tick';
+      t.style.left = `${(m / COURSE.finish) * 100}%`;
+      track.appendChild(t);
+    }
+
     this.setIcons();
     this.bind();
   }
 
   // ---------- Setup ----------
   setIcons() {
-    this.el.pause.innerHTML = ICON.pause;
     document.getElementById('b-hint').innerHTML = ICON.hint;
     document.getElementById('h-badge').innerHTML = ICON.hint;
     this.el.restart.innerHTML = ICON.restart;
@@ -124,7 +135,7 @@ export class UI {
         this.keysDown.add(k);
         this.legBtn[KEYS[k]].classList.add('pressed');
         h.tap(KEYS[k]);
-      } else if (k === 'p' || k === 'escape') h.togglePause();
+      } else if (k === 'escape') h.closeHint();
       else if (k === 'r') h.restart();
       else if (k === 'm') h.toggleMute();
     });
@@ -142,14 +153,11 @@ export class UI {
 
     // --- tombol UI ---
     const click = (el, fn) => el.addEventListener('click', fn);
-    click(this.el.pause, () => h.togglePause());
     click(document.getElementById('b-hint'), () => h.showHint());
     click(document.getElementById('b-hint-ok'), () => h.closeHint());
     click(this.el.restart, () => h.restart());
     click(this.el.mute, () => h.toggleMute());
     click(document.getElementById('b-start'), () => h.start());
-    click(document.getElementById('b-resume'), () => h.togglePause());
-    click(document.getElementById('b-restart2'), () => h.restart());
     click(document.getElementById('b-retry'), () => h.restart());
     // ---- sertifikat: popup nama + keyboard layar (tidak memakai keyboard bawaan HP) ----
     const pop = document.getElementById('cert-pop');
@@ -247,11 +255,6 @@ export class UI {
     document.getElementById('hint').classList.toggle('hidden', !o);
   }
 
-  setPaused(p) {
-    this.el.pauseOv.classList.toggle('hidden', !p);
-    this.el.pause.innerHTML = p ? ICON.play : ICON.pause;
-  }
-
   hideIntro() {
     this.el.intro.classList.add('hidden');
   }
@@ -267,6 +270,7 @@ export class UI {
     $('o-cause').textContent = r.cause;
     $('o-score').textContent = r.score.toLocaleString('id-ID');
     $('o-dist').textContent = `${r.distance.toFixed(1)} m`;
+    $('o-time').textContent = fmtTime(r.time);
     $('o-steps').textContent = r.steps;
     document.getElementById('b-cert').hidden = !r.finished;
     this.el.over.classList.toggle('win', !!r.finished);
@@ -284,7 +288,13 @@ export class UI {
   update(sim) {
     const st = sim.stats;
     const e = this.el;
-    this.set('dist', e.dist, `${st.distance.toFixed(1)} m`);
+    this.set('dist', e.dist, Math.min(st.distance, COURSE.finish).toFixed(1).replace('.', ','));
+    this.set('time', e.time, fmtTime(st.time));
+    const dp = Math.min(1, st.distance / COURSE.finish);
+    if (this.prev.dp !== Math.round(dp * 500)) {
+      this.prev.dp = Math.round(dp * 500);
+      e.dFill.style.transform = `scaleX(${dp.toFixed(3)})`;
+    }
     this.set('steps', e.steps, String(st.okSteps));
     this.set('score', e.score, Math.round(st.score).toLocaleString('id-ID'));
 
