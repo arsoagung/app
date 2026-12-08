@@ -6,6 +6,7 @@ const ICON = {
   play: svg('<path d="M8 5.5l10.5 6.5L8 18.5z"/>'),
   restart: svg('<path d="M4.5 12a7.5 7.5 0 1 0 2.6-5.7"/><path d="M4 4.5V9h4.5"/>'),
   sound: svg('<path d="M4 9.5v5h3.5l5 3.8V5.7l-5 3.8z"/><path d="M16 9a4 4 0 0 1 0 6"/><path d="M18.6 6.5a7.5 7.5 0 0 1 0 11"/>'),
+  hint: svg('<path d="M9.5 18h5M10 21h4"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.1 2.2h5c0-.9.4-1.6 1.1-2.2A6 6 0 0 0 12 3z"/>'),
   mute: svg('<path d="M4 9.5v5h3.5l5 3.8V5.7l-5 3.8z"/><path d="M16.5 9.5l5 5M21.5 9.5l-5 5"/>'),
 };
 
@@ -62,6 +63,8 @@ export class UI {
   // ---------- Setup ----------
   setIcons() {
     this.el.pause.innerHTML = ICON.pause;
+    document.getElementById('b-hint').innerHTML = ICON.hint;
+    document.getElementById('h-badge').innerHTML = ICON.hint;
     this.el.restart.innerHTML = ICON.restart;
     this.setMuteIcon(this.h.isMuted());
   }
@@ -140,6 +143,8 @@ export class UI {
     // --- tombol UI ---
     const click = (el, fn) => el.addEventListener('click', fn);
     click(this.el.pause, () => h.togglePause());
+    click(document.getElementById('b-hint'), () => h.showHint());
+    click(document.getElementById('b-hint-ok'), () => h.closeHint());
     click(this.el.restart, () => h.restart());
     click(this.el.mute, () => h.toggleMute());
     click(document.getElementById('b-start'), () => h.start());
@@ -236,6 +241,10 @@ export class UI {
     b.classList.remove('flash');
     void b.offsetWidth;
     b.classList.add('flash');
+  }
+
+  setHint(o) {
+    document.getElementById('hint').classList.toggle('hidden', !o);
   }
 
   setPaused(p) {

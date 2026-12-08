@@ -29,6 +29,7 @@
               <div><span class="lbl">Skor</span><b id="v-score">0</b></div>
             </div>
             <div class="tools">
+              <button class="tool" id="b-hint" aria-label="Petunjuk"></button>
               <button class="tool" id="b-pause" aria-label="Jeda"></button>
               <button class="tool" id="b-restart" aria-label="Mulai ulang"></button>
               <button class="tool" id="b-mute" aria-label="Suara"></button>
@@ -74,6 +75,15 @@
           <h2>Jeda</h2>
           <button class="primary" id="b-resume">LANJUT</button>
           <button class="ghost" id="b-restart2">Mulai ulang</button>
+        </div>
+      </div>
+
+      <div id="hint" class="overlay hidden">
+        <div class="card pop">
+          <div class="badge" id="h-badge"></div>
+          <h2>Petunjuk</h2>
+          <p class="lead">Langkah kuda itu berpola, bukan acak. Perhatikan ritmenya!</p>
+          <button class="primary" id="b-hint-ok">OKE</button>
         </div>
       </div>
 

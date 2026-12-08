@@ -14,8 +14,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
-    <script type="module" crossorigin src="./assets/index-CO_lHSwK.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-D-Z8QJp4.css">
+    <script type="module" crossorigin src="./assets/index-BeiCa9PO.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-bu6CKWDr.css">
   </head>
   <body>
     <div id="app">
@@ -30,6 +30,7 @@
               <div><span class="lbl">Skor</span><b id="v-score">0</b></div>
             </div>
             <div class="tools">
+              <button class="tool" id="b-hint" aria-label="Petunjuk"></button>
               <button class="tool" id="b-pause" aria-label="Jeda"></button>
               <button class="tool" id="b-restart" aria-label="Mulai ulang"></button>
               <button class="tool" id="b-mute" aria-label="Suara"></button>
@@ -75,6 +76,15 @@
           <h2>Jeda</h2>
           <button class="primary" id="b-resume">LANJUT</button>
           <button class="ghost" id="b-restart2">Mulai ulang</button>
+        </div>
+      </div>
+
+      <div id="hint" class="overlay hidden">
+        <div class="card pop">
+          <div class="badge" id="h-badge"></div>
+          <h2>Petunjuk</h2>
+          <p class="lead">Langkah kuda itu berpola, bukan acak. Perhatikan ritmenya!</p>
+          <button class="primary" id="b-hint-ok">OKE</button>
         </div>
       </div>
 

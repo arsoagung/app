@@ -58,7 +58,20 @@ const handlers = {
     navigator.vibrate?.(res.kind === 'BAD' ? 25 : 8);
     ui.toast(res.kind, res.free && sim.stats.steps === 1 ? 'MULAI' : res.label, '');
   },
+  showHint() {
+    if (!game.started || game.paused || sim.mode !== 'playing' && sim.mode !== 'ready') return;
+    game.paused = true;
+    game.hint = true;
+    ui.setHint(true);
+  },
+  closeHint() {
+    if (!game.hint) return;
+    game.hint = false;
+    game.paused = false;
+    ui.setHint(false);
+  },
   togglePause() {
+    if (game.hint) return handlers.closeHint();
     if (!game.started || sim.mode === 'fallen') return;
     game.paused = !game.paused;
     ui.setPaused(game.paused);
@@ -66,6 +79,8 @@ const handlers = {
   restart() {
     sim.reset();
     game.paused = false;
+    game.hint = false;
+    ui.setHint(false);
     game.acc = 0;
     game.lastLevel = 'stable';
     game.wasLow = false;
