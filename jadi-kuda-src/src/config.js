@@ -21,6 +21,7 @@ export const CFG = {
   // Keseimbangan
   recoverRate: num('recover', 0), // pemulihan stabilitas per detik saat diam (0 = tidak pulih sendiri)
   driftBelow: num('driftbelow', 65), // di bawah ini miringnya makin parah kalau tidak dikoreksi
+  driftMax: num('driftmax', 2), // batas laju memburuk per detik (supaya masih sempat dikoreksi)
   driftRate: num('drift', 0.07), // laju memburuk per detik, proporsional dengan seberapa jauh di bawah batas
   penaltyScale: num('penalty', 1), // pengali semua penalti event (1 = normal)
 

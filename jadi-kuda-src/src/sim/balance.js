@@ -92,7 +92,7 @@ export class Balance {
     // kondisi menetap tidak pulih sendiri (recoverRate default 0): berdiri diam tidak memperbaiki
     // keseimbangan, hanya langkah yang bagus (boost). Kalau sudah goyah, miringnya pelan-pelan makin parah.
     this.base = Math.min(100, this.base + CFG.recoverRate * dt);
-    if (this.base < CFG.driftBelow) this.base = Math.max(0, this.base - (CFG.driftBelow - this.base) * CFG.driftRate * dt);
+    if (this.base < CFG.driftBelow) this.base = Math.max(0, this.base - Math.min(CFG.driftMax, (CFG.driftBelow - this.base) * CFG.driftRate) * dt);
 
     // penalti sesaat (kaki terangkat, kaki tertinggal, titik berat) hanya menekan sementara
     const target = Math.min(this.base, this.ceiling);

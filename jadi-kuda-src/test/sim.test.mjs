@@ -232,15 +232,22 @@ test('goyah lalu dikoreksi dengan langkah yang benar: pulih seimbang lagi', () =
   assert.ok(sim.balance.base >= 90, `harusnya pulih: ${sim.balance.base}`);
 });
 
-test('sudah lewat titik jatuh: langkah sempurna tidak memulihkan lagi', () => {
+test('keseimbangan sangat tipis: 3 langkah sempurna beruntun menyelamatkan, tidak jatuh sendiri', () => {
   const sim = new HorseSim();
   sim.tap('LH', 0);
   sim.balance.base = 10;
   sim.balance.S = 10;
   for (let i = 0; i < 72; i++) sim.update(DT);
   const before = sim.balance.base;
-  sim.tap('LF', sim.time); // urutan benar, tepat waktu
-  assert.ok(sim.balance.base <= before + 0.01, `tidak boleh naik: ${before} -> ${sim.balance.base}`);
+  let t = sim.time;
+  for (let i = 1; i <= 3; i++) {
+    const res = sim.tap(SEQUENCE[i % 4], t);
+    assert.equal(res.kind, 'PERFECT');
+    for (let k = 0; k < 72; k++) sim.update(DT);
+    t = sim.time;
+  }
+  assert.notEqual(sim.mode, 'falling');
+  assert.ok(sim.balance.base > before + 8, `harus pulih: ${before} -> ${sim.balance.base}`);
 });
 
 test('salah urutan sekali lalu lanjut mengikuti pola dari kaki yang salah: dihukum sekali saja, lalu pulih', () => {

@@ -12,7 +12,8 @@ const TROT_ADV = 0.23; // maju per tap saat trot (satu pasangan = 0.46 m)
 const TROT_REACH = 1.15;
 const WARMUP = [0.45, 0.45, 0.45, 0.7, 0.85]; // 4 langkah pertama: kaki belum "berbaris", badan maju pelan
 const STUMBLE_T = 0.9;
-const TIP_POINT = 18; // keseimbangan menetap di bawah ini = sudah lewat titik jatuh, langkah tidak bisa memulihkan
+const TIP_POINT = 1; // keseimbangan menetap di bawah ini = sudah lewat titik jatuh, langkah tidak bisa memulihkan
+const WEAK_BELOW = 20; // di bawah ini koreksi masih bisa menolong tapi lebih lemah (sangat goyah)
 const ROLL_MAX = 1.3; // sudut badan saat sudah rebah ke samping
 const FLOOR_Y = 0.46; // tinggi pusat badan saat rebah
 
@@ -181,7 +182,7 @@ export class HorseSim {
   recoveryFactor() {
     const bal = this.balance;
     if (bal.base < TIP_POINT) return 0;
-    let f = 1;
+    let f = bal.base < WEAK_BELOW ? 0.75 : 1;
     if (bal.margin < 0) f *= 0.5;
     if (Math.abs(this.body.yaw) > 0.3) f *= 0.5;
     if (bal.penOver > 15) f *= 0.7;
