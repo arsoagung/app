@@ -7,61 +7,76 @@
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
   *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-  html,body{width:100%;height:100%;overflow:hidden;background:#2b1560;color:#fff;
+  html,body{width:100%;height:100%;overflow:hidden;background:#5b8f4e;color:#fff;
     font-family:'Plus Jakarta Sans',system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
   canvas{display:block}
   button,input{font-family:inherit;border:0;outline:none;-webkit-appearance:none;appearance:none}
   button{cursor:pointer;color:inherit}
-  .lbl{display:block;font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;opacity:.7}
-  .hud{position:fixed;pointer-events:none;font-size:13px;font-weight:700}
-  .pill{background:rgba(52,24,110,.78);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-radius:16px}
-  #score{left:10px;top:calc(122px + env(safe-area-inset-top));padding:8px 14px;display:flex;gap:14px}
-  #score b{font-size:20px;font-weight:800;font-variant-numeric:tabular-nums}
-  #board{right:10px;top:calc(10px + env(safe-area-inset-top));width:172px;padding:8px 12px 10px}
-  #board div{display:grid;grid-template-columns:20px 1fr auto;gap:4px;padding:2px 0;opacity:.85}
+  .lbl{display:block;font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;opacity:.85}
+  .hud{position:fixed;pointer-events:none;font-size:13px;font-weight:700;text-shadow:0 1px 4px rgba(0,0,0,.55)}
+  .pill{background:rgba(10,22,16,.28);border-radius:16px}
+  #score{left:10px;top:calc(10px + env(safe-area-inset-top));padding:7px 14px;display:flex;gap:14px}
+  #score b{font-size:19px;font-weight:800;font-variant-numeric:tabular-nums}
+  #map{left:10px;top:calc(70px + env(safe-area-inset-top))}
+  #board{right:10px;top:calc(10px + env(safe-area-inset-top));width:166px;padding:8px 12px 10px}
+  #board div{display:grid;grid-template-columns:20px 1fr auto;gap:4px;padding:2px 0}
   #board div span:nth-child(2){overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-  #board div.me{opacity:1;color:#ffe066;font-weight:800}
-  #map{left:10px;top:calc(10px + env(safe-area-inset-top))}
+  #board div.me{color:#ffe066;font-weight:800}
+  #gear{position:fixed;left:10px;top:calc(180px + env(safe-area-inset-top));width:40px;height:40px;border-radius:13px;background:rgba(10,22,16,.28);
+    display:grid;place-items:center;color:#fff}
 
-  #boost,#item{position:fixed;display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:24px;
-    background:linear-gradient(#8a5cf0,#6b3fd1);color:#fff;box-shadow:0 7px 0 #43238f,0 14px 22px rgba(0,0,0,.3);touch-action:none}
+  #boost,#item{position:fixed;display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:24px;touch-action:none;
+    background:linear-gradient(#fbf6ea,#eadfc6);color:#26261e;box-shadow:0 7px 0 #b9ac88,0 14px 22px rgba(0,0,0,.3)}
   #boost{right:22px;bottom:calc(28px + env(safe-area-inset-bottom));width:86px;height:86px;display:none}
-  #boost.on,#item:active{transform:translateY(6px);box-shadow:0 1px 0 #43238f,0 4px 10px rgba(0,0,0,.3)}
   #item{right:22px;bottom:calc(132px + env(safe-area-inset-bottom));width:86px;height:86px}
-  #item.ready{color:#3b1f6b;background:linear-gradient(#ffe38a,#ffc21f);box-shadow:0 7px 0 #b27f00,0 0 26px rgba(255,212,60,.9)}
-  #item .kosong{width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.22)}
+  #item.ready{background:linear-gradient(#ffe38a,#ffc21f);box-shadow:0 7px 0 #b27f00,0 0 26px rgba(255,212,60,.9)}
+  #boost.on,#item:active{transform:translateY(6px);box-shadow:0 1px 0 #b9ac88,0 4px 10px rgba(0,0,0,.3)}
+  #item .kosong{width:40px;height:40px;border-radius:50%;background:#d9cdb0}
   #boost .lbl,#item .lbl{font-size:9px;font-weight:800;margin-top:2px;opacity:.8}
 
   #fx{left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:6px;align-items:center}
   #fx div{display:flex;align-items:center;gap:8px;padding:5px 12px 5px 8px;white-space:nowrap;font-weight:800}
-  #toast{left:0;right:0;top:calc(204px + env(safe-area-inset-top));display:flex;flex-direction:column;align-items:center;opacity:0;text-align:center;text-shadow:0 2px 10px rgba(0,0,0,.65)}
+  #toast{left:0;right:0;top:calc(228px + env(safe-area-inset-top));display:flex;flex-direction:column;align-items:center;opacity:0;text-align:center;text-shadow:0 2px 10px rgba(0,0,0,.65)}
   #toast b{font-size:28px;font-weight:800;letter-spacing:.04em;color:#ffe066}
   #toast span{font-size:13px;font-weight:700}
   #toast.show{animation:toast 1.8s ease-out forwards}
   @keyframes toast{0%{opacity:0;transform:translateY(8px) scale(.9)}10%{opacity:1;transform:scale(1.06)}20%{transform:scale(1)}80%{opacity:1}100%{opacity:0;transform:translateY(-8px)}}
 
-  #menu{position:fixed;inset:0;display:flex;overflow:auto;padding:20px;background:rgba(30,12,66,.55);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
-  .card{margin:auto;width:100%;max-width:360px;padding:24px 20px 28px;border-radius:32px;text-align:center;background:linear-gradient(#7a4be0,#55309f);
-    box-shadow:0 10px 0 #331b70,0 24px 50px rgba(0,0,0,.4);animation:pop .45s cubic-bezier(.2,1.3,.4,1) both}
+  #menu{position:fixed;inset:0;display:flex;overflow:auto;padding:48px 20px 20px;background:rgba(8,16,12,.58);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+  .card{position:relative;margin:auto;width:100%;max-width:380px;padding:46px 22px 20px;border-radius:26px;background:#f4ecdb;color:#26261e;
+    text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.4);animation:pop .45s cubic-bezier(.2,1.3,.4,1) both}
   @keyframes pop{from{transform:scale(.86);opacity:0}}
-  h1{font-size:46px;font-weight:800;line-height:1.1;color:#ffd23f;text-shadow:0 5px 0 #331b70;margin-bottom:14px}
-  .over h1{font-size:30px}
-  .lead{display:none;font-size:14px;font-weight:700;opacity:.85;margin:-4px 0 16px}
+  .badge{position:absolute;left:50%;top:-32px;transform:translateX(-50%);width:68px;height:68px;border-radius:50%;display:grid;place-items:center;
+    background:#f2711c;box-shadow:0 8px 0 rgba(0,0,0,.18),0 10px 24px rgba(0,0,0,.3)}
+  .over .badge{background:#c0392b}
+  h1{font-size:34px;font-weight:800;line-height:1.05;margin:4px 0 14px}
+  .over h1{font-size:30px;margin-bottom:6px}
+  .lead{display:none;font-size:14px;font-weight:600;opacity:.8;margin-bottom:14px}
   .over .lead{display:block}
-  .powers{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:18px}
-  .powers div{padding:10px 2px 8px;border-radius:18px;background:rgba(255,255,255,.14);display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;font-weight:800}
-  .over .powers,.over .field,.over .logo{display:none}
-  .grid{display:none;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:18px}
+  .powers{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
+  .powers div{padding:8px 2px 7px;border-radius:14px;background:rgba(0,0,0,.05);display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:800}
+  .over .powers,.over .field{display:none}
+  .grid{display:none;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
   .over .grid{display:grid}
-  .grid div{background:rgba(255,255,255,.14);border-radius:18px;padding:10px}
-  .grid b{font-size:24px;font-weight:800}
-  .field{display:block;margin-bottom:18px}
-  #name{width:100%;padding:14px;border-radius:999px;background:#fff;color:#3b1f6b;text-align:center;font-size:19px;font-weight:800;user-select:text;-webkit-user-select:text}
+  .grid div{background:rgba(0,0,0,.05);border-radius:16px;padding:10px}
+  .grid b{font-size:22px;font-weight:800}
+  .field{display:block;margin-bottom:16px}
+  #name{width:100%;padding:13px;border-radius:16px;background:#e8dcc2;color:#26261e;text-align:center;font-size:22px;font-weight:800;user-select:text;-webkit-user-select:text}
   #name.salah{background:#ffd2c7;animation:shake .26s 2}
   @keyframes shake{25%{translate:-6px 0}75%{translate:6px 0}}
-  #play{width:100%;padding:17px;border-radius:999px;background:#ffd23f;color:#3b1f6b;font-size:18px;font-weight:800;letter-spacing:.08em;
-    display:flex;align-items:center;justify-content:center;gap:10px;box-shadow:0 7px 0 #c48a00}
-  #play:active{transform:translateY(5px);box-shadow:0 2px 0 #c48a00}
+  #play{width:100%;padding:17px;border-radius:18px;background:#f2711c;color:#fff;font-size:17px;font-weight:800;letter-spacing:.08em;
+    display:flex;align-items:center;justify-content:center;gap:10px;box-shadow:0 6px 0 #a94a0a}
+  #play:active{transform:translateY(5px);box-shadow:0 1px 0 #a94a0a}
+  .ghost{width:100%;margin-top:12px;padding:10px;background:transparent;color:#26261e;font-size:14px;font-weight:700;opacity:.7}
+
+  /* mode atur tombol */
+  #edit{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:rgba(8,16,12,.55);z-index:10}
+  #edit b{font-size:20px;font-weight:800}
+  #edit button{width:180px;padding:14px;border-radius:16px;font-size:14px;font-weight:800;letter-spacing:.08em;background:#f2711c;color:#fff;box-shadow:0 5px 0 #a94a0a}
+  #edit #reset{background:#f4ecdb;color:#26261e;box-shadow:0 5px 0 #b9ac88}
+  body.atur #edit{display:flex}
+  body.atur #boost,body.atur #item{display:flex;z-index:20;cursor:grab;animation:goyang .5s ease-in-out infinite alternate}
+  @keyframes goyang{from{rotate:-3deg}to{rotate:3deg}}
 </style>
 </head>
 <body>
@@ -75,13 +90,21 @@
 <div class="hud" id="toast"><b id="toast-t"></b><span id="toast-s"></span></div>
 <button id="item" aria-label="Gunakan kekuatan"></button>
 <canvas class="hud" id="map" width="200" height="200" style="width:100px;height:100px"></canvas>
+<button id="gear" aria-label="Pengaturan tombol">
+  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/></svg>
+</button>
 <button id="boost" aria-label="Lari cepat">
   <svg width="36" height="36" viewBox="0 0 48 48"><path d="M28 3 9 27h12l-3 18 21-26H26z" fill="#ffb703" stroke="#b27f00" stroke-width="2.5" stroke-linejoin="round"/></svg>
   <span class="lbl">Cepat</span>
 </button>
+<div id="edit">
+  <b>Geser Tombol</b>
+  <button id="save">SIMPAN</button>
+  <button id="reset">ATUR ULANG</button>
+</div>
 <div id="menu">
   <div class="card" id="card">
-    <svg class="logo" width="120" height="70" viewBox="0 0 120 70"><path d="M10 58c14 12 30 6 34-10s18-24 32-14 22 8 24-8" fill="none" stroke="#331b70" stroke-width="15" stroke-linecap="round" transform="translate(0 4)"/><path d="M10 58c14 12 30 6 34-10s18-24 32-14 22 8 24-8" fill="none" stroke="#ff6b57" stroke-width="15" stroke-linecap="round"/><circle cx="100" cy="24" r="12" fill="#ff6b57"/><circle cx="96" cy="20" r="4.5" fill="#fff"/><circle cx="106" cy="20" r="4.5" fill="#fff"/><circle cx="97" cy="19" r="2.2" fill="#2b1560"/><circle cx="105" cy="19" r="2.2" fill="#2b1560"/></svg>
+    <div class="badge"><svg width="44" height="44" viewBox="0 0 48 48"><path d="M8 37c4 6 13 5 15-1s-7-8-5-14 9-8 15-5" fill="none" stroke="#fff3c4" stroke-width="8" stroke-linecap="round"/><circle cx="34" cy="17" r="8" fill="#fff3c4"/><circle cx="36.5" cy="14.5" r="2.2" fill="#26261e"/><path d="M41 19l5 2-4 1 3 3" fill="none" stroke="#7a1f14" stroke-width="2" stroke-linecap="round"/></svg></div>
     <h1 id="title">Ular.io</h1>
     <p class="lead" id="desc"></p>
     <div class="grid">
@@ -96,6 +119,7 @@
       <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg>
       <span id="playText">MULAI</span>
     </button>
+    <button class="ghost" id="custom">Atur Tombol</button>
   </div>
 </div>
 
@@ -552,10 +576,22 @@ function draw(){
       ctx.fillStyle = `rgba(58,160,232,${.28 + .1 * Math.sin(now * 6)})`;
       ctx.beginPath(); ctx.arc(s.x, s.y, r * 1.9, 0, Math.PI * 2); ctx.fill();
     }
-    ctx.fillStyle = '#23401a'; ctx.textAlign = 'center';
-    ctx.font = "800 12px 'Plus Jakarta Sans',system-ui,sans-serif";
-    ctx.fillText(s.name, s.x, s.y - r - 10);
   }
+
+  // ukuran nama tetap sama di layar walaupun kamera menjauh
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.font = `800 ${17 / z}px 'Plus Jakarta Sans',system-ui,sans-serif`;
+  for (const s of snakes) {
+    if (s.dead || !seen(s.x, s.y)) continue;
+    const y = s.y - radius(s) - 20 / z, w = ctx.measureText(s.name).width + 18 / z, h = 25 / z;
+    ctx.fillStyle = 'rgba(10,22,16,.45)';
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(s.x - w / 2, y - h / 2, w, h, h / 2); else ctx.rect(s.x - w / 2, y - h / 2, w, h);
+    ctx.fill();
+    ctx.fillStyle = s === player ? '#ffe066' : '#fff';
+    ctx.fillText(s.name, s.x, y + 1 / z);
+  }
+  ctx.textBaseline = 'alphabetic';
 
   for (const b of booms) {
     ctx.fillStyle = b.ice ? `rgba(150,220,255,${.7 - b.t * 1.4})` : `rgba(255,${160 - b.t * 200},30,${1 - b.t * 2})`;
@@ -594,7 +630,7 @@ function hud(){
 
   const c = 100, k = 96 / WORLD;
   mctx.clearRect(0, 0, 200, 200);
-  mctx.fillStyle = 'rgba(52,24,110,.78)';
+  mctx.fillStyle = 'rgba(10,22,16,.3)';
   mctx.beginPath(); mctx.arc(c, c, 96, 0, Math.PI * 2); mctx.fill();
   mctx.fillStyle = '#ff5348';
   for (const a of apples) { mctx.beginPath(); mctx.arc(c + a.x * k, c + a.y * k, 3, 0, Math.PI * 2); mctx.fill(); }
@@ -629,7 +665,7 @@ let last = performance.now(), acc = 0;
 function loop(now){
   acc += Math.min(.1, (now - last) / 1000); last = now;
   // arena tetap jalan di belakang menu
-  while (acc >= 1 / 60) { update(1 / 60); acc -= 1 / 60; }
+  while (acc >= 1 / 60) { if (!editing) update(1 / 60); acc -= 1 / 60; }
   draw();
   slot(now);
   if (now - hudT > 150) { hudT = now; hud(); }
@@ -644,10 +680,10 @@ addEventListener('mouseup', () => boostMouse = false);
 addEventListener('keydown', e => {
   if (e.target.tagName === 'INPUT') return;
   if (e.key === 'Shift') boostKey = true;
-  if (e.code === 'Space') { e.preventDefault(); if (!e.repeat && playing) useItem(player); }
+  if (e.code === 'Space') { e.preventDefault(); if (!e.repeat && playing && !editing) useItem(player); }
 });
 addEventListener('keyup', e => { if (e.key === 'Shift') boostKey = false; });
-$('item').addEventListener('pointerdown', e => { e.preventDefault(); if (playing) useItem(player); });
+$('item').addEventListener('pointerdown', e => { e.preventDefault(); if (playing && !editing) useItem(player); });
 cv.addEventListener('touchstart', e => {
   e.preventDefault();
   if (touchId !== null) return;
@@ -667,7 +703,7 @@ cv.addEventListener('touchend', endTouch); cv.addEventListener('touchcancel', en
 
 const btn = $('boost');
 if (matchMedia('(pointer:coarse)').matches) btn.style.display = 'flex';
-const setBtn = v => e => { e.preventDefault(); boostBtn = v; btn.classList.toggle('on', v); };
+const setBtn = v => e => { e.preventDefault(); if (editing) return; boostBtn = v; btn.classList.toggle('on', v); };
 btn.addEventListener('touchstart', setBtn(true), {passive: false});
 btn.addEventListener('touchend', setBtn(false));
 btn.addEventListener('touchcancel', setBtn(false));
@@ -688,6 +724,50 @@ $('play').addEventListener('click', start);
 nameInput.addEventListener('input', () => nameInput.classList.remove('salah'));
 nameInput.addEventListener('keydown', e => { if (e.key === 'Enter') start(); });
 $('powers').innerHTML = KEYS.map(k => `<div>${art(ICONS[k], 34)}${POWERS[k].label}</div>`).join('');
+
+// ---- atur posisi tombol (disimpan di browser, dalam persen layar) ----
+let editing = false, editAt = 0, menuWasOpen = false, layout = {};
+try { layout = JSON.parse(localStorage.getItem('ular-layout')) || {}; } catch (e) {}
+const movable = ['boost', 'item'];
+function place(){
+  for (const id of movable) {
+    const el = $(id), p = layout[id];
+    if (!p) { el.style.left = el.style.top = el.style.right = el.style.bottom = ''; continue; }
+    const w = 86;
+    el.style.left = Math.max(6, Math.min(W - w - 6, p.x * W - w / 2)) + 'px';
+    el.style.top = Math.max(6, Math.min(H - w - 12, p.y * H - w / 2)) + 'px';
+    el.style.right = el.style.bottom = 'auto';
+  }
+}
+addEventListener('resize', place);
+function openEditor(){
+  editing = true; editAt = performance.now();
+  menuWasOpen = $('menu').style.display !== 'none';
+  $('menu').style.display = 'none';
+  boostKey = boostMouse = boostBtn = false; touchId = null;
+  btn.classList.remove('on');
+  document.body.classList.add('atur');
+}
+function closeEditor(){
+  editing = false;
+  startedAt += performance.now() - editAt;   // waktu jeda nggak ikut dihitung
+  document.body.classList.remove('atur');
+  if (menuWasOpen) $('menu').style.display = 'flex';
+  try { localStorage.setItem('ular-layout', JSON.stringify(layout)); } catch (e) {}
+}
+for (const id of movable) {
+  const el = $(id);
+  let drag = false;
+  el.addEventListener('pointerdown', e => { if (!editing) return; e.preventDefault(); drag = true; el.setPointerCapture(e.pointerId); });
+  el.addEventListener('pointermove', e => { if (!drag || !editing) return; layout[id] = {x: e.clientX / W, y: e.clientY / H}; place(); });
+  el.addEventListener('pointerup', () => drag = false);
+  el.addEventListener('pointercancel', () => drag = false);
+}
+$('gear').addEventListener('click', e => { e.currentTarget.blur(); openEditor(); });
+$('custom').addEventListener('click', openEditor);
+$('save').addEventListener('click', closeEditor);
+$('reset').addEventListener('click', () => { layout = {}; place(); });
+place();
 
 reset();
 player.dead = true;   // belum main: arena cuma jadi latar menu
