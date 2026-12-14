@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#171a33">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Game Arso">
+<title>Game Arso</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;800&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{min-height:100%;background:#171a33}
+body{min-height:100vh;min-height:100dvh;font-family:'Plus Jakarta Sans',system-ui,sans-serif;color:#fff;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+body::before{content:'';position:fixed;inset:0;z-index:-1;background:
+  radial-gradient(70% 45% at 12% 8%,#5b3fb8 0%,transparent 70%),
+  radial-gradient(70% 45% at 95% 38%,#0f7f8c 0%,transparent 70%),
+  radial-gradient(80% 45% at 30% 100%,#a8406a 0%,transparent 70%),
+  #171a33}
+main{max-width:640px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 40px) 18px calc(env(safe-area-inset-bottom) + 32px)}
+h1{font-size:30px;font-weight:800;text-align:center;letter-spacing:-.02em;margin-bottom:36px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:26px 14px}
+@media (min-width:560px){.grid{grid-template-columns:repeat(4,1fr)}}
+.app{display:flex;flex-direction:column;align-items:center;gap:9px;color:inherit;text-decoration:none;outline:none;animation:pop .45s cubic-bezier(.2,1.4,.4,1) backwards}
+.app:nth-child(2){animation-delay:.05s}.app:nth-child(3){animation-delay:.1s}.app:nth-child(4){animation-delay:.15s}.app:nth-child(5){animation-delay:.2s}
+.icon{width:100%;max-width:96px;aspect-ratio:1;border-radius:24%;overflow:hidden;box-shadow:0 10px 22px rgba(0,0,0,.38);transition:transform .15s,filter .15s}
+.icon svg{display:block;width:100%;height:100%}
+.app:active .icon{transform:scale(.9);filter:brightness(.85)}
+.app:focus-visible .icon{transform:scale(1.08)}
+@media (hover:hover){.app:hover .icon{transform:translateY(-4px)}}
+.app.go .icon{transform:scale(1.25);filter:brightness(1.15)}
+.name{font-size:13px;font-weight:600;text-align:center;line-height:1.25;text-shadow:0 1px 6px rgba(0,0,0,.6)}
+@keyframes pop{from{opacity:0;transform:scale(.6)}}
+@media (prefers-reduced-motion:reduce){.app{animation:none}.icon{transition:none}}
+</style>
+</head>
+<body>
+<main>
+<h1>Game Arso</h1>
+<nav class="grid">
+
+  <a class="app" href="jadi-kuda/">
+    <span class="icon"><svg viewBox="0 0 100 100" aria-hidden="true">
+      <defs><linearGradient id="g1" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#8fd46a"/><stop offset="1" stop-color="#2f7d46"/></linearGradient></defs>
+      <rect width="100" height="100" fill="url(#g1)"/>
+      <path fill="#5a2f14" d="M56 15c17 6 29 24 28 47-1 14-4 25-8 38H60c8-22 9-44-1-62z"/>
+      <path fill="#d98a45" d="M48 25l3-17 10 14c13 8 20 23 19 41-1 14-4 26-9 37H39c2-13 7-22 14-30-8 3-16 3-22 5-4 7-13 7-17 1-4-6-2-12 3-17l20-22c3-6 6-9 11-12z"/>
+      <circle cx="49" cy="37" r="4.200" fill="#2b170b"/><circle cx="50.500" cy="35.500" r="1.400" fill="#fff"/>
+      <circle cx="22" cy="62" r="2.600" fill="#7a421d"/>
+    </svg></span>
+    <span class="name">Jadi Kuda</span>
+  </a>
+
+  <a class="app" href="arena-ular/">
+    <span class="icon"><svg viewBox="0 0 100 100" aria-hidden="true">
+      <defs><linearGradient id="g2" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ffb04a"/><stop offset="1" stop-color="#e2540f"/></linearGradient></defs>
+      <rect width="100" height="100" fill="url(#g2)"/>
+      <path d="M20 80c22 8 46-2 36-18S22 52 28 36s28-16 42-4" fill="none" stroke="#2f7d46" stroke-width="16" stroke-linecap="round"/>
+      <circle cx="71" cy="33" r="14" fill="#2f7d46"/>
+      <circle cx="68" cy="28" r="5" fill="#fff"/><circle cx="79" cy="33" r="5" fill="#fff"/>
+      <circle cx="69.500" cy="28.500" r="2.500" fill="#14231b"/><circle cx="80" cy="34" r="2.500" fill="#14231b"/>
+      <circle cx="80" cy="74" r="7" fill="#fff3c4"/>
+    </svg></span>
+    <span class="name">Arena Ular</span>
+  </a>
+
+  <a class="app" href="adu-otak/">
+    <span class="icon"><svg viewBox="0 0 100 100" aria-hidden="true">
+      <defs><linearGradient id="g3" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#7a5cf0"/><stop offset="1" stop-color="#2a1b66"/></linearGradient></defs>
+      <rect width="100" height="100" fill="url(#g3)"/>
+      <rect x="18" y="18" width="30" height="30" rx="9" fill="#35d6c4"/>
+      <rect x="52" y="18" width="30" height="30" rx="9" fill="#ff6b8b"/>
+      <rect x="18" y="52" width="30" height="30" rx="9" fill="#ffc83d"/>
+      <rect x="52" y="52" width="30" height="30" rx="9" fill="#fff"/>
+      <g stroke-width="5" stroke-linecap="round" fill="none">
+        <path d="M33 26v14M26 33h14" stroke="#fff"/>
+        <path d="M62 28l10 10M72 28L62 38" stroke="#fff"/>
+        <path d="M26 67h14" stroke="#3a2400"/>
+        <path d="M60 63h14M60 71h14" stroke="#2a1b66"/>
+      </g>
+    </svg></span>
+    <span class="name">Adu Otak</span>
+  </a>
+
+  <a class="app" href="susun-balok/">
+    <span class="icon"><svg viewBox="0 0 100 100" aria-hidden="true">
+      <defs><linearGradient id="g4" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#7d5799"/><stop offset="1" stop-color="#2a1d3d"/></linearGradient></defs>
+      <rect width="100" height="100" fill="url(#g4)"/>
+      <g id="blk"><path fill="#ffe0a3" d="M24 66l10-6h52l-10 6z"/><path fill="#ffc66b" d="M24 66h52v16H24z"/><path fill="#c98d40" d="M76 66l10-6v16l-10 6z"/></g>
+      <use href="#blk" x="-6" y="-18"/>
+      <use href="#blk" x="2" y="-36"/>
+    </svg></span>
+    <span class="name">Susun Balok</span>
+  </a>
+
+  <a class="app" href="game-air.html">
+    <span class="icon"><svg viewBox="0 0 100 100" aria-hidden="true">
+      <defs><linearGradient id="g5" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#6fd0ff"/><stop offset="1" stop-color="#1565c0"/></linearGradient></defs>
+      <rect width="100" height="100" fill="url(#g5)"/>
+      <path d="M46 84l5-52q2-7 4 0l5 52z" fill="#fff"/>
+      <ellipse cx="53" cy="52" rx="22" ry="8" fill="none" stroke="#ff7d05" stroke-width="7"/>
+      <ellipse cx="28" cy="27" rx="13" ry="7" transform="rotate(-24 28 27)" fill="none" stroke="#ffd23d" stroke-width="6"/>
+      <ellipse cx="53" cy="84" rx="24" ry="6" fill="#fff"/>
+      <g fill="#fff" opacity=".6"><circle cx="78" cy="24" r="5"/><circle cx="70" cy="13" r="3"/><circle cx="17" cy="66" r="3.500"/></g>
+    </svg></span>
+    <span class="name">Cincin Air</span>
+  </a>
+
+</nav>
+</main>
+<script>
+// Ikon membesar sebentar sebelum game dibuka
+document.querySelectorAll('.app').forEach(function(a){
+  a.addEventListener('click',function(e){
+    if(e.metaKey||e.ctrlKey||e.shiftKey)return;
+    e.preventDefault();
+    a.classList.add('go');
+    setTimeout(function(){location.href=a.href},140);
+  });
+});
+// Safari menyimpan halaman saat kembali; kembalikan ukuran ikon
+addEventListener('pageshow',function(){
+  document.querySelectorAll('.app.go').forEach(function(a){a.classList.remove('go')});
+});
+</script>
+</body>
+</html>
