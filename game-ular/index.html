@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Ular.io</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{width:100%;height:100%;overflow:hidden;background:#0d1020;color:#fff;
+    font-family:'Plus Jakarta Sans',system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
+  canvas{display:block}
+  .hud{position:fixed;pointer-events:none;font-size:13px;font-weight:700}
+  #score{left:16px;top:calc(14px + env(safe-area-inset-top))}
+  #score b{display:block;font-size:28px;font-weight:800}
+  #board{right:14px;top:calc(14px + env(safe-area-inset-top));width:150px}
+  #board div{display:flex;justify-content:space-between;padding:2px 0;opacity:.6}
+  #board div.me{opacity:1;color:#ffe27a}
+  #map{right:14px;bottom:calc(14px + env(safe-area-inset-bottom))}
+  #boost{position:fixed;left:20px;bottom:calc(24px + env(safe-area-inset-bottom));width:72px;height:72px;border:0;border-radius:50%;
+    background:rgba(255,255,255,.12);color:#fff;display:none;align-items:center;justify-content:center;touch-action:none}
+  #boost.on{background:rgba(255,226,122,.35)}
+  #menu{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(9,11,24,.72)}
+  .box{text-align:center;padding:24px;max-width:320px}
+  .box h1{font-size:44px;font-weight:800;letter-spacing:-1px}
+  .box p{opacity:.65;font-size:14px;line-height:1.6;margin:8px 0 22px}
+  #play{border:0;border-radius:999px;background:#ffe27a;color:#14162a;font:800 16px 'Plus Jakarta Sans',system-ui,sans-serif;
+    padding:14px 40px;cursor:pointer;display:inline-flex;align-items:center;gap:10px}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div class="hud" id="score">Panjang<b id="len">0</b></div>
+<div class="hud" id="board"></div>
+<canvas class="hud" id="map" width="200" height="200" style="width:100px;height:100px"></canvas>
+<button id="boost" aria-label="Ngebut">
+  <svg width="30" height="30" viewBox="0 0 24 24" fill="currentColor"><path d="M13 2 4 14h6l-1 8 9-12h-6z"/></svg>
+</button>
+<div id="menu">
+  <div class="box">
+    <h1 id="title">Ular.io</h1>
+    <p id="desc">Makan titik biar panjang. Kepala lo kena badan ular lain, mati.<br>Arahin pakai mouse atau geser jari. Ngebut: tahan klik, spasi, atau tombol petir.</p>
+    <button id="play">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M6 4l14 8-14 8z"/></svg>
+      <span id="playText">Main</span>
+    </button>
+  </div>
+</div>
+
+<script>
+const cv = document.getElementById('game'), ctx = cv.getContext('2d');
+const mapCv = document.getElementById('map'), mctx = mapCv.getContext('2d');
+const $ = id => document.getElementById(id);
+
+// ---- pengaturan (gampang diutak-atik) ----
+const WORLD = 2200;        // radius arena
+const BOTS = 14;           // jumlah lawan
+const FOOD = 800;          // jumlah makanan
+const SPEED = 165;         // px per detik
+const BOOST = 310;
+const GAP = 5;             // jarak antar titik badan
+const START = 60;          // massa awal
+
+const NAMES = ['Ucup','Siti','Bambang','Tejo','Wati','Joko','Dodo','Sari','Asep','Ningsih','Gilang','Putri','Agus','Rina','Cecep','Dimas','Lala','Bowo'];
+const hueBase = Math.random() * 360;   // warna beda tiap sesi
+const rnd = (a, b) => a + Math.random() * (b - a);
+
+let W, H, DPR;
+let snakes = [], food = [], player = null, playing = false;
+let cam = {x:0, y:0, z:1};
+let aim = 0, boostKey = false, boostMouse = false, boostBtn = false;
+let best = 0;
+try { best = +localStorage.getItem('ular-best') || 0; } catch (e) {}
+
+function resize(){
+  DPR = Math.min(devicePixelRatio || 1, 2);
+  W = innerWidth; H = innerHeight;
+  cv.width = W * DPR; cv.height = H * DPR;
+  cv.style.width = W + 'px'; cv.style.height = H + 'px';
+}
+addEventListener('resize', resize); resize();
+
+function randomPoint(margin){
+  const a = rnd(0, Math.PI * 2), r = Math.sqrt(Math.random()) * (WORLD - margin);
+  return {x: Math.cos(a) * r, y: Math.sin(a) * r};
+}
+
+function newFood(x, y, v){
+  if (x === undefined) { const p = randomPoint(20); x = p.x; y = p.y; }
+  return {x, y, v: v || rnd(1, 3), h: (hueBase + rnd(0, 360)) % 360};
+}
+
+const radius = s => 8 + Math.min(16, Math.sqrt(s.mass) * .32);
+
+function newSnake(name, isBot, mass){
+  let p = randomPoint(300);
+  // jangan spawn nempel pemain
+  for (let i = 0; i < 20 && player && !player.dead && Math.hypot(p.x - player.x, p.y - player.y) < 600; i++) p = randomPoint(300);
+  const a = rnd(0, Math.PI * 2);
+  const s = {name, isBot, x: p.x, y: p.y, a, target: a, mass, hue: (hueBase + rnd(0, 360)) % 360,
+             pts: [], walked: 0, boost: false, dead: false, think: 0, aggro: Math.random(), drop: 0};
+  for (let i = 0; i < mass / 2; i++) s.pts.push({x: p.x - Math.cos(a) * i * GAP, y: p.y - Math.sin(a) * i * GAP});
+  return s;
+}
+
+function spawnBot(){
+  const used = new Set(snakes.map(s => s.name));
+  const free = NAMES.filter(n => !used.has(n));
+  snakes.push(newSnake(free[Math.floor(Math.random() * free.length)] || 'Bot', true, rnd(40, 220)));
+}
+
+function reset(){
+  snakes = []; player = null;
+  food = Array.from({length: FOOD}, () => newFood());
+  player = newSnake('Kamu', false, START);
+  player.x = 0; player.y = 0; player.a = player.target = aim = -Math.PI / 2;
+  player.pts = Array.from({length: START / 2}, (_, i) => ({x: 0, y: i * GAP}));
+  snakes.push(player);
+  for (let i = 0; i < BOTS; i++) spawnBot();
+  cam = {x: 0, y: 0, z: 1};
+}
+
+// apakah titik (x,y) bahaya buat ular s
+function blocked(s, x, y, pad){
+  if (Math.hypot(x, y) > WORLD - pad) return true;
+  for (const o of snakes) {
+    if (o === s || o.dead) continue;
+    const d = radius(o) + pad;
+    for (let i = 0; i < o.pts.length; i += 2) {
+      const p = o.pts[i];
+      if (Math.abs(p.x - x) < d && Math.abs(p.y - y) < d) return true;
+    }
+  }
+  return false;
+}
+
+function botThink(s){
+  s.think = rnd(.08, .16);
+  s.boost = false;
+  let want = s.target, bestScore = 0;
+  for (const f of food) {
+    const dx = f.x - s.x, dy = f.y - s.y, d = dx * dx + dy * dy;
+    if (d > 350 * 350) continue;
+    const score = f.v / (d + 900);
+    if (score > bestScore) { bestScore = score; want = Math.atan2(dy, dx); }
+  }
+  // bot yang agresif nyoba motong jalan pemain
+  if (s.aggro > .65 && player && !player.dead && s.mass > 80) {
+    const tx = player.x + Math.cos(player.a) * 140, ty = player.y + Math.sin(player.a) * 140;
+    const d = Math.hypot(tx - s.x, ty - s.y);
+    if (d < 380) { want = Math.atan2(ty - s.y, tx - s.x); s.boost = d > 100; }
+  }
+  // cari arah aman paling dekat dengan yang dimau
+  const r = radius(s);
+  for (const off of [0, .5, -.5, 1, -1, 1.6, -1.6, 2.4, -2.4, Math.PI]) {
+    const a = want + off;
+    const safe = [40, 80, 125].every(dist => !blocked(s, s.x + Math.cos(a) * dist, s.y + Math.sin(a) * dist, r + 6));
+    if (safe) { s.target = a; if (off) s.boost = false; return; }
+  }
+  s.target = want + Math.PI;
+}
+
+function kill(s){
+  s.dead = true;
+  const step = 3, value = s.mass * .7 / Math.max(1, Math.ceil(s.pts.length / step));
+  for (let i = 0; i < s.pts.length; i += step) {
+    const p = s.pts[i];
+    food.push({x: p.x + rnd(-8, 8), y: p.y + rnd(-8, 8), v: value, h: s.hue});
+  }
+  if (s === player) gameOver();
+}
+
+function update(dt){
+  for (const s of snakes) {
+    if (s.dead) continue;
+    if (s.isBot) { s.think -= dt; if (s.think <= 0) botThink(s); }
+    else { s.target = aim; s.boost = boostKey || boostMouse || boostBtn; }
+
+    const diff = Math.atan2(Math.sin(s.target - s.a), Math.cos(s.target - s.a));
+    const turn = Math.max(2.4, 4.6 - radius(s) * .09) * dt;
+    s.a += Math.max(-turn, Math.min(turn, diff));
+
+    const fast = s.boost && s.mass > 30;
+    const v = (fast ? BOOST : SPEED) * dt;
+    s.x += Math.cos(s.a) * v; s.y += Math.sin(s.a) * v;
+
+    s.walked += v;
+    while (s.walked >= GAP) {
+      s.walked -= GAP;
+      s.pts.unshift({x: s.x - Math.cos(s.a) * s.walked, y: s.y - Math.sin(s.a) * s.walked});
+    }
+    const max = Math.floor(s.mass / 2);
+    while (s.pts.length > max) s.pts.pop();
+
+    if (fast) {
+      s.mass -= 14 * dt; s.drop += dt;
+      if (s.drop > .12 && s.pts.length) { s.drop = 0; const t = s.pts[s.pts.length - 1]; food.push({x: t.x, y: t.y, v: 1.2, h: s.hue}); }
+    }
+
+    const reach = radius(s) + 12;
+    for (let i = food.length - 1; i >= 0; i--) {
+      const f = food[i], dx = f.x - s.x, dy = f.y - s.y;
+      if (Math.abs(dx) < reach && Math.abs(dy) < reach && dx * dx + dy * dy < reach * reach) {
+        s.mass += f.v;
+        food[i] = food[food.length - 1]; food.pop();
+      }
+    }
+  }
+
+  // tabrakan
+  const dying = [];
+  for (const s of snakes) {
+    if (s.dead) continue;
+    const r = radius(s);
+    if (Math.hypot(s.x, s.y) > WORLD - r) { dying.push(s); continue; }
+    hit: for (const o of snakes) {
+      if (o === s || o.dead) continue;
+      const d = r * .55 + radius(o) * .85;
+      for (const p of o.pts) {
+        const dx = p.x - s.x, dy = p.y - s.y;
+        if (dx * dx + dy * dy < d * d) { dying.push(s); break hit; }
+      }
+    }
+  }
+  dying.forEach(kill);
+
+  snakes = snakes.filter(s => !s.dead || s === player);
+  while (snakes.filter(s => s.isBot).length < BOTS) spawnBot();
+  while (food.length < FOOD) food.push(newFood());
+}
+
+function draw(){
+  if (!player.dead) {
+    const z = Math.max(.55, 1.05 - radius(player) * .018) * Math.max(.7, Math.min(1, Math.min(W, H) / 700));
+    cam.x = player.x; cam.y = player.y; cam.z += (z - cam.z) * .05;
+  }
+  const z = cam.z;
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  ctx.fillStyle = '#07080f'; ctx.fillRect(0, 0, W, H);
+  ctx.translate(W / 2, H / 2); ctx.scale(z, z); ctx.translate(-cam.x, -cam.y);
+
+  ctx.fillStyle = '#0f1326';
+  ctx.beginPath(); ctx.arc(0, 0, WORLD, 0, Math.PI * 2); ctx.fill();
+
+  const hw = W / 2 / z + 40, hh = H / 2 / z + 40;
+  const seen = (x, y) => Math.abs(x - cam.x) < hw && Math.abs(y - cam.y) < hh;
+
+  ctx.fillStyle = 'rgba(255,255,255,.07)';
+  for (let x = Math.floor((cam.x - hw) / 60) * 60; x < cam.x + hw; x += 60)
+    for (let y = Math.floor((cam.y - hh) / 60) * 60; y < cam.y + hh; y += 60)
+      if (x * x + y * y < WORLD * WORLD) ctx.fillRect(x, y, 3, 3);
+
+  for (const f of food) {
+    if (!seen(f.x, f.y)) continue;
+    const r = 2.5 + Math.min(7, Math.sqrt(f.v) * 1.6);
+    ctx.fillStyle = `hsla(${f.h},90%,65%,.22)`;
+    ctx.beginPath(); ctx.arc(f.x, f.y, r * 2, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = `hsl(${f.h},90%,68%)`;
+    ctx.beginPath(); ctx.arc(f.x, f.y, r, 0, Math.PI * 2); ctx.fill();
+  }
+
+  for (const s of snakes) {
+    if (s.dead) continue;
+    const r = radius(s);
+    for (let i = s.pts.length - 1; i >= 0; i -= 2) {
+      const p = s.pts[i];
+      if (!seen(p.x, p.y)) continue;
+      const glow = s.boost && s.mass > 30 ? 12 : 0;
+      ctx.fillStyle = `hsl(${s.hue},75%,${50 + Math.sin(i * .25) * 9 + glow}%)`;
+      ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, Math.PI * 2); ctx.fill();
+    }
+    if (!seen(s.x, s.y)) continue;
+    ctx.fillStyle = `hsl(${s.hue},80%,62%)`;
+    ctx.beginPath(); ctx.arc(s.x, s.y, r * 1.08, 0, Math.PI * 2); ctx.fill();
+    for (const side of [-1, 1]) {
+      const ex = s.x + Math.cos(s.a + side * .7) * r * .6, ey = s.y + Math.sin(s.a + side * .7) * r * .6;
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(ex, ey, r * .36, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#14162a'; ctx.beginPath(); ctx.arc(ex + Math.cos(s.a) * r * .12, ey + Math.sin(s.a) * r * .12, r * .18, 0, Math.PI * 2); ctx.fill();
+    }
+    if (s.isBot) {
+      ctx.fillStyle = 'rgba(255,255,255,.65)'; ctx.textAlign = 'center';
+      ctx.font = "700 12px 'Plus Jakarta Sans',system-ui,sans-serif";
+      ctx.fillText(s.name, s.x, s.y - r - 10);
+    }
+  }
+}
+
+let hudT = 0;
+function hud(){
+  $('len').textContent = Math.floor(player.mass);
+  const rank = snakes.filter(s => !s.dead).sort((a, b) => b.mass - a.mass);
+  const top = rank.slice(0, 5);
+  const me = rank.indexOf(player);
+  if (me >= 5) top.push(player);
+  $('board').innerHTML = top.map(s =>
+    `<div class="${s === player ? 'me' : ''}"><span>${rank.indexOf(s) + 1}. ${s.name}</span><span>${Math.floor(s.mass)}</span></div>`).join('');
+
+  const c = 100, k = 96 / WORLD;
+  mctx.clearRect(0, 0, 200, 200);
+  mctx.fillStyle = 'rgba(255,255,255,.1)';
+  mctx.beginPath(); mctx.arc(c, c, 96, 0, Math.PI * 2); mctx.fill();
+  for (const s of rank) {
+    mctx.fillStyle = s === player ? '#ffe27a' : 'rgba(255,255,255,.45)';
+    mctx.beginPath(); mctx.arc(c + s.x * k, c + s.y * k, s === player ? 7 : 4, 0, Math.PI * 2); mctx.fill();
+  }
+}
+
+function gameOver(){
+  playing = false;
+  const score = Math.floor(player.mass);
+  best = Math.max(best, score);
+  try { localStorage.setItem('ular-best', best); } catch (e) {}
+  boostKey = boostMouse = boostBtn = false;
+  setTimeout(() => {
+    $('title').textContent = 'Mati!';
+    $('desc').innerHTML = `Panjang lo ${score}<br>Rekor ${best}`;
+    $('playText').textContent = 'Main lagi';
+    $('menu').style.display = 'flex';
+  }, 600);
+}
+
+let last = performance.now(), acc = 0;
+function loop(now){
+  acc += Math.min(.1, (now - last) / 1000); last = now;
+  // arena tetap jalan di belakang menu
+  while (acc >= 1 / 60) { update(1 / 60); acc -= 1 / 60; }
+  draw();
+  if (now - hudT > 150) { hudT = now; hud(); }
+  requestAnimationFrame(loop);
+}
+
+// ---- kontrol ----
+let touchId = null, origin = null;
+addEventListener('mousemove', e => aim = Math.atan2(e.clientY - H / 2, e.clientX - W / 2));
+cv.addEventListener('mousedown', () => boostMouse = true);
+addEventListener('mouseup', () => boostMouse = false);
+addEventListener('keydown', e => { if (e.code === 'Space') { e.preventDefault(); boostKey = true; } });
+addEventListener('keyup', e => { if (e.code === 'Space') boostKey = false; });
+cv.addEventListener('touchstart', e => {
+  e.preventDefault();
+  if (touchId !== null) return;
+  const t = e.changedTouches[0]; touchId = t.identifier; origin = {x: t.clientX, y: t.clientY};
+}, {passive: false});
+cv.addEventListener('touchmove', e => {
+  e.preventDefault();
+  for (const t of e.changedTouches) {
+    if (t.identifier !== touchId) continue;
+    const dx = t.clientX - origin.x, dy = t.clientY - origin.y, d = Math.hypot(dx, dy);
+    if (d > 8) aim = Math.atan2(dy, dx);
+    if (d > 60) { origin.x = t.clientX - dx / d * 60; origin.y = t.clientY - dy / d * 60; }
+  }
+}, {passive: false});
+const endTouch = e => { for (const t of e.changedTouches) if (t.identifier === touchId) touchId = null; };
+cv.addEventListener('touchend', endTouch); cv.addEventListener('touchcancel', endTouch);
+
+const btn = $('boost');
+if (matchMedia('(pointer:coarse)').matches) btn.style.display = 'flex';
+const setBtn = v => e => { e.preventDefault(); boostBtn = v; btn.classList.toggle('on', v); };
+btn.addEventListener('touchstart', setBtn(true), {passive: false});
+btn.addEventListener('touchend', setBtn(false));
+btn.addEventListener('touchcancel', setBtn(false));
+
+$('play').addEventListener('click', () => { reset(); playing = true; $('menu').style.display = 'none'; $('play').blur(); });
+
+reset();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
