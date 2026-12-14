@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#2a1d3d">
+<title>Susun Balok</title>
+<meta name="claude:search" content="Susun Balok adalah game menara balok kayu 3D, mirip Jenga, untuk 2 sampai 4 pemain bergantian di satu HP. Pemain memutar menara, menarik satu balok, lalu menaruhnya di puncak sampai menara roboh.">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{height:100%;overflow:hidden;font-family:'Plus Jakarta Sans',system-ui,sans-serif;color:#fff;background:#2a1d3d}
+body{background:radial-gradient(120% 90% at 50% 20%,#6d4a86 0%,#3a2755 45%,#1c1330 100%)}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
+button,input{font:inherit;border:0;outline:0;color:inherit}
+button{cursor:pointer;background:none}
+.hide{display:none!important}
+#hud{position:fixed;inset:0;pointer-events:none}
+#top{position:absolute;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top) + 12px) 12px 0;display:flex;justify-content:center;gap:6px}
+.chip{flex:1 1 0;max-width:120px;min-width:0;padding:8px 6px;border-radius:99px;background:rgba(0,0,0,.28);color:var(--c);font-weight:800;font-size:12px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:.25s}
+.chip.on{background:var(--c);color:#22152f;transform:translateY(2px) scale(1.05)}
+#bottom{position:absolute;left:0;right:0;bottom:0;padding:0 14px calc(env(safe-area-inset-bottom) + 14px);display:flex;justify-content:space-between;align-items:flex-end}
+.round{pointer-events:auto;width:48px;height:48px;border-radius:50%;background:rgba(0,0,0,.28);display:grid;place-items:center}
+.round:active{transform:scale(.92)}
+.round svg{width:22px;height:22px}
+#stat{display:flex;gap:18px;background:rgba(0,0,0,.24);padding:8px 20px;border-radius:18px;text-align:center}
+#stat b{display:block;font-size:20px;font-weight:800;line-height:1.1}
+#stat small{font-size:11px;font-weight:500;opacity:.7}
+#banner{position:absolute;left:0;right:0;top:18%;text-align:center;font-size:34px;font-weight:800;text-shadow:0 4px 18px rgba(0,0,0,.45);opacity:0;transform:translateY(12px) scale(.94);transition:.3s}
+#banner.show{opacity:1;transform:none}
+.screen{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:20px 20px calc(env(safe-area-inset-bottom) + 24px)}
+#menu{justify-content:space-between;background:linear-gradient(rgba(20,12,36,.55),transparent 30%,transparent 45%,rgba(20,12,36,.85) 75%)}
+h1{font-size:clamp(40px,13vw,64px);font-weight:800;line-height:.95;text-align:center;margin-top:calc(env(safe-area-inset-top) + 20px);text-shadow:0 6px 0 rgba(0,0,0,.25)}
+h1 em{display:block;font-style:normal;color:#ffc66b}
+.panel{width:100%;max-width:360px;display:flex;flex-direction:column;gap:10px}
+#count{display:flex;gap:8px}
+#count button{flex:1;height:44px;border-radius:14px;background:rgba(255,255,255,.13);font-weight:800}
+#count button.on{background:#fff;color:#2a1d3d}
+#names{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.name{display:flex;align-items:center;gap:9px;background:rgba(255,255,255,.13);border-radius:14px;padding:0 12px;height:46px;min-width:0}
+.name i{width:12px;height:12px;border-radius:50%;flex:none}
+.name input{background:none;width:100%;font-weight:700;font-size:16px;user-select:text;-webkit-user-select:text}
+.big{height:56px;border-radius:18px;background:#ffc66b;color:#2a1d3d;font-weight:800;font-size:18px;box-shadow:0 5px 0 #b9813a}
+.big:active{transform:translateY(4px);box-shadow:0 1px 0 #b9813a}
+.ghostbtn{height:48px;border-radius:16px;background:rgba(255,255,255,.14);font-weight:700}
+.dim{background:rgba(18,10,32,.55);justify-content:center}
+.dim h2{font-size:34px;font-weight:800;text-align:center;line-height:1.1}
+.dim p{font-weight:500;opacity:.85;text-align:center;margin-top:6px}
+#score{margin:8px 0;display:flex;flex-direction:column;gap:6px}
+.row{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.12);border-radius:14px;padding:11px 14px;font-weight:700}
+.row i{width:12px;height:12px;border-radius:50%}
+.row span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row small{opacity:.75;font-weight:500}
+#load{position:fixed;inset:0;display:grid;place-items:center;font-weight:700;text-align:center;padding:30px}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/","rapier":"https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat@0.14.0/rapier.es.js"}}</script>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div id="hud" class="hide">
+  <div id="top"></div>
+  <div id="banner"></div>
+  <div id="bottom">
+    <button class="round" id="home" aria-label="Menu"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3 3 10.5V20a1 1 0 0 0 1 1h5v-6h6v6h5a1 1 0 0 0 1-1v-9.5z"/></svg></button>
+    <div id="stat"><div><b id="moves">0</b><small>Balok</small></div><div><b id="floors">18</b><small>Tingkat</small></div></div>
+    <button class="round" id="sound" aria-label="Suara"></button>
+  </div>
+</div>
+
+<div id="menu" class="screen hide">
+  <h1>Susun<em>Balok</em></h1>
+  <div class="panel">
+    <div id="count"></div>
+    <div id="names"></div>
+    <button class="big" id="start">Mulai</button>
+  </div>
+</div>
+
+<div id="over" class="screen dim hide">
+  <div class="panel">
+    <h2>Menara Roboh!</h2>
+    <p id="who"></p>
+    <div id="score"></div>
+    <button class="big" id="again">Main Lagi</button>
+    <button class="ghostbtn" id="toMenu">Menu Utama</button>
+  </div>
+</div>
+
+<div id="quit" class="screen dim hide">
+  <div class="panel">
+    <h2>Akhiri permainan?</h2>
+    <p></p>
+    <button class="big" id="resume">Lanjutkan</button>
+    <button class="ghostbtn" id="leave">Menu Utama</button>
+  </div>
+</div>
+
+<div id="load">Menyiapkan balok…</div>
+
+<script>
+addEventListener('error',e=>{const l=document.getElementById('load');if(l)l.textContent='Gagal memuat. Periksa koneksi internet lalu muat ulang.';},true);
+</script>
+<script type="module">
+import * as THREE from 'three';
+import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
+import RAPIER from 'rapier';
+
+const $=id=>document.getElementById(id);
+await RAPIER.init();
+
+/* ---------- konstanta ---------- */
+const L=3, W=1, H=0.6, FLOORS=18, HZ=120;
+const MU=0.25, PULL_FORCE=70, PULL_SPEED=1.1;
+const COLORS=['#ffc66b','#6fd6c4','#ff8f9e','#a9b8ff'];
+const TEST=new URLSearchParams(location.search).has('test');
+const store={get(k,d){try{return JSON.parse(localStorage.getItem('susunbalok.'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('susunbalok.'+k,JSON.stringify(v))}catch{}}};
+
+/* ---------- tampilan 3D ---------- */
+const canvas=$('c');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+const scene=new THREE.Scene();
+const camera=new THREE.PerspectiveCamera(38,1,0.1,200);
+scene.add(new THREE.HemisphereLight(0xfff1dc,0x4a3560,1.5));
+const sun=new THREE.DirectionalLight(0xfff0d8,1.9);
+sun.position.set(7,20,9);
+sun.castShadow=true;
+sun.shadow.mapSize.set(1024,1024);
+Object.assign(sun.shadow.camera,{left:-12,right:12,top:16,bottom:-12,near:1,far:50});
+sun.shadow.normalBias=0.03;
+scene.add(sun);
+
+const table=new THREE.Mesh(new THREE.CylinderGeometry(9,9,0.6,64),new THREE.MeshStandardMaterial({color:0x2f6f66,roughness:1}));
+table.position.y=-0.3; table.receiveShadow=true; scene.add(table);
+
+function woodTexture(base,seed){
+  const c=document.createElement('canvas'); c.width=256; c.height=96;
+  const g=c.getContext('2d');
+  let s=seed; const rnd=()=>(s=(s*16807)%2147483647)/2147483647;
+  g.fillStyle=base; g.fillRect(0,0,256,96);
+  for(let i=0;i<34;i++){
+    const y=rnd()*96, a=rnd()*5, p=rnd()*6;
+    g.strokeStyle=`rgba(120,68,24,${0.07+rnd()*0.22})`; g.lineWidth=0.6+rnd()*2.2;
+    g.beginPath();
+    for(let x=0;x<=256;x+=16) g.lineTo(x,y+Math.sin(x/48+p)*a);
+    g.stroke();
+  }
+  const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; return t;
+}
+const textures=['#e9bd7e','#e2b06d','#eec68c','#dca866','#e6b877'].map((b,i)=>woodTexture(b,i*977+13));
+const geo=new RoundedBoxGeometry(L,H,W-0.012,3,0.055);
+
+/* ---------- fisika ---------- */
+let world, blocks=[];
+function addBlock(level,slot){
+  const alongX=level%2===0, off=(slot-1)*(W+0.004);
+  const pos={x:alongX?0:off, y:level*H+H/2, z:alongX?off:0};
+  // tinggi sedikit beda supaya ada balok longgar dan ada yang seret
+  const hh=H/2-Math.random()*0.008;
+  const body=world.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setTranslation(pos.x,pos.y,pos.z));
+  const col=world.createCollider(RAPIER.ColliderDesc.cuboid(alongX?L/2:W/2-0.002,hh,alongX?W/2-0.002:L/2).setFriction(MU).setDensity(1),body);
+  const mesh=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({map:textures[(Math.random()*textures.length)|0],roughness:0.65}));
+  mesh.castShadow=mesh.receiveShadow=true;
+  // geometri memanjang di sumbu X; balok searah Z diputar 90 derajat
+  const holder=new THREE.Group(); if(!alongX) mesh.rotation.y=Math.PI/2; holder.add(mesh); scene.add(holder);
+  const b={body,col,mesh,holder,level,alongX,baseX:alongX,rest:{...pos}};
+  holder.userData.block=b; blocks.push(b); return b;
+}
+function buildTower(){
+  blocks.forEach(b=>scene.remove(b.holder));
+  blocks=[];
+  if(world) world.free();
+  world=new RAPIER.World({x:0,y:-9.81,z:0});
+  world.integrationParameters.numSolverIterations=12;
+  world.timestep=1/HZ;
+  world.createCollider(RAPIER.ColliderDesc.cylinder(0.3,9).setTranslation(0,-0.3,0).setFriction(0.8));
+  for(let l=0;l<FLOORS;l++) for(let i=0;i<3;i++) addBlock(l,i);
+  for(let i=0;i<HZ*2;i++) world.step();
+  saveRest(); sync();
+}
+function saveRest(){ for(const b of blocks) b.rest={...b.body.translation()}; }
+function sync(){
+  for(const b of blocks){
+    const p=b.body.translation(), q=b.body.rotation();
+    b.holder.position.set(p.x,p.y,p.z); b.holder.quaternion.set(q.x,q.y,q.z,q.w);
+  }
+}
+
+/* ---------- suara ---------- */
+let ac, noise, scrape, muted=store.get('muted',false);
+function audio(){
+  if(muted) return null;
+  if(!ac){
+    // iPhone: tetap berbunyi walau sakelar senyap aktif
+    try{ navigator.audioSession.type='playback'; }catch{}
+    ac=new (window.AudioContext||window.webkitAudioContext)();
+    noise=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);
+    const d=noise.getChannelData(0); for(let i=0;i<d.length;i++) d[i]=Math.random()*2-1;
+    // suara gesekan balok, volumenya mengikuti kecepatan tarikan
+    const src=ac.createBufferSource(), f=ac.createBiquadFilter(), g=ac.createGain();
+    src.buffer=noise; src.loop=true; f.type='bandpass'; f.frequency.value=1100; f.Q.value=0.9; g.gain.value=0;
+    src.connect(f).connect(g).connect(ac.destination); src.start(); scrape={f,g};
+  }
+  if(ac.state!=='running') ac.resume();
+  return ac;
+}
+function tone(type,f0,f1,vol,dur,t){
+  const o=ac.createOscillator(), g=ac.createGain(); o.type=type;
+  o.frequency.setValueAtTime(f0,t); o.frequency.exponentialRampToValueAtTime(f1,t+dur);
+  g.gain.setValueAtTime(vol,t); g.gain.exponentialRampToValueAtTime(0.001,t+dur);
+  o.connect(g).connect(ac.destination); o.start(t); o.stop(t+dur+0.02);
+}
+// ketukan kayu: badan nada pendek ditambah bunyi klik
+function knock(freq=420,vol=0.3,delay=0){
+  if(!audio()) return;
+  const t=ac.currentTime+delay, k=0.9+Math.random()*0.2;
+  tone('triangle',freq*k,freq*k*0.55,vol,0.09,t);
+  const src=ac.createBufferSource(), f=ac.createBiquadFilter(), g=ac.createGain();
+  src.buffer=noise; f.type='bandpass'; f.frequency.value=freq*k*3.2; f.Q.value=3;
+  g.gain.setValueAtTime(vol*1.4,t); g.gain.exponentialRampToValueAtTime(0.001,t+0.045);
+  src.connect(f).connect(g).connect(ac.destination); src.start(t,Math.random()*0.5); src.stop(t+0.06);
+}
+function creak(){ if(audio()) tone('sawtooth',95+Math.random()*30,60,0.05,0.28,ac.currentTime); }
+function chime(){ if(audio()){ const t=ac.currentTime; tone('sine',660,660,0.14,0.18,t); tone('sine',990,990,0.12,0.3,t+0.11); } }
+// bunyi benturan diambil dari perubahan kecepatan balok
+let lastHit=0, lastCreak=0;
+function physicsSound(){
+  if(scrape){
+    let v=0;
+    if(pull&&!muted){ const lv=pull.block.body.linvel(); v=Math.abs(pull.block.alongX?lv.x:lv.z); }
+    const now=ac.currentTime;
+    scrape.g.gain.setTargetAtTime(Math.min(v,1.2)*0.16,now,0.04);
+    scrape.f.frequency.setTargetAtTime(800+v*500,now,0.05);
+  }
+  let hit=0, sway=0;
+  for(const b of blocks){
+    const v=b.body.linvel(), o=b.vel||v;
+    if(b!==active&&!b.touched){
+      hit=Math.max(hit,Math.hypot(v.x-o.x,v.y-o.y,v.z-o.z));
+      sway=Math.max(sway,Math.hypot(v.x,v.z));
+    }
+    b.vel=v;
+  }
+  if(phase==='menu'||phase==='over') return;
+  const now=performance.now();
+  if(hit>0.7&&now-lastHit>45){ lastHit=now; knock(220+Math.random()*320,Math.min(0.32,hit*0.05)); }
+  if(phase!=='fall'&&sway>0.12&&now-lastCreak>650){ lastCreak=now; creak(); }
+}
+// peramban ponsel hanya mengizinkan suara setelah ada sentuhan
+for(const ev of ['touchend','click']) addEventListener(ev,()=>audio(),{passive:true});
+const buzz=p=>{ if(navigator.vibrate) navigator.vibrate(p); };
+function soundIcon(){
+  $('sound').innerHTML=`<svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 9v6h4l5 5V4L8 9z"/>${muted
+    ?'<path d="m15.5 8.6 2 2 2-2 1.4 1.4-2 2 2 2-1.4 1.4-2-2-2 2-1.4-1.4 2-2-2-2z"/>'
+    :'<path d="M15.5 8.2a4.6 4.6 0 0 1 0 7.6zm0-4.4a8.6 8.6 0 0 1 0 16.4v-2.1a6.6 6.6 0 0 0 0-12.2z"/>'}</svg>`;
+}
+
+/* ---------- kamera ---------- */
+const cam={yaw:0.75,pitch:0.28,dist:27,y:5.2};
+const view={...cam};
+function updateCamera(dt){
+  const k=1-Math.exp(-dt*14);
+  for(const n in cam) view[n]+=(cam[n]-view[n])*k;
+  const c=Math.cos(view.pitch);
+  camera.position.set(Math.sin(view.yaw)*c*view.dist, view.y+Math.sin(view.pitch)*view.dist, Math.cos(view.yaw)*c*view.dist);
+  camera.lookAt(0,view.y,0);
+}
+const towerTop=()=>blocks.reduce((m,b)=>b===active?m:Math.max(m,b.body.translation().y),0)+H/2;
+function fitDist(height){
+  const t=Math.tan(camera.fov*Math.PI/360);
+  return Math.max((height*0.5+2.6)/t, 3.2/(t*camera.aspect));
+}
+function frameTower(){ const h=towerTop(); cam.y=h*0.48; cam.dist=fitDist(h); cam.pitch=0.28; }
+function resize(){
+  renderer.setSize(innerWidth,innerHeight,false);
+  camera.aspect=innerWidth/innerHeight; camera.updateProjectionMatrix();
+  if(world) frameTower();
+}
+addEventListener('resize',resize);
+
+/* ---------- permainan ---------- */
+let phase='menu';   // menu | turn | carry | aim | drop | settle | fall | over
+let players=[], turn=0, moves=0, active=null, pull=null, anim=null, timer=0, calm=0, slots=[], acc=0;
+
+const levelCount=l=>blocks.filter(b=>b.level===l).length;
+const topLevel=()=>blocks.reduce((m,b)=>b.level===null?m:Math.max(m,b.level),0);
+function removable(b){
+  if(b.level===null) return false;
+  const t=topLevel();
+  return b.level < (levelCount(t)===3 ? t : t-1);
+}
+const along=b=>{const p=b.body.translation();return b.alongX?p.x-b.rest.x:p.z-b.rest.z;};
+
+// sudah tidak menyentuh balok lain
+function isFree(b){
+  let touching=false;
+  world.contactPairsWith(b.col,other=>{
+    if(!blocks.some(o=>o.col===other)) return;
+    world.contactPair(b.col,other,m=>{ for(let i=0;i<m.numContacts();i++) if(m.contactDist(i)<0.002) touching=true; });
+  });
+  return !touching;
+}
+function collapsed(){
+  for(const b of blocks){
+    if(b===active) continue;
+    const p=b.body.translation();
+    // balok yang setengah ditarik lalu jatuh ditangani sebagai balok yang keluar
+    if(b.rest.y-p.y>H*1.5&&!(b.touched&&Math.abs(along(b))>1.5)) return true;
+    if(!b.touched&&Math.hypot(p.x-b.rest.x,p.z-b.rest.z)>6) return true;
+  }
+  return false;
+}
+
+function hud(){
+  $('top').innerHTML='';
+  players.forEach((p,i)=>{
+    const d=document.createElement('div'); d.className='chip'+(i===turn?' on':''); d.style.setProperty('--c',COLORS[i]);
+    d.textContent=p.name; $('top').append(d);
+  });
+  $('moves').textContent=moves;
+  $('floors').textContent=topLevel()+1;
+}
+let bannerT;
+function banner(text,color){
+  const el=$('banner'); el.textContent=text; el.style.color=color||'#fff'; el.classList.add('show');
+  clearTimeout(bannerT); bannerT=setTimeout(()=>el.classList.remove('show'),1200);
+}
+function beginTurn(){
+  phase='turn'; active=null; pull=null; hud();
+  banner('Giliran '+players[turn].name,COLORS[turn]); chime();
+}
+function newGame(){
+  clearSlots(); anim=null; active=null; moves=0; acc=0;
+  buildTower(); frameTower();
+  $('menu').classList.add('hide'); $('over').classList.add('hide'); $('quit').classList.add('hide'); $('hud').classList.remove('hide');
+  beginTurn();
+}
+function toMenu(){
+  clearSlots(); anim=null; active=null; pull=null; phase='menu';
+  buildTower(); frameTower(); cam.y+=0.6; cam.dist*=1.12;
+  $('hud').classList.add('hide'); $('over').classList.add('hide'); $('quit').classList.add('hide'); $('menu').classList.remove('hide');
+}
+function fall(){
+  if(active){ active.col.setEnabled(true); active.body.setBodyType(RAPIER.RigidBodyType.Dynamic,true); }
+  phase='fall'; timer=0; pull=null; anim=null; clearSlots(); setGlow(null);
+  for(const b of blocks) b.body.wakeUp();
+  for(let i=0;i<4;i++) knock(150+Math.random()*200,0.3,i*0.05);
+  buzz([80,40,160]);
+  cam.dist=fitDist(topLevel()*H)*1.15; cam.pitch=0.55; cam.y=2.5;
+}
+function showOver(){
+  phase='over';
+  players[turn].falls++;
+  $('who').textContent=players[turn].name+' merobohkan menara setelah '+moves+' balok dipindahkan.';
+  $('score').innerHTML='';
+  players.forEach((p,i)=>{
+    const d=document.createElement('div'); d.className='row';
+    d.innerHTML=`<i style="background:${COLORS[i]}"></i><span></span><small>${p.falls}× roboh</small>`;
+    d.querySelector('span').textContent=p.name; $('score').append(d);
+  });
+  $('over').classList.remove('hide');
+}
+
+/* balok sudah bebas: angkat ke puncak */
+function liftOut(b){
+  pull=null; setGlow(null); active=b; b.level=null; phase='carry';
+  b.body.setBodyType(RAPIER.RigidBodyType.KinematicPositionBased,true);
+  b.col.setEnabled(false);
+  const top=towerTop(), p=b.body.translation(), q=b.body.rotation();
+  const from=new THREE.Vector3(p.x,p.y,p.z), fq=new THREE.Quaternion(q.x,q.y,q.z,q.w);
+  const dir=from.clone().setY(0); if(dir.length()<0.1) dir.set(1,0,0); dir.normalize();
+  const out=dir.multiplyScalar(4.2).setY(from.y);
+  const up=new THREE.Vector3(out.x,top+2,out.z);
+  const hover=new THREE.Vector3(0,top+1.7,0);
+  cam.y=top-1.6; cam.dist=fitDist(8); cam.pitch=0.62;
+  knock(560,0.25); buzz(30);
+  path([[from,fq],[out,fq],[up,fq],[hover,fq]],[0.25,0.4,0.35],()=>{ phase='aim'; showSlots(); });
+}
+function path(points,times,done){ anim={points,times,i:0,t:0,done}; }
+function stepAnim(dt){
+  if(!anim) return;
+  anim.t+=dt/anim.times[anim.i];
+  const [a,qa]=anim.points[anim.i], [b,qb]=anim.points[anim.i+1];
+  const t=Math.min(1,anim.t), e=t*t*(3-2*t);
+  active.body.setNextKinematicTranslation(a.clone().lerp(b,e));
+  active.body.setNextKinematicRotation(qa.clone().slerp(qb,e));
+  if(anim.t>=1){
+    anim.i++; anim.t=0;
+    if(anim.i>=anim.times.length){ const d=anim.done; anim=null; d(); }
+  }
+}
+
+function showSlots(){
+  let lv=topLevel(); if(levelCount(lv)===3) lv++;
+  const below=blocks.filter(b=>b.level===lv-1);
+  let cx=0,cz=0,y=0;
+  for(const b of below){ const p=b.body.translation(); cx+=p.x/below.length; cz+=p.z/below.length; y=Math.max(y,p.y+H/2); }
+  const alongX=lv%2===0;
+  const taken=blocks.filter(b=>b.level===lv).map(b=>{const p=b.body.translation();return alongX?p.z-cz:p.x-cx;});
+  for(let i=0;i<3;i++){
+    const off=(i-1)*(W+0.004);
+    if(taken.some(v=>Math.abs(v-off)<W*0.6)) continue;
+    const m=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color:COLORS[turn],transparent:true,opacity:0.4,depthWrite:false}));
+    m.position.set(cx+(alongX?0:off), y+H/2+0.02, cz+(alongX?off:0));
+    if(!alongX) m.rotation.y=Math.PI/2;
+    m.userData={level:lv,alongX}; scene.add(m); slots.push(m);
+  }
+}
+function clearSlots(){ slots.forEach(m=>{scene.remove(m);m.material.dispose();}); slots=[]; }
+function place(slot){
+  const {level,alongX}=slot.userData, goal=slot.position.clone();
+  clearSlots(); phase='drop';
+  const p=active.body.translation(), q=active.body.rotation();
+  const from=new THREE.Vector3(p.x,p.y,p.z), fq=new THREE.Quaternion(q.x,q.y,q.z,q.w);
+  // bentuk tabrakan mengikuti sumbu asal balok, jadi cukup diputar 90 derajat bila arahnya berbeda
+  const gq=new THREE.Quaternion();
+  if(alongX!==active.baseX) gq.setFromAxisAngle(new THREE.Vector3(0,1,0),Math.PI/2);
+  const above=goal.clone(); above.y+=0.9;
+  path([[from,fq],[above,gq],[goal,gq]],[0.45,0.5],()=>{
+    const b=active;
+    b.col.setEnabled(true);
+    b.body.setBodyType(RAPIER.RigidBodyType.Dynamic,true);
+    b.body.setLinvel({x:0,y:0,z:0},true); b.body.setAngvel({x:0,y:0,z:0},true);
+    b.level=level; b.alongX=alongX; b.touched=false; b.rest={x:goal.x,y:goal.y,z:goal.z};
+    active=null; phase='settle'; timer=0; calm=0; moves++; hud();
+    knock(330,0.35); buzz(25);
+  });
+}
+function step(dt){
+  if(phase==='over'){ world.step(); return; }
+  stepAnim(dt);
+  if(pull){
+    const b=pull.block, p=b.body.translation(), v=b.body.linvel();
+    const cur=along(b), cv=b.alongX?v.x:v.z, m=b.body.mass();
+    const move=THREE.MathUtils.clamp(pull.want-pull.target,-PULL_SPEED*dt,PULL_SPEED*dt);
+    pull.target=THREE.MathUtils.clamp(pull.target+move,cur-0.5,cur+0.5);
+    const imp=THREE.MathUtils.clamp(m*(400*(pull.target-cur)-40*cv),-m*PULL_FORCE,m*PULL_FORCE)*dt;
+    b.body.wakeUp();
+    b.body.applyImpulse({x:b.alongX?imp:0,y:0,z:b.alongX?0:imp},true);
+  }
+  world.step();
+  if(phase==='turn'||phase==='carry'||phase==='aim'||phase==='drop'||phase==='settle'){
+    if(collapsed()){ fall(); return; }
+  }
+  if(phase==='turn'){
+    // balok terlepas penuh atau jatuh keluar dari menara
+    const out=blocks.find(b=>b.touched&&b.level!==null&&((Math.abs(along(b))>2&&isFree(b))||(Math.abs(along(b))>1.5&&b.rest.y-b.body.translation().y>H*1.5)));
+    if(out){ out.touched=false; liftOut(out); }
+    else if(pull) active=pull.block;
+  }else if(phase==='settle'){
+    timer+=dt;
+    // giliran baru berganti setelah menara benar-benar diam
+    const still=blocks.every(b=>{const v=b.body.linvel();return Math.hypot(v.x,v.y,v.z)<0.04;});
+    calm=still?calm+dt:0;
+    if((timer>2&&calm>1)||timer>9){ saveRest(); blocks.forEach(b=>b.touched=false); turn=(turn+1)%players.length; frameTower(); beginTurn(); }
+  }else if(phase==='fall'){
+    timer+=dt;
+    if(timer>4.8) showOver();
+  }
+}
+
+/* ---------- sentuhan ---------- */
+const ray=new THREE.Raycaster(), ptr=new THREE.Vector2(), pts=new Map();
+let drag=null, pinch=null, glow=null;
+function setGlow(b,color){
+  if(glow) glow.mesh.material.emissive.set(0x000000);
+  glow=b; if(b) b.mesh.material.emissive.set(color);
+}
+function pick(x,y,list){
+  ptr.set(x/innerWidth*2-1,-(y/innerHeight)*2+1);
+  ray.setFromCamera(ptr,camera);
+  const hit=ray.intersectObjects(list,true)[0];
+  return hit?hit.object:null;
+}
+const toScreen=v=>{const p=v.clone().project(camera);return new THREE.Vector2((p.x+1)/2*innerWidth,(1-p.y)/2*innerHeight);};
+function startPull(b,x,y){
+  if(pull) return false;
+  const c=b.holder.position.clone();
+  const axis=new THREE.Vector3(b.alongX?1:0,0,b.alongX?0:1);
+  const s=toScreen(c.clone().add(axis)).sub(toScreen(c));
+  const ppu=innerHeight/(2*Math.tan(camera.fov*Math.PI/360)*camera.position.distanceTo(c));
+  const len=Math.max(s.length(),ppu*0.55);
+  const dir=s.length()>2?s.normalize():new THREE.Vector2(0,1);
+  b.touched=true;
+  pull={block:b,dir,len,x,y,start:along(b),target:along(b),want:along(b)};
+  active=b;
+  return true;
+}
+canvas.addEventListener('pointerdown',e=>{
+  canvas.setPointerCapture(e.pointerId);
+  pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(pts.size===2){
+    const [a,b]=[...pts.values()];
+    pinch={d:Math.hypot(a.x-b.x,a.y-b.y),y:(a.y+b.y)/2};
+    drag=null; pull=null; active=phase==='turn'?null:active; setGlow(null); return;
+  }
+  drag={id:e.pointerId,x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,mode:'orbit',pan:e.button===2||e.shiftKey};
+  if(phase==='turn'&&!drag.pan){
+    const mesh=pick(e.clientX,e.clientY,blocks.map(b=>b.holder));
+    const b=mesh&&mesh.parent.userData.block;
+    if(b&&removable(b)&&startPull(b,e.clientX,e.clientY)){ drag.mode='pull'; setGlow(b,0x5a3600); knock(700,0.12); buzz(10); }
+    else if(b) drag.locked=b;
+  }
+});
+canvas.addEventListener('pointermove',e=>{
+  const p=pts.get(e.pointerId); if(!p) return;
+  p.x=e.clientX; p.y=e.clientY;
+  if(pinch&&pts.size>=2){
+    const [a,b]=[...pts.values()];
+    const d=Math.hypot(a.x-b.x,a.y-b.y), y=(a.y+b.y)/2;
+    zoom(pinch.d/Math.max(d,1)); panY(y-pinch.y);
+    pinch={d,y}; return;
+  }
+  if(!drag||drag.id!==e.pointerId) return;
+  const dx=e.clientX-drag.x, dy=e.clientY-drag.y; drag.x=e.clientX; drag.y=e.clientY;
+  if(drag.mode==='pull'){
+    if(pull){
+      const d=((e.clientX-pull.x)*pull.dir.x+(e.clientY-pull.y)*pull.dir.y)/pull.len;
+      pull.want=THREE.MathUtils.clamp(pull.start+d,-3.4,3.4);
+    }
+  }else if(drag.pan) panY(dy);
+  else{
+    cam.yaw-=dx*0.009;
+    cam.pitch=THREE.MathUtils.clamp(cam.pitch+dy*0.005,0.02,1.35);
+  }
+});
+function release(e){
+  pts.delete(e.pointerId);
+  if(pts.size<2) pinch=null;
+  if(!drag||drag.id!==e.pointerId) return;
+  const tap=Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)<9;
+  if(drag.mode==='pull'){ pull=null; if(phase==='turn') active=null; setGlow(null); }
+  else if(tap&&e.type==='pointerup'){
+    if(phase==='aim'){
+      const m=pick(e.clientX,e.clientY,slots); if(m) place(m);
+    }else if(drag.locked){
+      const b=drag.locked; b.mesh.material.emissive.set(0x5c0a14); knock(160,0.2);
+      setTimeout(()=>b.mesh.material.emissive.set(0x000000),220);
+    }
+  }
+  drag=null;
+}
+canvas.addEventListener('pointerup',release);
+canvas.addEventListener('pointercancel',release);
+canvas.addEventListener('contextmenu',e=>e.preventDefault());
+const zoom=f=>cam.dist=THREE.MathUtils.clamp(cam.dist*f,8,70);
+const panY=dy=>cam.y=THREE.MathUtils.clamp(cam.y+dy*cam.dist*0.0009,0.5,Math.max(3,towerTop()+1));
+canvas.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(e.deltaY*(e.ctrlKey?0.01:0.0012)));},{passive:false});
+
+/* ---------- menu ---------- */
+let count=store.get('count',2);
+const names=store.get('names',['','','','']);
+function drawMenu(){
+  $('count').innerHTML='';
+  for(const n of [2,3,4]){
+    const b=document.createElement('button'); b.textContent=n+' Pemain'; b.className=n===count?'on':'';
+    b.onclick=()=>{count=n;store.set('count',n);drawMenu();knock(600,0.15);};
+    $('count').append(b);
+  }
+  $('names').innerHTML='';
+  for(let i=0;i<count;i++){
+    const d=document.createElement('label'); d.className='name';
+    d.innerHTML=`<i style="background:${COLORS[i]}"></i><input maxlength="12" autocomplete="off" enterkeyhint="done">`;
+    const inp=d.querySelector('input'); inp.placeholder='Pemain '+(i+1); inp.value=names[i];
+    inp.oninput=()=>{names[i]=inp.value;store.set('names',names);};
+    $('names').append(d);
+  }
+}
+$('start').onclick=()=>{
+  players=Array.from({length:count},(_,i)=>({name:names[i].trim()||'Pemain '+(i+1),falls:0}));
+  turn=0; knock(520,0.25); newGame();
+};
+$('again').onclick=()=>{ newGame(); };   // yang merobohkan jalan duluan
+$('toMenu').onclick=toMenu;
+$('leave').onclick=toMenu;
+$('home').onclick=()=>{ pull=null; $('quit').classList.remove('hide'); };
+$('resume').onclick=()=>$('quit').classList.add('hide');
+$('sound').onclick=()=>{muted=!muted;store.set('muted',muted);soundIcon();knock(600,0.2);};
+
+/* ---------- loop ---------- */
+function tick(dt){
+  if(!$('quit').classList.contains('hide')){ if(scrape) scrape.g.gain.value=0; }
+  else{
+    // skala menara besar membuat jatuhnya terasa lambat, jadi waktunya dipercepat saat roboh
+    acc+=dt*(phase==='fall'||phase==='over'?2:1);
+    while(acc>=1/HZ){ step(1/HZ); acc-=1/HZ; }
+    physicsSound();
+  }
+  if(phase==='menu') cam.yaw+=dt*0.18;
+  slots.forEach(m=>m.material.opacity=0.34+Math.sin(performance.now()/220)*0.14);
+  sync(); updateCamera(dt);
+}
+function draw(){ renderer.render(scene,camera); }
+resize(); drawMenu(); soundIcon(); toMenu();
+Object.assign(view,cam);
+$('load').remove();
+if(TEST){
+  window.__g={tick:s=>{for(let i=0;i<s*30;i++)tick(1/30);},draw,get phase(){return phase;},get turn(){return turn;},get moves(){return moves;},
+    blocks:()=>blocks,slots:()=>slots,screen:o=>{const v=toScreen(o.position);return [v.x,v.y];},removable,along,cam,view};
+}else{
+  let last=performance.now();
+  renderer.setAnimationLoop(now=>{ tick(Math.min(0.05,(now-last)/1000)); last=now; draw(); });
+}
+</script>
+</body>
+</html>
