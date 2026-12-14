@@ -80,7 +80,7 @@
   #tag{font-size:13px;font-weight:600;opacity:.75;margin-bottom:14px}
   #lobby,#result{display:none}
   .lobby #lobby,.result #result{display:block}
-  .lobby .intro,.lobby .field,.lobby .mode,#card.lobby #code,.online .solo-only{display:none}
+  .lobby .intro,.lobby .field,.lobby .mode,#card.lobby #code,.online.joining .solo-only{display:none}
   .lobby .solo-only{display:block}
   .over .solo-only{display:none}
   .lobby #home{display:block}
@@ -109,6 +109,13 @@
   .over #home{display:block}
   #play:disabled{opacity:.6}
   #room{position:fixed;left:10px;top:calc(180px + env(safe-area-inset-top));display:none;align-items:center;gap:8px;padding:6px 12px;color:#fff;font-size:14px;font-weight:800;letter-spacing:.14em;text-shadow:0 1px 4px rgba(0,0,0,.55)}
+  #quit{position:fixed;left:10px;top:calc(220px + env(safe-area-inset-top));width:40px;height:40px;border-radius:50%;display:none;place-items:center;color:#fff;background:rgba(10,22,16,.4)}
+  #pause{position:fixed;inset:0;z-index:20;display:none;padding:20px;background:rgba(8,16,12,.58);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+  #pause .card{max-width:320px;padding:22px}
+  #pause h1{font-size:26px}
+  #pause button{display:block;width:100%;padding:15px;margin-top:12px;border-radius:18px;background:#e8dcc2;color:#26261e;font-size:15px;font-weight:800}
+  #pause #resume{background:#f2711c;color:#fff;box-shadow:0 6px 0 #a94a0a}
+  #pause #out{background:none;color:#c0392b}
 </style>
 </head>
 <body>
@@ -129,6 +136,17 @@
 <button id="room" class="pill" aria-label="Bagikan kode room"><span id="room-code"></span>
   <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M7.5 7.5 12 3l4.500 4.500M5 12v8h14v-8"/></svg>
 </button>
+<button id="quit" aria-label="Jeda atau keluar">
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="4" width="5" height="16" rx="1.500"/><rect x="14" y="4" width="5" height="16" rx="1.500"/></svg>
+</button>
+<div id="pause" role="dialog" aria-modal="true">
+  <div class="card">
+    <h1 id="pause-title">Permainan Dijeda</h1>
+    <button id="resume" type="button">LANJUTKAN</button>
+    <button id="endround" type="button">Kembali ke Ruang Tunggu</button>
+    <button id="out" type="button">Keluar</button>
+  </div>
+</div>
 <button id="boost" aria-label="Lari cepat">
   <svg width="36" height="36" viewBox="0 0 48 48"><path d="M28 3 9 27h12l-3 18 21-26H26z" fill="#ffb703" stroke="#b27f00" stroke-width="2.5" stroke-linejoin="round"/></svg>
   <span class="lbl">Cepat</span>
@@ -430,6 +448,8 @@ const crownSvg = n => `<svg width="${n}" height="${n}" viewBox="0 0 24 24">${CRO
 
 let hudT = 0;
 function hud(){
+  $('quit').style.display = playing ? 'grid' : 'none';
+  if (!playing && paused) setPause(false);
   $('fx').innerHTML = player.dead ? '' : KEYS.filter(k => player.fx[k] > 0 && POWERS[k].dur)
     .map(k => `<div class="pill">${art(ICONS[k], 24)}${POWERS[k].label} ${Math.ceil(player.fx[k])} dtk</div>`).join('');
 
@@ -544,11 +564,27 @@ function stepLocal(dt){
   if (local.over) showResult(local.over, player.id);
 }
 
+// ---- jeda / keluar ----
+let paused = false;
+function setPause(v){
+  paused = v;
+  boostKey = boostMouse = boostBtn = false;
+  // di Main Bareng arena tetap jalan, cuma menunya yang muncul
+  $('pause-title').textContent = online ? 'Menu' : 'Permainan Dijeda';
+  $('endround').style.display = online && net.lobby && net.lobby.you === 0 ? 'block' : 'none';
+  $('pause').style.display = v ? 'flex' : 'none';
+}
+$('quit').addEventListener('click', () => setPause(true));
+$('resume').addEventListener('click', () => setPause(false));
+$('endround').addEventListener('click', () => { setPause(false); send({t: 'end'}); });
+$('out').addEventListener('click', () => { setPause(false); toMenu(); });
+
 let last = performance.now(), acc = 0;
 function loop(now){
   const dt = Math.min(.1, (now - last) / 1000); last = now;
   // arena tetap jalan di belakang menu
   if (online) { netStep(dt, now); acc = 0; }
+  else if (paused) acc = 0;
   else for (acc += dt; acc >= 1 / 60; acc -= 1 / 60) stepLocal(1 / 60);
   draw();
   slot(now);
@@ -564,6 +600,7 @@ cv.addEventListener('mousedown', () => boostMouse = true);
 addEventListener('mouseup', () => boostMouse = false);
 addEventListener('keydown', e => {
   if (e.target.tagName === 'INPUT') return;
+  if (e.key === 'Escape' && playing) return setPause(!paused);
   if (e.key === 'Shift') boostKey = true;
   if (e.code === 'Space') { e.preventDefault(); if (!e.repeat && playing) usePower(); }
 });
@@ -640,6 +677,7 @@ const codeInput = $('code');
 let mode = 'solo', online = false, net = null;
 
 function playLabel(){
+  $('card').classList.toggle('joining', !!codeInput.value);
   $('playText').textContent = mode === 'solo' ? 'MULAI' : codeInput.value ? 'GABUNG' : 'BUAT ROOM';
 }
 function setMode(m){
@@ -667,6 +705,7 @@ function joinRoom(name){
   // sudah di room (main lagi): cukup masuk ulang
   if (net && net.ws.readyState === 1) { busy(true); return send({t: 'join', name}); }
   let code = codeInput.value;
+  const created = !code;
   if (code && code.length !== 4) { $('err').textContent = 'Kode room terdiri atas 4 karakter'; return; }
   if (!code) {
     const abc = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -676,7 +715,7 @@ function joinRoom(name){
   leaveRoom();
   busy(true);
   const ws = new WebSocket(`${SERVER}/room/${code}`);
-  const me = net = {ws, code, id: null, byId: new Map(), food: new Map(), sentA: 99, sentB: false, sentAt: 0};
+  const me = net = {ws, code, created, pick: created ? soloMode : null, id: null, byId: new Map(), food: new Map(), sentA: 99, sentB: false, sentAt: 0};
   const timeout = setTimeout(() => ws.close(), 9000);
   ws.onopen = () => send({t: 'join', name});
   ws.onmessage = e => { if (net === me) { clearTimeout(timeout); receive(JSON.parse(e.data)); } };
@@ -695,6 +734,7 @@ function leaveRoom(){
 }
 // kembali ke menu awal, arena lawan komputer jadi latarnya lagi
 function toMenu(message){
+  if (net && net.created) codeInput.value = '';
   leaveRoom();
   background();
   card('');
@@ -735,6 +775,8 @@ function receive(m){
   if (m.t === 'toast') return toast(m.title, m.sub);
   if (m.t === 'lobby') {
     net.lobby = m; net.id = null;
+    // mode yang dipilih sebelum bikin room
+    if (net.pick) { if (net.pick !== m.mode) send({t: 'mode', mode: net.pick}); net.pick = null; }
     // hasil ronde dibiarkan tampil sampai pemainnya sendiri menutup
     if ($('card').classList.contains('result') && !m.running) return;
     return showLobby(m);
