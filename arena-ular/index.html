@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Ular.io</title>
+<title>Arena Ular</title>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
   *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -22,9 +22,6 @@
   #board div{display:grid;grid-template-columns:20px 1fr auto;gap:4px;padding:2px 0}
   #board div span:nth-child(2){overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
   #board div.me{color:#ffe066;font-weight:800}
-  #gear{position:fixed;left:10px;top:calc(180px + env(safe-area-inset-top));width:40px;height:40px;border-radius:13px;background:rgba(10,22,16,.28);
-    display:grid;place-items:center;color:#fff}
-
   #boost,#item{position:fixed;display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:24px;touch-action:none;
     background:linear-gradient(#fbf6ea,#eadfc6);color:#26261e;box-shadow:0 7px 0 #b9ac88,0 14px 22px rgba(0,0,0,.3)}
   #boost{right:22px;bottom:calc(28px + env(safe-area-inset-bottom));width:86px;height:86px;display:none}
@@ -34,6 +31,11 @@
   #item .kosong{width:40px;height:40px;border-radius:50%;background:#d9cdb0}
   #boost .lbl,#item .lbl{font-size:9px;font-weight:800;margin-top:2px;opacity:.8}
 
+  #leader{position:fixed;left:0;top:0;width:46px;height:46px;border-radius:50%;display:none;place-items:center;pointer-events:none;background:rgba(10,22,16,.4);z-index:5}
+  #leader svg{grid-area:1/1}
+  #leader-arrow{grid-area:1/1;position:relative;width:46px;height:46px}
+  #leader-arrow i{position:absolute;right:-9px;top:15px;border-left:12px solid #ffc21f;border-top:8px solid transparent;border-bottom:8px solid transparent}
+  #board .rank svg{display:block;margin-top:1px}
   #fx{left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:6px;align-items:center}
   #fx div{display:flex;align-items:center;gap:8px;padding:5px 12px 5px 8px;white-space:nowrap;font-weight:800}
   #toast{left:0;right:0;top:calc(228px + env(safe-area-inset-top));display:flex;flex-direction:column;align-items:center;opacity:0;text-align:center;text-shadow:0 2px 10px rgba(0,0,0,.65)}
@@ -53,9 +55,10 @@
   .over h1{font-size:30px;margin-bottom:6px}
   .lead{display:none;font-size:14px;font-weight:600;opacity:.8;margin-bottom:14px}
   .over .lead{display:block}
-  .powers{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
-  .powers div{padding:8px 2px 7px;border-radius:14px;background:rgba(0,0,0,.05);display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:800}
-  .over .powers,.over .field{display:none}
+  .intro{margin-bottom:18px}
+  .intro b{display:block;font-size:17px;font-weight:800;color:#d85f0e;margin-bottom:6px}
+  .intro p{font-size:14px;font-weight:600;line-height:1.5;opacity:.8}
+  .over .intro,.over .field{display:none}
   .grid{display:none;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
   .over .grid{display:grid}
   .grid div{background:rgba(0,0,0,.05);border-radius:16px;padding:10px}
@@ -67,16 +70,6 @@
   #play{width:100%;padding:17px;border-radius:18px;background:#f2711c;color:#fff;font-size:17px;font-weight:800;letter-spacing:.08em;
     display:flex;align-items:center;justify-content:center;gap:10px;box-shadow:0 6px 0 #a94a0a}
   #play:active{transform:translateY(5px);box-shadow:0 1px 0 #a94a0a}
-  .ghost{width:100%;margin-top:12px;padding:10px;background:transparent;color:#26261e;font-size:14px;font-weight:700;opacity:.7}
-
-  /* mode atur tombol */
-  #edit{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:rgba(8,16,12,.55);z-index:10}
-  #edit b{font-size:20px;font-weight:800}
-  #edit button{width:180px;padding:14px;border-radius:16px;font-size:14px;font-weight:800;letter-spacing:.08em;background:#f2711c;color:#fff;box-shadow:0 5px 0 #a94a0a}
-  #edit #reset{background:#f4ecdb;color:#26261e;box-shadow:0 5px 0 #b9ac88}
-  body.atur #edit{display:flex}
-  body.atur #boost,body.atur #item{display:flex;z-index:20;cursor:grab;animation:goyang .5s ease-in-out infinite alternate}
-  @keyframes goyang{from{rotate:-3deg}to{rotate:3deg}}
 </style>
 </head>
 <body>
@@ -89,23 +82,19 @@
 <div class="hud" id="fx"></div>
 <div class="hud" id="toast"><b id="toast-t"></b><span id="toast-s"></span></div>
 <button id="item" aria-label="Gunakan kekuatan"></button>
+<div id="leader" aria-hidden="true">
+  <div id="leader-arrow"><i></i></div>
+  <svg width="28" height="28" viewBox="0 0 24 24"><path d="M3 8l5.500 4L12 4l3.500 8L21 8l-2 11H5z" fill="#ffc21f" stroke="#a86b00" stroke-width="1.500" stroke-linejoin="round"/></svg>
+</div>
 <canvas class="hud" id="map" width="200" height="200" style="width:100px;height:100px"></canvas>
-<button id="gear" aria-label="Pengaturan tombol">
-  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/></svg>
-</button>
 <button id="boost" aria-label="Lari cepat">
   <svg width="36" height="36" viewBox="0 0 48 48"><path d="M28 3 9 27h12l-3 18 21-26H26z" fill="#ffb703" stroke="#b27f00" stroke-width="2.5" stroke-linejoin="round"/></svg>
   <span class="lbl">Cepat</span>
 </button>
-<div id="edit">
-  <b>Geser Tombol</b>
-  <button id="save">SIMPAN</button>
-  <button id="reset">ATUR ULANG</button>
-</div>
 <div id="menu">
   <div class="card" id="card">
     <div class="badge"><svg width="44" height="44" viewBox="0 0 48 48"><path d="M8 37c4 6 13 5 15-1s-7-8-5-14 9-8 15-5" fill="none" stroke="#fff3c4" stroke-width="8" stroke-linecap="round"/><circle cx="34" cy="17" r="8" fill="#fff3c4"/><circle cx="36.5" cy="14.5" r="2.2" fill="#26261e"/><path d="M41 19l5 2-4 1 3 3" fill="none" stroke="#7a1f14" stroke-width="2" stroke-linecap="round"/></svg></div>
-    <h1 id="title">Ular.io</h1>
+    <h1 id="title">Arena Ular</h1>
     <p class="lead" id="desc"></p>
     <div class="grid">
       <div><span class="lbl">Panjang</span><b id="o-len">0</b></div>
@@ -113,13 +102,15 @@
       <div><span class="lbl">Peringkat</span><b id="o-rank">-</b></div>
       <div><span class="lbl">Waktu</span><b id="o-time">00:00</b></div>
     </div>
-    <div class="powers" id="powers"></div>
+    <div class="intro">
+      <b>Santap, tumbuh, rebut mahkota!</b>
+      <p>Jebak lawan dengan tubuh Anda, sambar apel misteri, dan jadilah ular terpanjang di arena.</p>
+    </div>
     <label class="field"><input id="name" maxlength="12" placeholder="Masukkan nama" aria-label="Nama pemain" autocomplete="off"></label>
     <button id="play">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg>
       <span id="playText">MULAI</span>
     </button>
-    <button class="ghost" id="custom">Atur Tombol</button>
   </div>
 </div>
 
@@ -159,7 +150,7 @@ const picture = body => { const i = new Image(); i.src = 'data:image/svg+xml;cha
 const TNT_IMG = picture(ICONS.tnt);
 const APPLE_IMG = picture('<path d="M24 14C19 8 5 9 5 25c0 11 7 20 13 20 3 0 4-2 6-2s3 2 6 2c6 0 13-9 13-20 0-16-14-17-19-11z" fill="#e8362f"/><path d="M24 14c5-6 19-5 19 11 0 11-7 20-13 20-3 0-4-2-6-2z" fill="#c2231f"/><path d="M23 14c0-5 1-8 4-11" fill="none" stroke="#6b4a2b" stroke-width="3.500" stroke-linecap="round"/><path d="M27 9c3-6 9-7 13-5-2 6-8 8-13 5z" fill="#4fb03a"/><path d="M19 24c0-7 11-7 11-1 0 4-6 4-6 9" fill="none" stroke="#fff" stroke-width="4.500" stroke-linecap="round"/><circle cx="24" cy="39" r="2.800" fill="#fff"/>');
 const KEYS = Object.keys(POWERS);
-const NAMES = ['Ucup','Siti','Bambang','Tejo','Wati','Joko','Dodo','Sari','Asep','Ningsih','Gilang','Putri','Agus','Rina','Cecep','Dimas','Lala','Bowo'];
+const NAMES = ['Kenzo','Aluna','Arsya','Kayla','Rafa','Nayla','Zayn','Keisha','Abian','Alisha','Gavin','Shanum','Rayyan','Naura','Azka','Ziva','Athar','Kirana'];
 const rnd = (a, b) => a + Math.random() * (b - a);
 const randomHue = () => (190 + rnd(0, 230)) % 360;   // tanpa hijau, biar nggak nyaru sama rumput
 
@@ -492,7 +483,36 @@ function makeGrass(){
 }
 const grass = ctx.createPattern(makeGrass(), 'repeat');
 
+let leader = null;
+const CROWN = '<path d="M3 8l5.500 4L12 4l3.500 8L21 8l-2 11H5z" fill="#ffc21f" stroke="#a86b00" stroke-width="1.500" stroke-linejoin="round"/>';
+function drawCrown(g, x, y, size){
+  const u = size / 2;
+  g.beginPath();
+  g.moveTo(x - u, y - u * .45); g.lineTo(x - u * .45, y); g.lineTo(x, y - u * .8);
+  g.lineTo(x + u * .45, y); g.lineTo(x + u, y - u * .45); g.lineTo(x + u * .75, y + u * .7); g.lineTo(x - u * .75, y + u * .7);
+  g.closePath();
+  g.lineWidth = size * .08; g.lineJoin = 'round'; g.strokeStyle = '#a86b00'; g.fillStyle = '#ffc21f';
+  g.fill(); g.stroke();
+}
+// kalau si peringkat 1 di luar layar, tempel penunjuk arahnya di pinggir layar
+function pointLeader(){
+  const el = $('leader');
+  let show = false;
+  if (leader && !player.dead && leader !== player) {
+    const dx = (leader.x - cam.x) * cam.z, dy = (leader.y - cam.y) * cam.z;
+    const mx = W / 2 - 32, my = H / 2 - 32;
+    if (Math.abs(dx) > W / 2 || Math.abs(dy) > H / 2) {
+      const k = Math.min(mx / Math.abs(dx || 1), my / Math.abs(dy || 1));
+      el.style.transform = `translate(${W / 2 + dx * k - 23}px,${H / 2 + dy * k - 23}px)`;
+      $('leader-arrow').style.transform = `rotate(${Math.atan2(dy, dx)}rad)`;
+      show = true;
+    }
+  }
+  el.style.display = show ? 'grid' : 'none';
+}
+
 function draw(){
+  leader = snakes.reduce((top, s) => !s.dead && (!top || s.mass > top.mass) ? s : top, null);
   if (!player.dead) {
     const z = Math.max(.55, 1.05 - radius(player) * .018) * Math.max(.7, Math.min(1, Math.min(W, H) / 700));
     cam.x = player.x; cam.y = player.y; cam.z += (z - cam.z) * .05;
@@ -584,12 +604,15 @@ function draw(){
   for (const s of snakes) {
     if (s.dead || !seen(s.x, s.y)) continue;
     const y = s.y - radius(s) - 20 / z, w = ctx.measureText(s.name).width + 18 / z, h = 25 / z;
-    ctx.fillStyle = 'rgba(10,22,16,.45)';
+    ctx.fillStyle = 'rgba(10,22,16,.18)';
     ctx.beginPath();
     if (ctx.roundRect) ctx.roundRect(s.x - w / 2, y - h / 2, w, h, h / 2); else ctx.rect(s.x - w / 2, y - h / 2, w, h);
     ctx.fill();
+    ctx.shadowColor = 'rgba(0,0,0,.8)'; ctx.shadowBlur = 4;
     ctx.fillStyle = s === player ? '#ffe066' : '#fff';
     ctx.fillText(s.name, s.x, y + 1 / z);
+    ctx.shadowBlur = 0;
+    if (s === leader) drawCrown(ctx, s.x, y - 26 / z, 30 / z);
   }
   ctx.textBaseline = 'alphabetic';
 
@@ -626,7 +649,7 @@ function hud(){
   const me = rank.indexOf(player);
   if (me >= 5) top.push(player);
   $('board').innerHTML = '<span class="lbl">Papan Peringkat</span>' + top.map(s =>
-    `<div class="${s === player ? 'me' : ''}"><span>${rank.indexOf(s) + 1}</span><span>${esc(s.name)}</span><span>${Math.floor(s.mass)}</span></div>`).join('');
+    `<div class="${s === player ? 'me' : ''}"><span class="rank">${s === rank[0] ? `<svg width="15" height="15" viewBox="0 0 24 24">${CROWN}</svg>` : rank.indexOf(s) + 1}</span><span>${esc(s.name)}</span><span>${Math.floor(s.mass)}</span></div>`).join('');
 
   const c = 100, k = 96 / WORLD;
   mctx.clearRect(0, 0, 200, 200);
@@ -638,6 +661,7 @@ function hud(){
     mctx.fillStyle = s === player ? '#ffe27a' : 'rgba(255,255,255,.45)';
     mctx.beginPath(); mctx.arc(c + s.x * k, c + s.y * k, s === player ? 7 : 4, 0, Math.PI * 2); mctx.fill();
   }
+  if (rank[0]) drawCrown(mctx, c + rank[0].x * k, c + rank[0].y * k - 8, 24);
 }
 
 function gameOver(){
@@ -665,9 +689,10 @@ let last = performance.now(), acc = 0;
 function loop(now){
   acc += Math.min(.1, (now - last) / 1000); last = now;
   // arena tetap jalan di belakang menu
-  while (acc >= 1 / 60) { if (!editing) update(1 / 60); acc -= 1 / 60; }
+  while (acc >= 1 / 60) { update(1 / 60); acc -= 1 / 60; }
   draw();
   slot(now);
+  pointLeader();
   if (now - hudT > 150) { hudT = now; hud(); }
   requestAnimationFrame(loop);
 }
@@ -680,10 +705,10 @@ addEventListener('mouseup', () => boostMouse = false);
 addEventListener('keydown', e => {
   if (e.target.tagName === 'INPUT') return;
   if (e.key === 'Shift') boostKey = true;
-  if (e.code === 'Space') { e.preventDefault(); if (!e.repeat && playing && !editing) useItem(player); }
+  if (e.code === 'Space') { e.preventDefault(); if (!e.repeat && playing) useItem(player); }
 });
 addEventListener('keyup', e => { if (e.key === 'Shift') boostKey = false; });
-$('item').addEventListener('pointerdown', e => { e.preventDefault(); if (playing && !editing) useItem(player); });
+$('item').addEventListener('pointerdown', e => { e.preventDefault(); if (playing) useItem(player); });
 cv.addEventListener('touchstart', e => {
   e.preventDefault();
   if (touchId !== null) return;
@@ -703,7 +728,7 @@ cv.addEventListener('touchend', endTouch); cv.addEventListener('touchcancel', en
 
 const btn = $('boost');
 if (matchMedia('(pointer:coarse)').matches) btn.style.display = 'flex';
-const setBtn = v => e => { e.preventDefault(); if (editing) return; boostBtn = v; btn.classList.toggle('on', v); };
+const setBtn = v => e => { e.preventDefault(); boostBtn = v; btn.classList.toggle('on', v); };
 btn.addEventListener('touchstart', setBtn(true), {passive: false});
 btn.addEventListener('touchend', setBtn(false));
 btn.addEventListener('touchcancel', setBtn(false));
@@ -723,51 +748,6 @@ function start(){
 $('play').addEventListener('click', start);
 nameInput.addEventListener('input', () => nameInput.classList.remove('salah'));
 nameInput.addEventListener('keydown', e => { if (e.key === 'Enter') start(); });
-$('powers').innerHTML = KEYS.map(k => `<div>${art(ICONS[k], 34)}${POWERS[k].label}</div>`).join('');
-
-// ---- atur posisi tombol (disimpan di browser, dalam persen layar) ----
-let editing = false, editAt = 0, menuWasOpen = false, layout = {};
-try { layout = JSON.parse(localStorage.getItem('ular-layout')) || {}; } catch (e) {}
-const movable = ['boost', 'item'];
-function place(){
-  for (const id of movable) {
-    const el = $(id), p = layout[id];
-    if (!p) { el.style.left = el.style.top = el.style.right = el.style.bottom = ''; continue; }
-    const w = 86;
-    el.style.left = Math.max(6, Math.min(W - w - 6, p.x * W - w / 2)) + 'px';
-    el.style.top = Math.max(6, Math.min(H - w - 12, p.y * H - w / 2)) + 'px';
-    el.style.right = el.style.bottom = 'auto';
-  }
-}
-addEventListener('resize', place);
-function openEditor(){
-  editing = true; editAt = performance.now();
-  menuWasOpen = $('menu').style.display !== 'none';
-  $('menu').style.display = 'none';
-  boostKey = boostMouse = boostBtn = false; touchId = null;
-  btn.classList.remove('on');
-  document.body.classList.add('atur');
-}
-function closeEditor(){
-  editing = false;
-  startedAt += performance.now() - editAt;   // waktu jeda nggak ikut dihitung
-  document.body.classList.remove('atur');
-  if (menuWasOpen) $('menu').style.display = 'flex';
-  try { localStorage.setItem('ular-layout', JSON.stringify(layout)); } catch (e) {}
-}
-for (const id of movable) {
-  const el = $(id);
-  let drag = false;
-  el.addEventListener('pointerdown', e => { if (!editing) return; e.preventDefault(); drag = true; el.setPointerCapture(e.pointerId); });
-  el.addEventListener('pointermove', e => { if (!drag || !editing) return; layout[id] = {x: e.clientX / W, y: e.clientY / H}; place(); });
-  el.addEventListener('pointerup', () => drag = false);
-  el.addEventListener('pointercancel', () => drag = false);
-}
-$('gear').addEventListener('click', e => { e.currentTarget.blur(); openEditor(); });
-$('custom').addEventListener('click', openEditor);
-$('save').addEventListener('click', closeEditor);
-$('reset').addEventListener('click', () => { layout = {}; place(); });
-place();
 
 reset();
 player.dead = true;   // belum main: arena cuma jadi latar menu
