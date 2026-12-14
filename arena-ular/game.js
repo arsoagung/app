@@ -43,6 +43,8 @@ export class Game {
     this.apples = Array.from({length: APPLES}, () => this.newApple());
     this.sent = new Map(this.food.map(f => [f.id, f.x + ',' + f.y]));
     while (this.snakes.length < this.cfg.snakes) if (!this.spawnBot()) break;
+    // Raja Mahkota: mahkotanya barang rebutan, awalnya tergeletak di tengah
+    this.crown = this.mode === 'mahkota' ? {holder: null, x: 0, y: 0} : null;
   }
 
   randomPoint(margin) {
@@ -82,7 +84,26 @@ export class Game {
     const n = [0, 1].map(t => this.snakes.filter(s => s.team === t && (!humansOnly || !s.isBot)).length);
     return n[0] === n[1] ? (Math.random() < .5 ? 0 : 1) : n[0] < n[1] ? 0 : 1;
   }
-  friends(a, b) { return this.mode === 'tim' && a.team === b.team; }
+  // yang nggak bisa saling melukai: satu tim, atau sesama pemburu selama ada raja
+  friends(a, b) {
+    if (this.mode === 'tim') return a.team === b.team;
+    const king = this.crown?.holder;
+    return !!king && a !== king && b !== king;
+  }
+  give(s) {
+    this.crown.holder = s;
+    s.fx.ghost = Math.max(s.fx.ghost, 3);      // raja baru kebal sebentar
+    for (const o of this.snakes) {
+      if (o === s) this.toast(o, 'ANDA RAJANYA', 'Kebal 3 detik');
+      else if (!o.dead) this.toast(o, 'RAJA BARU', `${s.name} memegang mahkota`);
+    }
+  }
+  drop(x, y) {
+    const k = Math.min(1, (WORLD - 80) / (Math.hypot(x, y) || 1));
+    Object.assign(this.crown, {holder: null, x: x * k, y: y * k});
+    // tadinya saling tembus, kasih jeda biar nggak langsung mati barengan
+    for (const o of this.snakes) if (!o.dead) { o.fx.ghost = Math.max(o.fx.ghost, 1); this.toast(o, 'MAHKOTA JATUH', 'Segera pungut'); }
+  }
   place(name, isBot, mass, force, team) {
     let s;
     for (let i = 0; i < 30; i++) {
@@ -176,6 +197,11 @@ export class Game {
       const d = Math.hypot(tx - s.x, ty - s.y);
       if (d > 110 && d < 380) { want = Math.atan2(ty - s.y, tx - s.x); s.boost = true; }
     }
+    // mahkota tergeletak: sebagian bot ikut rebutan
+    if (this.crown && !this.crown.holder && s.aggro > .3) {
+      const dx = this.crown.x - s.x, dy = this.crown.y - s.y;
+      if (Math.hypot(dx - sx, dy - sy) >= min && Math.hypot(dx + sx, dy + sy) >= min) want = Math.atan2(dy, dx);
+    }
     // keburu di luar zona: pulang dulu
     if (Math.hypot(s.x, s.y) > this.zone - 140) want = Math.atan2(-s.y, -s.x);
     // cari arah aman paling dekat dengan yang dimau
@@ -249,6 +275,7 @@ export class Game {
   }
 
   kill(s, left) {
+    if (this.crown?.holder === s) this.drop(s.x, s.y);
     const rank = 1 + this.snakes.filter(o => !o.dead && o.mass > s.mass).length;
     s.dead = true;
     const step = 3, value = s.mass * .7 / Math.max(1, Math.ceil(s.pts.length / step));
@@ -276,6 +303,7 @@ export class Game {
 
   // si nomor satu menurut aturan mode
   leader() {
+    if (this.crown) return this.crown.holder;
     const by = this.mode === 'zona' ? s => s.score : s => s.mass;
     return this.snakes.reduce((top, s) => !s.dead && (!top || by(s) > by(top)) ? s : top, null);
   }
@@ -373,6 +401,11 @@ export class Game {
       }
     }
 
+    if (this.crown && !this.crown.holder) {
+      const s = this.snakes.find(o => !o.dead && Math.hypot(o.x - this.crown.x, o.y - this.crown.y) < radius(o) + 28);
+      if (s) this.give(s);
+    }
+
     // tabrakan
     const dying = [];
     for (const s of this.snakes) {
@@ -393,6 +426,9 @@ export class Game {
         else { this.explode(s, bomb); this.toast(s, 'TERKENA TNT', 'Sebagian tubuh Anda terpotong'); }
       }
     }
+    // raja menabrak badan lawan: mahkota pindah ke pemilik badan itu
+    const king = this.crown?.holder;
+    if (king && dying.includes(king) && king.by && !king.by.dead && !dying.includes(king.by)) this.give(king.by);
     dying.forEach(s => {
       // bikin lawan nabrak badan sendiri dapat bonus
       if (this.mode === 'zona' && s.by && !s.by.dead) { s.by.score += 50; this.toast(s.by, 'LAWAN TUMBANG', `${s.name} menabrak Anda, +50 poin`); }
@@ -420,6 +456,8 @@ export class Game {
   }
 
   // ---- yang dikirim ke HP ----
+  // [id raja (0 = tergeletak), x, y]
+  crownState() { const c = this.crown; return c ? [c.holder?.id || 0, Math.round(c.x), Math.round(c.y)] : null; }
   body(s) { return {id: s.id, name: s.name, hue: Math.round(s.hue), bot: s.isBot, team: s.team, pts: s.pts.flatMap(p => [Math.round(p.x), Math.round(p.y)])}; }
   pack(f) { return [f.id, Math.round(f.x), Math.round(f.y), r1(f.v), Math.round(f.h)]; }
   state() {
@@ -427,7 +465,7 @@ export class Game {
       // id, x, y, arah, massa, ngebut, turbo, hantu, magnet, perisai, beku, item, lagi diacak, poin, nyawa, mati
       s: this.snakes.map(s => [s.id, r1(s.x), r1(s.y), Math.round(s.a * 100) / 100, r1(s.mass), s.boost ? 1 : 0,
           ...['turbo', 'ghost', 'magnet', 'shield', 'frozen'].map(k => r1(Math.max(0, s.fx[k]))), s.item, s.roll > 0 ? 1 : 0, Math.floor(s.score), s.lives, s.dead ? 1 : 0]),
-      zone: Math.round(this.zone), left: Math.ceil(this.left),
+      zone: Math.round(this.zone), left: Math.ceil(this.left), crown: this.crownState(),
       apples: this.apples.map(a => [Math.round(a.x), Math.round(a.y), r1(a.t)]),
       bombs: this.bombs.map(b => [Math.round(b.x), Math.round(b.y)]),
       booms: this.booms.map(b => [Math.round(b.x), Math.round(b.y), r1(b.t), b.ice ? 1 : 0])
