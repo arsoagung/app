@@ -255,7 +255,7 @@ export class UI {
     const lbList = document.getElementById('lb-list');
     const lbNote = document.getElementById('lb-note');
     this.myKey = '';
-    click(document.getElementById('b-lb'), async () => {
+    const openBoard = async () => {
       lb.classList.remove('hidden');
       lbList.textContent = '';
       lbNote.textContent = 'Memuat…';
@@ -278,7 +278,8 @@ export class UI {
       } catch {
         lbNote.textContent = 'Leaderboard belum bisa dimuat. Cek koneksimu lalu coba lagi.';
       }
-    });
+    };
+    document.querySelectorAll('.lb-open').forEach((b) => click(b, openBoard));
     click(document.getElementById('b-lb-close'), () => lb.classList.add('hidden'));
 
     this.certKey = (e) => {

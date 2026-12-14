@@ -1,6 +1,6 @@
 # Jadi Kuda (Four Legs Challenge)
 
-Game browser 3D: kamu adalah kuda dan mengatur keempat kakimu satu-satu. Tap tombol kaki = satu langkah penuh. Salah urutan atau meleset dari ritme, kamu oleng, tersandung, lalu jatuh. Tidak ada petunjuk di layar, pemain eksplor sendiri.
+Game browser 3D: kamu adalah kuda dan mengatur keempat kakimu satu-satu. Tap tombol kaki = satu langkah penuh. Salah urutan atau meleset dari ritme, kamu oleng, tersandung, dan majunya pendek. Jatuh hanya kalau ada kaki tertinggal terlalu jauh (terbentang lebar). Tidak ada petunjuk di layar, pemain eksplor sendiri.
 
 Portrait 9:16, mobile first (iPhone/Android), tetap jalan di desktop.
 
@@ -11,6 +11,7 @@ Portrait 9:16, mobile first (iPhone/Android), tetap jalan di desktop.
 - Kaki pertama bebas (kaki itu nentuin fase siklus), setelahnya harus ngikutin urutan.
 - Indikator urutan dan bar **RITME** cuma petunjuk, nggak pernah nekan tombol buat lo.
 - Keyboard: `Q W` / `A S` = LF RF / LH RH. `P` jeda, `R` ulang, `M` mute.
+- Leaderboard bisa dilihat dari layar awal dan layar hasil; yang tercatat tetap hanya yang finish 20 m.
 - Kamera: geser buat orbit (terbatas), pinch atau scroll buat zoom.
 
 ## Jalanin

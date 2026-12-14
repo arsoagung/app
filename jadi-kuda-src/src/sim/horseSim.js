@@ -4,10 +4,14 @@ import { GaitJudge } from './gait.js';
 import { Balance, levelOf } from './balance.js';
 import { clamp, lerp, smoothstep } from './mathutil.js';
 
-// Batas "kaki tertinggal" (m, relatif posisi home di frame badan)
-const SOFT_LIMIT = 0.62; // badan tidak boleh maju lebih jauh dari ini selama ada kaki menapak yang tertinggal
+// Kaki tertinggal (m, relatif posisi home di frame badan). Jatuh HANYA kalau kaki terbentang terlalu lebar;
+// salah urutan / timing cuma bikin oleng, tersandung, majunya pendek, dan skor berkurang.
 const COMFORT = 0.47; // lewat dari ini = kaki dianggap tertinggal / terlalu teregang
-const HARD_LIMIT = 0.66; // kaki yang masih menapak diseret supaya tidak melewati batas jangkauan sendi
+const WARN_STRETCH = 0.72; // beri peringatan
+const FALL_STRETCH = 1.05; // jatuh
+const HARD_LIMIT = 1.15; // kaki yang masih menapak diseret supaya tidak melewati batas jangkauan sendi
+const SAG = 0.32; // badan turun sebanyak ini saat bentangan maksimum, supaya kaki tetap menyentuh tanah
+const BASE_FLOOR = 22; // keseimbangan akibat salah langkah tidak pernah turun di bawah ini
 const TROT_ADV = 0.23; // maju per tap saat trot (satu pasangan = 0.46 m)
 const TROT_REACH = 1.15;
 const WARMUP = [0.45, 0.45, 0.45, 0.7, 0.85]; // 4 langkah pertama: kaki belum "berbaris", badan maju pelan
@@ -30,8 +34,8 @@ export const CAUSE_TEXT = {
   overlap: 'Terlalu banyak kaki terangkat bersamaan.',
   lag: 'Ada kaki yang tertinggal terlalu jauh di belakang badan.',
   com: 'Titik berat badan keluar dari kaki penopang.',
-  neglectHind: 'Kaki belakangmu kelamaan tidak melangkah, kamu tersungkur ke depan.',
-  neglectFore: 'Kaki depanmu kelamaan tidak melangkah, kamu terjungkal ke belakang.',
+  neglectHind: 'Kaki belakangmu tertinggal terlalu jauh, kamu tersungkur ke depan.',
+  neglectFore: 'Kaki depanmu tertinggal terlalu jauh, kamu terjungkal ke belakang.',
 };
 
 const defaultPose = () => ({
@@ -81,7 +85,8 @@ export class HorseSim {
     this.stats = { steps: 0, okSteps: 0, perfect: 0, good: 0, bad: 0, distance: 0, time: 0, score: 0, streak: 0, bestStreak: 0 };
     this.recentMistakes = 0;
     this.cause = { order: 0, timing: 0, overlap: 0, lag: 0, com: 0 };
-    this.run = { group: null, n: 0 }; // berapa langkah beruntun hanya oleh kaki depan / hanya kaki belakang
+    this.stretch = { value: 0, leg: null, warned: false }; // kaki menapak yang paling tertinggal
+    this.sag = 0;
     this.stumble = { active: false, t: 0, leg: null, prevP: 0, cool: 0 };
     this.fall = null;
     this.result = null;
@@ -109,8 +114,6 @@ export class HorseSim {
     this.events.push({ type: 'lift', leg: id });
 
     const r = this.judge.evaluate(id, now);
-    const grp = leg.fore ? 'fore' : 'hind';
-    this.run = this.run.group === grp && !r.free ? { group: grp, n: this.run.n + 1 } : { group: grp, n: 1 };
     const qKey = r.kind === 'BAD' ? r.reason : r.kind;
     const q = QUALITY[qKey];
     const st = this.stats;
@@ -146,12 +149,12 @@ export class HorseSim {
     const mul = 1 + 0.25 * Math.min(8, Math.floor(st.streak / 4));
     st.score = Math.max(0, st.score + q.points * (q.points > 0 ? mul : 1));
 
-    // --- maju: hanya sebesar langkah yang valid, dibatasi kaki yang tertinggal ---
+    // --- maju: sebesar kualitas langkah; kaki yang tidak ikut melangkah akan tertinggal ---
     const trot = this.judge.gait === 'trot';
     const warm = trot ? 1 : WARMUP[Math.min(st.steps, WARMUP.length)] ?? 1;
     const a = trot ? TROT_ADV : (2 * CFG.reach) / 3; // jarak maju badan per langkah (walk: 4 langkah = 1 stride, trot: 2 langkah = 1 pasangan)
     const want = a * q.adv * warm;
-    const adv = clamp(want, 0, Math.max(0, this.advanceSlack(leg)));
+    const adv = Math.max(0, want);
     b.pending += adv;
 
     // --- target pendaratan hoof (relatif posisi badan yang akan dicapai) ---
@@ -170,9 +173,6 @@ export class HorseSim {
     const out = { accepted: true, leg: id, ...r, advance: adv, label: r.kind === 'BAD' ? 'BAD STEP' : `${r.kind} STEP` };
     this.lastResult = out;
     this.events.push({ type: 'step', ...out });
-    // satu pasang kaki dibiarkan sementara pasangan lainnya sudah melangkah 4 kali berturut-turut:
-    // kaki depan saja = badan terdorong maju, tersungkur; kaki belakang saja = terjungkal ke belakang
-    if (this.run.n >= 4) this.startFall(this.run.group === 'fore' ? 'neglectHind' : 'neglectFore', this.run.group === 'fore' ? 'forward' : 'backward');
     return out;
   }
 
@@ -187,16 +187,6 @@ export class HorseSim {
     if (Math.abs(this.body.yaw) > 0.3) f *= 0.5;
     if (bal.penOver > 15) f *= 0.7;
     return f;
-  }
-
-  advanceSlack(exceptLeg) {
-    let slack = Infinity;
-    for (const id of LEG_IDS) {
-      const l = this.legs[id];
-      if (l === exceptLeg || !l.isGrounded) continue;
-      slack = Math.min(slack, l.rel.z - this.body.pending + SOFT_LIMIT);
-    }
-    return slack;
   }
 
   // ---------- Simulasi (dipanggil dengan fixed timestep) ----------
@@ -241,6 +231,7 @@ export class HorseSim {
     this.cause.overlap += this.balance.penAir * dt;
     this.cause.lag += this.balance.penOver * dt;
     this.cause.com += this.balance.penCom * dt;
+    this.applyStretch(dt);
 
     if (this.mode === 'finished') {
       this.finishT += dt;
@@ -255,10 +246,37 @@ export class HorseSim {
       if (S < 40 && this.prevS >= 40 && !this.stumble.active && this.stumble.cool <= 0) this.startStumble();
       if (this.stumble.active) this.updateStumble(dt);
       if (S >= 80 && this.body.speed > 0.05) this.stats.score += dt * 3;
-      if (S <= 0) this.startFall();
+      const st = this.stretch;
+      if (st.value >= FALL_STRETCH) {
+        const fore = this.legs[st.leg].fore;
+        this.startFall(fore ? 'neglectFore' : 'neglectHind', fore ? 'backward' : 'forward');
+      } else if (st.value >= WARN_STRETCH && !st.warned) {
+        st.warned = true;
+        this.events.push({ type: 'stretch', leg: st.leg });
+      } else if (st.value < WARN_STRETCH - 0.12) st.warned = false;
       this.prevS = this.balance.S; // dibandingkan di update berikutnya, jadi penurunan akibat tap (event) juga terdeteksi
     }
     this.updatePose(dt);
+  }
+
+  // Bentangan kaki: menekan meter keseimbangan dan menurunkan badan. Salah langkah punya batas bawah.
+  applyStretch(dt) {
+    const bal = this.balance;
+    let value = 0;
+    let leg = null;
+    for (const id of LEG_IDS) {
+      const l = this.legs[id];
+      if (l.isGrounded && -l.rel.z > value) {
+        value = -l.rel.z;
+        leg = id;
+      }
+    }
+    this.stretch.value = value;
+    this.stretch.leg = leg;
+    const danger = clamp((value - COMFORT) / (FALL_STRETCH - COMFORT), 0, 1);
+    bal.base = Math.max(BASE_FLOOR, bal.base);
+    bal.S = Math.min(Math.max(BASE_FLOOR, bal.S), 100 * (1 - danger));
+    this.sag += (SAG * smoothstep(0, 1, danger) - this.sag) * (1 - Math.exp(-dt / 0.12));
   }
 
   advanceBody(dt, drive) {
@@ -324,7 +342,6 @@ export class HorseSim {
       this.zone = zone;
       this.judge.setGait(zone.gait, zone.interval);
       this.balance.trot = zone.gait === 'trot';
-      this.run = { group: null, n: 0 };
       this.events.push({ type: 'zone', zone });
     }
     while (this.milestone < COURSE.milestones.length && z >= COURSE.milestones[this.milestone]) {
@@ -486,7 +503,7 @@ export class HorseSim {
     P.roll = -com.x * 0.9 + w1 * 0.1 * w;
     P.pitch = com.z * 0.35 + w2 * 0.035 * w + env * 0.17;
     P.yawOff = w2 * 0.05 * w;
-    P.bodyY = GEO.bodyY + this.bob + P.breath * 0.004 - 0.012 * this.balance.air - env * 0.08 - w * 0.03;
+    P.bodyY = GEO.bodyY + this.bob + P.breath * 0.004 - 0.012 * this.balance.air - env * 0.08 - w * 0.03 - (this.fall ? 0 : this.sag);
     P.chestRoll = 0.035 * (lg.LF.lift - lg.RF.lift);
     P.hipRoll = 0.045 * (lg.LH.lift - lg.RH.lift);
     P.chestYaw = -0.03 * sw(lg.LF) + 0.03 * sw(lg.RF);
@@ -523,6 +540,7 @@ export class HorseSim {
         P.neckYaw = f.rs * 0.25 * k;
         P.headYaw = f.rs * 0.2 * k;
       }
+      P.bodyY -= this.sag * Math.max(0, 1 - k); // lanjut mulus dari posisi badan yang sudah turun
     }
   }
 

@@ -123,12 +123,17 @@ function processEvents() {
         navigator.vibrate?.(40);
         ui.toast('STUMBLE', 'TERSANDUNG', `${LEG_NAME[ev.leg]} kehilangan pijakan`);
         break;
+      case 'stretch':
+        sfx.stumble();
+        navigator.vibrate?.(30);
+        ui.toast('STUMBLE', 'KAKI KETINGGALAN', `${LEG_NAME[ev.leg]} jauh di belakang`);
+        break;
       case 'fall':
         world.viewFall(ev.rs);
         sfx.fall();
         world.shake(0.6);
         navigator.vibrate?.([60, 40, 90]);
-        ui.toast('FALLEN', 'KAMU JATUH', 'Kamu kehilangan keseimbangan');
+        ui.toast('FALLEN', 'KAMU JATUH', 'Kakimu terbentang terlalu lebar');
         break;
       case 'milestone':
         sfx.cheer(false);

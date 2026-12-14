@@ -92,52 +92,32 @@ test('pemain rapi tapi tidak sempurna (jitter 0.07s): bisa bertahan lama', () =>
   assert.notEqual(sim.mode, 'fallen');
 });
 
-test('pemain ceroboh (jitter 0.25s): akhirnya goyah/jatuh, tapi tidak langsung', () => {
-  let falls = 0;
-  let totalSteps = 0;
-  for (let s = 1; s <= 6; s++) {
-    const { sim } = play(walk(0.25), { maxSteps: 300, seed: s });
-    if (sim.mode === 'fallen') falls++;
-    totalSteps += sim.stats.steps;
-  }
-  console.log('       jatuh', falls, '/ 6, rata-rata langkah', (totalSteps / 6).toFixed(0));
-  assert.ok(falls >= 4, 'harusnya sering jatuh');
-  assert.ok(totalSteps / 6 > 8, 'harusnya tidak jatuh seketika');
-});
-
-test('kesalahan beruntun: tersandung (stumble) dulu sebelum jatuh', () => {
+test('pemain ceroboh (jitter 0.25s): goyah, tapi tidak jatuh karena timing', () => {
   let stumbles = 0;
-  let falls = 0;
   for (let s = 1; s <= 6; s++) {
-    const { ev } = play(walk(0.25), { seed: s, maxSteps: 300 });
+    const { sim, ev } = play(walk(0.25), { maxSteps: 300, seed: s, stopZ: 19 });
+    assert.notEqual(sim.mode, 'fallen', `seed ${s}: ${sim.fall?.causeKey}`);
     stumbles += ev.stumble || 0;
-    falls += ev.fall || 0;
   }
-  console.log('       stumble', stumbles, 'fall', falls);
-  assert.ok(stumbles >= falls, 'harusnya ada stumble sebelum jatuh');
+  assert.ok(stumbles > 0, 'harusnya sempat tersandung');
 });
 
-test('kaki acak: jatuh', () => {
-  let falls = 0;
-  let steps = 0;
-  for (let s = 1; s <= 6; s++) {
-    const { sim } = play((n, sim, r) => ({ leg: ['LF', 'RF', 'LH', 'RH'][Math.floor(r() * 4)], wait: 0.6 }), { seed: s, maxSteps: 200 });
-    if (sim.mode === 'fallen') falls++;
-    steps += sim.stats.steps;
+test('tempo lambat (0.9s) atau urutan salah dengan keempat kaki: tetap bisa finish', () => {
+  for (const [wait, legs] of [[0.9, SEQUENCE], [1.3, SEQUENCE], [0.6, ['LF', 'RF', 'LH', 'RH']], [0.6, ['LH', 'RH', 'LF', 'RF']]]) {
+    const { sim } = play((n) => ({ leg: legs[n % 4], wait }), { maxSteps: 900, maxTime: 600 });
+    assert.equal(sim.mode, 'finished', `${wait} ${legs}: ${sim.mode} ${sim.fall?.causeKey}`);
   }
-  console.log('       jatuh', falls, '/ 6, rata-rata langkah', (steps / 6).toFixed(0));
-  assert.ok(falls >= 5);
+});
+
+test('satu kaki ditinggal: ada peringatan dulu, baru jatuh', () => {
+  const { sim, ev } = play((n) => ({ leg: ['LH', 'LF', 'RF'][n % 3], wait: 0.6 }), { maxSteps: 100 });
+  assert.equal(sim.mode, 'fallen');
+  assert.equal(sim.fall.causeKey, 'neglectHind');
+  assert.ok(ev.stretch >= 1, 'harusnya ada peringatan');
 });
 
 test('hanya kaki depan bergantian (belakang ditinggal): jatuh', () => {
   const { sim } = play((n) => ({ leg: n % 2 ? 'RF' : 'LF', wait: 0.6 }), { maxSteps: 200 });
-  console.log('       mode', sim.mode, 'langkah', sim.stats.steps, 'penyebab', sim.fall && sim.fall.causeKey);
-  assert.equal(sim.mode, 'fallen');
-});
-
-test('spam tombol sangat cepat (0.12s): jatuh karena banyak kaki terangkat', () => {
-  const { sim } = play((n) => ({ leg: ['LF', 'RF', 'LH', 'RH'][n % 4], wait: 0.12 }), { maxSteps: 200 });
-  console.log('       mode', sim.mode, 'langkah', sim.stats.steps, 'penyebab', sim.fall && sim.fall.causeKey);
   assert.equal(sim.mode, 'fallen');
 });
 
@@ -190,19 +170,19 @@ test('hoof tidak menembus tanah & kaki menapak tidak bergeser', () => {
 });
 
 test('jatuh: mode falling -> fallen, hasil & penyebab terisi', () => {
-  const { sim } = play((n, s, r) => ({ leg: ['LF', 'RF', 'LH', 'RH'][Math.floor(r() * 4)], wait: 0.5 }), { seed: 2 });
+  const { sim } = play((n) => ({ leg: n % 2 ? 'RF' : 'LF', wait: 0.6 }));
   assert.equal(sim.mode, 'fallen');
   assert.ok(sim.result && sim.result.cause && sim.result.distance >= 0);
   assert.ok(sim.fall.theta > 1.2, 'badan harus sudah rebah');
 });
 
-test('kaki depan saja 4 kali: tersungkur ke depan; kaki belakang saja: terjungkal ke belakang', () => {
-  const a = play((n) => ({ leg: n % 2 ? 'RF' : 'LF', wait: 0.6 }), { maxSteps: 10 }).sim;
+test('kaki depan saja: tersungkur ke depan; kaki belakang saja: terjungkal ke belakang', () => {
+  const a = play((n) => ({ leg: n % 2 ? 'RF' : 'LF', wait: 0.6 }), { maxSteps: 30 }).sim;
   assert.equal(a.mode, 'fallen');
   assert.equal(a.fall.kind, 'forward');
   assert.equal(a.fall.causeKey, 'neglectHind');
-  assert.ok(a.stats.steps <= 5, `harusnya jatuh di sekitar langkah ke-4: ${a.stats.steps}`);
-  const b = play((n) => ({ leg: n % 2 ? 'RH' : 'LH', wait: 0.6 }), { maxSteps: 10 }).sim;
+  assert.ok(a.stats.steps >= 4 && a.stats.steps <= 14, `langkah: ${a.stats.steps}`);
+  const b = play((n) => ({ leg: n % 2 ? 'RH' : 'LH', wait: 0.6 }), { maxSteps: 30 }).sim;
   assert.equal(b.fall.kind, 'backward');
 });
 
