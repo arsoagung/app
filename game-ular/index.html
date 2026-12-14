@@ -6,43 +6,95 @@
 <title>Ular.io</title>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
-  *{margin:0;padding:0;box-sizing:border-box}
-  html,body{width:100%;height:100%;overflow:hidden;background:#0d1020;color:#fff;
-    font-family:'Plus Jakarta Sans',system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{width:100%;height:100%;overflow:hidden;background:#2b1560;color:#fff;
+    font-family:'Plus Jakarta Sans',system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
   canvas{display:block}
+  button,input{font-family:inherit;border:0;outline:none;-webkit-appearance:none;appearance:none}
+  button{cursor:pointer;color:inherit}
+  .lbl{display:block;font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;opacity:.7}
   .hud{position:fixed;pointer-events:none;font-size:13px;font-weight:700}
-  #score{left:16px;top:calc(14px + env(safe-area-inset-top))}
-  #score b{display:block;font-size:28px;font-weight:800}
-  #board{right:14px;top:calc(14px + env(safe-area-inset-top));width:150px}
-  #board div{display:flex;justify-content:space-between;padding:2px 0;opacity:.6}
-  #board div.me{opacity:1;color:#ffe27a}
-  #map{right:14px;bottom:calc(14px + env(safe-area-inset-bottom))}
-  #boost{position:fixed;left:20px;bottom:calc(24px + env(safe-area-inset-bottom));width:72px;height:72px;border:0;border-radius:50%;
-    background:rgba(255,255,255,.12);color:#fff;display:none;align-items:center;justify-content:center;touch-action:none}
-  #boost.on{background:rgba(255,226,122,.35)}
-  #menu{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(9,11,24,.72)}
-  .box{text-align:center;padding:24px;max-width:320px}
-  .box h1{font-size:44px;font-weight:800;letter-spacing:-1px}
-  .box p{opacity:.65;font-size:14px;line-height:1.6;margin:8px 0 22px}
-  #play{border:0;border-radius:999px;background:#ffe27a;color:#14162a;font:800 16px 'Plus Jakarta Sans',system-ui,sans-serif;
-    padding:14px 40px;cursor:pointer;display:inline-flex;align-items:center;gap:10px}
+  .pill{background:rgba(52,24,110,.78);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-radius:16px}
+  #score{left:10px;top:calc(122px + env(safe-area-inset-top));padding:8px 14px;display:flex;gap:14px}
+  #score b{font-size:20px;font-weight:800;font-variant-numeric:tabular-nums}
+  #board{right:10px;top:calc(10px + env(safe-area-inset-top));width:172px;padding:8px 12px 10px}
+  #board div{display:grid;grid-template-columns:20px 1fr auto;gap:4px;padding:2px 0;opacity:.85}
+  #board div span:nth-child(2){overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+  #board div.me{opacity:1;color:#ffe066;font-weight:800}
+  #map{left:10px;top:calc(10px + env(safe-area-inset-top))}
+
+  #boost,#item{position:fixed;display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:24px;
+    background:linear-gradient(#8a5cf0,#6b3fd1);color:#fff;box-shadow:0 7px 0 #43238f,0 14px 22px rgba(0,0,0,.3);touch-action:none}
+  #boost{right:22px;bottom:calc(28px + env(safe-area-inset-bottom));width:86px;height:86px;display:none}
+  #boost.on,#item:active{transform:translateY(6px);box-shadow:0 1px 0 #43238f,0 4px 10px rgba(0,0,0,.3)}
+  #item{right:22px;bottom:calc(132px + env(safe-area-inset-bottom));width:86px;height:86px}
+  #item.ready{color:#3b1f6b;background:linear-gradient(#ffe38a,#ffc21f);box-shadow:0 7px 0 #b27f00,0 0 26px rgba(255,212,60,.9)}
+  #item .kosong{width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.22)}
+  #boost .lbl,#item .lbl{font-size:9px;font-weight:800;margin-top:2px;opacity:.8}
+
+  #fx{left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:6px;align-items:center}
+  #fx div{display:flex;align-items:center;gap:8px;padding:5px 12px 5px 8px;white-space:nowrap;font-weight:800}
+  #toast{left:0;right:0;top:calc(204px + env(safe-area-inset-top));display:flex;flex-direction:column;align-items:center;opacity:0;text-align:center;text-shadow:0 2px 10px rgba(0,0,0,.65)}
+  #toast b{font-size:28px;font-weight:800;letter-spacing:.04em;color:#ffe066}
+  #toast span{font-size:13px;font-weight:700}
+  #toast.show{animation:toast 1.8s ease-out forwards}
+  @keyframes toast{0%{opacity:0;transform:translateY(8px) scale(.9)}10%{opacity:1;transform:scale(1.06)}20%{transform:scale(1)}80%{opacity:1}100%{opacity:0;transform:translateY(-8px)}}
+
+  #menu{position:fixed;inset:0;display:flex;overflow:auto;padding:20px;background:rgba(30,12,66,.55);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+  .card{margin:auto;width:100%;max-width:360px;padding:24px 20px 28px;border-radius:32px;text-align:center;background:linear-gradient(#7a4be0,#55309f);
+    box-shadow:0 10px 0 #331b70,0 24px 50px rgba(0,0,0,.4);animation:pop .45s cubic-bezier(.2,1.3,.4,1) both}
+  @keyframes pop{from{transform:scale(.86);opacity:0}}
+  h1{font-size:46px;font-weight:800;line-height:1.1;color:#ffd23f;text-shadow:0 5px 0 #331b70;margin-bottom:14px}
+  .over h1{font-size:30px}
+  .lead{display:none;font-size:14px;font-weight:700;opacity:.85;margin:-4px 0 16px}
+  .over .lead{display:block}
+  .powers{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:18px}
+  .powers div{padding:10px 2px 8px;border-radius:18px;background:rgba(255,255,255,.14);display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;font-weight:800}
+  .over .powers,.over .field,.over .logo{display:none}
+  .grid{display:none;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:18px}
+  .over .grid{display:grid}
+  .grid div{background:rgba(255,255,255,.14);border-radius:18px;padding:10px}
+  .grid b{font-size:24px;font-weight:800}
+  .field{display:block;margin-bottom:18px}
+  #name{width:100%;padding:14px;border-radius:999px;background:#fff;color:#3b1f6b;text-align:center;font-size:19px;font-weight:800;user-select:text;-webkit-user-select:text}
+  #name.salah{background:#ffd2c7;animation:shake .26s 2}
+  @keyframes shake{25%{translate:-6px 0}75%{translate:6px 0}}
+  #play{width:100%;padding:17px;border-radius:999px;background:#ffd23f;color:#3b1f6b;font-size:18px;font-weight:800;letter-spacing:.08em;
+    display:flex;align-items:center;justify-content:center;gap:10px;box-shadow:0 7px 0 #c48a00}
+  #play:active{transform:translateY(5px);box-shadow:0 2px 0 #c48a00}
 </style>
 </head>
 <body>
 <canvas id="game"></canvas>
-<div class="hud" id="score">Panjang<b id="len">0</b></div>
-<div class="hud" id="board"></div>
+<div class="hud pill" id="score">
+  <div><span class="lbl">Panjang</span><b id="len">0</b></div>
+  <div><span class="lbl">Peringkat</span><b id="pos">-</b></div>
+</div>
+<div class="hud pill" id="board"></div>
+<div class="hud" id="fx"></div>
+<div class="hud" id="toast"><b id="toast-t"></b><span id="toast-s"></span></div>
+<button id="item" aria-label="Gunakan kekuatan"></button>
 <canvas class="hud" id="map" width="200" height="200" style="width:100px;height:100px"></canvas>
-<button id="boost" aria-label="Ngebut">
-  <svg width="30" height="30" viewBox="0 0 24 24" fill="currentColor"><path d="M13 2 4 14h6l-1 8 9-12h-6z"/></svg>
+<button id="boost" aria-label="Lari cepat">
+  <svg width="36" height="36" viewBox="0 0 48 48"><path d="M28 3 9 27h12l-3 18 21-26H26z" fill="#ffb703" stroke="#b27f00" stroke-width="2.5" stroke-linejoin="round"/></svg>
+  <span class="lbl">Cepat</span>
 </button>
 <div id="menu">
-  <div class="box">
+  <div class="card" id="card">
+    <svg class="logo" width="120" height="70" viewBox="0 0 120 70"><path d="M10 58c14 12 30 6 34-10s18-24 32-14 22 8 24-8" fill="none" stroke="#331b70" stroke-width="15" stroke-linecap="round" transform="translate(0 4)"/><path d="M10 58c14 12 30 6 34-10s18-24 32-14 22 8 24-8" fill="none" stroke="#ff6b57" stroke-width="15" stroke-linecap="round"/><circle cx="100" cy="24" r="12" fill="#ff6b57"/><circle cx="96" cy="20" r="4.5" fill="#fff"/><circle cx="106" cy="20" r="4.5" fill="#fff"/><circle cx="97" cy="19" r="2.2" fill="#2b1560"/><circle cx="105" cy="19" r="2.2" fill="#2b1560"/></svg>
     <h1 id="title">Ular.io</h1>
-    <p id="desc">Makan titik biar panjang. Kepala lo kena badan ular lain, mati.<br>Arahin pakai mouse atau geser jari. Ngebut: tahan klik, spasi, atau tombol petir.</p>
+    <p class="lead" id="desc"></p>
+    <div class="grid">
+      <div><span class="lbl">Panjang</span><b id="o-len">0</b></div>
+      <div><span class="lbl">Rekor</span><b id="o-best">0</b></div>
+      <div><span class="lbl">Peringkat</span><b id="o-rank">-</b></div>
+      <div><span class="lbl">Waktu</span><b id="o-time">00:00</b></div>
+    </div>
+    <div class="powers" id="powers"></div>
+    <label class="field"><input id="name" maxlength="12" placeholder="Masukkan nama" aria-label="Nama pemain" autocomplete="off"></label>
     <button id="play">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M6 4l14 8-14 8z"/></svg>
-      <span id="playText">Main</span>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg>
+      <span id="playText">MULAI</span>
     </button>
   </div>
 </div>
@@ -61,12 +113,34 @@ const BOOST = 310;
 const GAP = 5;             // jarak antar titik badan
 const START = 60;          // massa awal
 
+const APPLES = 14;         // jumlah apel misteri
+const art = (body, n = 48) => `<svg xmlns="http://www.w3.org/2000/svg" width="${n}" height="${n}" viewBox="0 0 48 48">${body}</svg>`;
+const ICONS = {
+  turbo: '<g transform="rotate(45 24 24)"><path d="M20 33h8c0 5-2 9-4 13-2-4-4-8-4-13z" fill="#ff8a1f"/><path d="M22 33h4c0 3-1 6-2 8-1-2-2-5-2-8z" fill="#ffe14d"/><path d="M17 20l-7 9v7l9-5z" fill="#e5483d"/><path d="M31 20l7 9v7l-9-5z" fill="#b8332b"/><path d="M24 2c8 6 11 15 8 30H16C13 17 16 8 24 2z" fill="#f7f8fc"/><path d="M24 2c8 6 11 15 8 30h-8z" fill="#cbd3e4"/><path d="M24 2c3 2 5.5 5 7 9H17c1.500-4 4-7 7-9z" fill="#e5483d"/><circle cx="24" cy="19" r="5.5" fill="#2b5f86"/><circle cx="24" cy="19" r="3.5" fill="#6fd0f5"/></g>',
+  ghost: '<path d="M8 44V21C8 11 15 4 24 4s16 7 16 17v23l-5.300-4.500-5.300 4.500-5.400-4.500-5.400 4.500-5.300-4.500z" fill="#f4f1ff"/><path d="M24 4c9 0 16 7 16 17v23l-5.300-4.500-3 2.500C36 32 35 14 24 4z" fill="#cbc3f0"/><ellipse cx="18" cy="20" rx="3.4" ry="4.600" fill="#2e2457"/><ellipse cx="30" cy="20" rx="3.4" ry="4.600" fill="#2e2457"/><circle cx="19" cy="18" r="1.200" fill="#fff"/><circle cx="31" cy="18" r="1.200" fill="#fff"/><ellipse cx="24" cy="30" rx="3" ry="3.600" fill="#5b4a94"/>',
+  magnet: '<path d="M7 6h11v18a6 6 0 0 0 12 0V6h11v18a17 17 0 0 1-34 0z" fill="#e5483d"/><path d="M30 6h11v18a17 17 0 0 1-17 17v-11a6 6 0 0 0 6-6z" fill="#b8332b"/><path d="M7 6h11v9H7zM30 6h11v9H30z" fill="#dfe5ee"/><path d="M36 6h5v9h-5zM13 6h5v9h-5z" fill="#aab4c4"/><path d="M22 3l3 5h-3l3 5" fill="none" stroke="#ffd21f" stroke-width="2.500" stroke-linejoin="round" stroke-linecap="round"/>',
+  tnt: '<path d="M24 14c0-7 8-10 13-6" fill="none" stroke="#6b4a2b" stroke-width="3" stroke-linecap="round"/><path d="M39 2l2 5 5 1-4 3 2 5-5-3-4 3 1-5-4-3 5-1z" fill="#ffc21f"/><rect x="6" y="14" width="12" height="30" rx="3" fill="#e5483d"/><rect x="18" y="14" width="12" height="30" rx="3" fill="#ff6257"/><rect x="30" y="14" width="12" height="30" rx="3" fill="#c23a31"/><rect x="4" y="23" width="40" height="13" rx="3" fill="#f7e7b4"/><path d="M9 26h8M13 26v8M20 34v-8l7 8v-8M31 26h8M35 26v8" fill="none" stroke="#3b2a0c" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/>',
+  shield: '<path d="M24 3l18 7v13c0 11-7 18-18 22C13 41 6 34 6 23V10z" fill="#e7b33c"/><path d="M24 8l13 5v10c0 8-5 13-13 17-8-4-13-9-13-17V13z" fill="#3aa0e8"/><path d="M24 8l13 5v10c0 8-5 13-13 17z" fill="#2477c4"/><path d="M24 14l3 6.500 7 1-5 4.800 1.200 7-6.200-3.400-6.200 3.400 1.200-7-5-4.800 7-1z" fill="#fff4bd"/>',
+  ice: '<path d="M24 2l19 11v22L24 46 5 35V13z" fill="#7fd6f7"/><path d="M24 2l19 11v22L24 46z" fill="#4db4e3"/><path d="M24 9v30M11 16.500l26 15M11 31.500l26-15M19 11l5 5 5-5M19 37l5-5 5 5M11 23l7-2-2-7M37 25l-7 2 2 7M11 25l7 2-2 7M37 23l-7-2 2-7" fill="none" stroke="#fff" stroke-width="2.800" stroke-linecap="round" stroke-linejoin="round"/>'
+};
+const POWERS = {
+  turbo:  {label: 'Turbo',   dur: 4},
+  ghost:  {label: 'Hantu',   dur: 4},
+  magnet: {label: 'Magnet',  dur: 6},
+  tnt:    {label: 'TNT',     dur: 0},
+  shield: {label: 'Perisai', dur: 10},
+  ice:    {label: 'Beku',    dur: 0}
+};
+const picture = body => { const i = new Image(); i.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(art(body, 96)); return i; };
+const TNT_IMG = picture(ICONS.tnt);
+const APPLE_IMG = picture('<path d="M24 14C19 8 5 9 5 25c0 11 7 20 13 20 3 0 4-2 6-2s3 2 6 2c6 0 13-9 13-20 0-16-14-17-19-11z" fill="#e8362f"/><path d="M24 14c5-6 19-5 19 11 0 11-7 20-13 20-3 0-4-2-6-2z" fill="#c2231f"/><path d="M23 14c0-5 1-8 4-11" fill="none" stroke="#6b4a2b" stroke-width="3.500" stroke-linecap="round"/><path d="M27 9c3-6 9-7 13-5-2 6-8 8-13 5z" fill="#4fb03a"/><path d="M19 24c0-7 11-7 11-1 0 4-6 4-6 9" fill="none" stroke="#fff" stroke-width="4.500" stroke-linecap="round"/><circle cx="24" cy="39" r="2.800" fill="#fff"/>');
+const KEYS = Object.keys(POWERS);
 const NAMES = ['Ucup','Siti','Bambang','Tejo','Wati','Joko','Dodo','Sari','Asep','Ningsih','Gilang','Putri','Agus','Rina','Cecep','Dimas','Lala','Bowo'];
-const hueBase = Math.random() * 360;   // warna beda tiap sesi
 const rnd = (a, b) => a + Math.random() * (b - a);
+const randomHue = () => (190 + rnd(0, 230)) % 360;   // tanpa hijau, biar nggak nyaru sama rumput
 
 let W, H, DPR;
-let snakes = [], food = [], player = null, playing = false;
+let snakes = [], food = [], apples = [], bombs = [], booms = [], player = null, playing = false;
 let cam = {x:0, y:0, z:1};
 let aim = 0, boostKey = false, boostMouse = false, boostBtn = false;
 let best = 0;
@@ -87,18 +161,20 @@ function randomPoint(margin){
 
 function newFood(x, y, v){
   if (x === undefined) { const p = randomPoint(20); x = p.x; y = p.y; }
-  return {x, y, v: v || rnd(1, 3), h: (hueBase + rnd(0, 360)) % 360};
+  return {x, y, v: v || rnd(1, 3), h: randomHue()};
 }
 
-const radius = s => 8 + Math.min(16, Math.sqrt(s.mass) * .32);
+const radius = s => Math.min(38, 6 + Math.sqrt(s.mass) * .6);
+const turnRate = s => Math.max(2.2, 4.6 - radius(s) * .08);   // makin gede, belok makin lebar
+const newApple = () => ({...randomPoint(120), t: rnd(0, 6)});
 
 function newSnake(name, isBot, mass){
   let p = randomPoint(300);
   // jangan spawn nempel pemain
   for (let i = 0; i < 20 && player && !player.dead && Math.hypot(p.x - player.x, p.y - player.y) < 600; i++) p = randomPoint(300);
   const a = rnd(0, Math.PI * 2);
-  const s = {name, isBot, x: p.x, y: p.y, a, target: a, mass, hue: (hueBase + rnd(0, 360)) % 360,
-             pts: [], walked: 0, boost: false, dead: false, think: 0, aggro: Math.random(), drop: 0};
+  const s = {name, isBot, x: p.x, y: p.y, a, target: a, mass, hue: randomHue(),
+             pts: [], walked: 0, item: null, roll: 0, next: null, hold: 0, fx: {turbo: 0, ghost: 0, magnet: 0, shield: 0, frozen: 0}, boost: false, dead: false, think: 0, aggro: Math.random(), drop: 0};
   for (let i = 0; i < mass / 2; i++) s.pts.push({x: p.x - Math.cos(a) * i * GAP, y: p.y - Math.sin(a) * i * GAP});
   return s;
 }
@@ -106,12 +182,24 @@ function newSnake(name, isBot, mass){
 function spawnBot(){
   const used = new Set(snakes.map(s => s.name));
   const free = NAMES.filter(n => !used.has(n));
-  snakes.push(newSnake(free[Math.floor(Math.random() * free.length)] || 'Bot', true, rnd(40, 220)));
+  const name = free[Math.floor(Math.random() * free.length)] || 'Bot', mass = rnd(40, 220);
+  for (let i = 0; i < 30; i++) {
+    const s = newSnake(name, true, mass);
+    if (clearSpawn(s)) { snakes.push(s); return; }
+  }
+  // arena lagi penuh, coba lagi di frame berikutnya
+}
+
+// badan bot baru nggak boleh nimpa kepala orang, kepalanya nggak boleh nempel badan orang
+function clearSpawn(s){
+  const near = (pts, h, d) => pts.some(p => Math.hypot(p.x - h.x, p.y - h.y) < d);
+  return snakes.every(o => o.dead || (!near(s.pts, o, 90) && !near(o.pts, s, 140)));
 }
 
 function reset(){
   snakes = []; player = null;
   food = Array.from({length: FOOD}, () => newFood());
+  apples = Array.from({length: APPLES}, newApple); bombs = []; booms = [];
   player = newSnake('Kamu', false, START);
   player.x = 0; player.y = 0; player.a = player.target = aim = -Math.PI / 2;
   player.pts = Array.from({length: START / 2}, (_, i) => ({x: 0, y: i * GAP}));
@@ -123,8 +211,10 @@ function reset(){
 // apakah titik (x,y) bahaya buat ular s
 function blocked(s, x, y, pad){
   if (Math.hypot(x, y) > WORLD - pad) return true;
+  if (s.fx.ghost > 0) return false;
+  if (bombs.some(b => b.owner !== s && Math.hypot(b.x - x, b.y - y) < pad + 14)) return true;
   for (const o of snakes) {
-    if (o === s || o.dead) continue;
+    if (o === s || o.dead || o.fx.ghost > 0) continue;
     const d = radius(o) + pad;
     for (let i = 0; i < o.pts.length; i += 2) {
       const p = o.pts[i];
@@ -138,17 +228,29 @@ function botThink(s){
   s.think = rnd(.08, .16);
   s.boost = false;
   let want = s.target, bestScore = 0;
+  // makanan di dalam lingkaran belok nggak akan kesampaian (bot jadi muter terus), lewati
+  const R = (s.fx.turbo > 0 ? BOOST : SPEED) / turnRate(s), min = Math.max(0, R - radius(s) - 12);
+  const sx = -Math.sin(s.a) * R, sy = Math.cos(s.a) * R;
   for (const f of food) {
     const dx = f.x - s.x, dy = f.y - s.y, d = dx * dx + dy * dy;
     if (d > 350 * 350) continue;
+    if (Math.hypot(dx - sx, dy - sy) < min || Math.hypot(dx + sx, dy + sy) < min) continue;
     const score = f.v / (d + 900);
     if (score > bestScore) { bestScore = score; want = Math.atan2(dy, dx); }
   }
+  // kejar apel kalau slot kosong
+  if (!s.item && !s.roll) {
+    for (const a of apples) {
+      const dx = a.x - s.x, dy = a.y - s.y;
+      if (Math.hypot(dx, dy) < 450 && Math.hypot(dx - sx, dy - sy) >= min && Math.hypot(dx + sx, dy + sy) >= min) { want = Math.atan2(dy, dx); break; }
+    }
+  }
+  if (s.item && botWantsUse(s)) useItem(s);
   // bot yang agresif nyoba motong jalan pemain
   if (s.aggro > .65 && player && !player.dead && s.mass > 80) {
     const tx = player.x + Math.cos(player.a) * 140, ty = player.y + Math.sin(player.a) * 140;
     const d = Math.hypot(tx - s.x, ty - s.y);
-    if (d < 380) { want = Math.atan2(ty - s.y, tx - s.x); s.boost = d > 100; }
+    if (d > 110 && d < 380) { want = Math.atan2(ty - s.y, tx - s.x); s.boost = true; }
   }
   // cari arah aman paling dekat dengan yang dimau
   const r = radius(s);
@@ -158,6 +260,72 @@ function botThink(s){
     if (safe) { s.target = a; if (off) s.boost = false; return; }
   }
   s.target = want + Math.PI;
+}
+
+function useItem(s){
+  const key = s.item;
+  if (!key || s.dead) return;
+  s.item = null;
+  if (key === 'ice') {
+    booms.push({x: s.x, y: s.y, t: 0, ice: true});
+    for (const o of snakes) {
+      if (o === s || o.dead || o.fx.shield > 0 || Math.hypot(o.x - s.x, o.y - s.y) > 420) continue;
+      o.fx.frozen = 3;
+      if (o === player) toast('MEMBEKU', `Terkena es dari ${s.name}`);
+    }
+  } else if (key === 'tnt') {
+    const t = s.pts[s.pts.length - 1] || s;
+    bombs.push({x: t.x, y: t.y, owner: s, age: 0});
+    if (bombs.length > 20) bombs.shift();
+  } else s.fx[key] = POWERS[key].dur;
+}
+
+function botWantsUse(s){
+  if (s.hold > 0) return false;
+  if (s.item === 'ice') return snakes.some(o => o !== s && !o.dead && Math.hypot(o.x - s.x, o.y - s.y) < 380);
+  if (s.item === 'turbo') return !blocked(s, s.x + Math.cos(s.a) * 220, s.y + Math.sin(s.a) * 220, radius(s));
+  if (s.item === 'tnt') return s.hold < -5 || snakes.some(o => o !== s && !o.dead && Math.hypot(o.x - s.x, o.y - s.y) < 320);
+  return true;
+}
+
+// peringkat bawah dapet peluang Hantu & Magnet lebih gede
+function rollPower(s){
+  const bigger = snakes.filter(o => !o.dead && o.mass > s.mass).length;
+  const weight = bigger > snakes.length / 2 ? [2, 3, 3, 2, 2, 3] : [3, 1, 1, 3, 2, 1];
+  let n = Math.random() * weight.reduce((a, b) => a + b);
+  return KEYS.find((k, i) => (n -= weight[i]) < 0);
+}
+
+// kepala s nempel badan ular lain?
+function touching(s){
+  const r = radius(s);
+  return snakes.find(o => {
+    if (o === s || o.dead || o.fx.ghost > 0) return false;
+    const d = r * .55 + radius(o) * .85;
+    return o.pts.some(p => (p.x - s.x) ** 2 + (p.y - s.y) ** 2 < d * d);
+  });
+}
+
+// kena TNT: badan kepotong, potongannya jadi makanan
+function explode(s, b){
+  booms.push({x: b.x, y: b.y, t: 0});
+  const lost = s.mass - Math.max(30, s.mass * .6);
+  s.mass -= lost;
+  const tail = s.pts.splice(Math.floor(s.mass / 2));
+  const n = Math.ceil(tail.length / 3);
+  for (let i = 0; i < tail.length; i += 3) food.push({x: tail[i].x + rnd(-10, 10), y: tail[i].y + rnd(-10, 10), v: lost * .7 / n, h: s.hue});
+}
+
+// perisai pecah: dikasih tembus sebentar biar bisa lolos
+function breakShield(s){
+  s.fx.shield = 0; s.fx.ghost = 1;
+  if (s === player) toast('PERISAI PECAH', 'Anda selamat dari satu tabrakan');
+}
+
+function toast(title, sub){
+  const el = $('toast');
+  $('toast-t').textContent = title; $('toast-s').textContent = sub;
+  el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
 }
 
 function kill(s){
@@ -173,15 +341,22 @@ function kill(s){
 function update(dt){
   for (const s of snakes) {
     if (s.dead) continue;
+    for (const k in s.fx) if (s.fx[k] > 0) s.fx[k] -= dt;
+    // efek Hantu nggak boleh habis pas lagi di dalem badan orang
+    if (s.fx.ghost <= 0 && s.fx.ghost > -dt * 1.5) { s.fx.ghost = 1; const stuck = touching(s); s.fx.ghost = stuck ? .15 : -1; }
+    if (s.roll > 0 && (s.roll -= dt) <= 0) { s.roll = 0; s.item = s.next; s.hold = rnd(.5, 3); if (s === player) toast(POWERS[s.item].label.toUpperCase(), ''); }
+    else if (s.item) s.hold -= dt;
     if (s.isBot) { s.think -= dt; if (s.think <= 0) botThink(s); }
     else { s.target = aim; s.boost = boostKey || boostMouse || boostBtn; }
 
     const diff = Math.atan2(Math.sin(s.target - s.a), Math.cos(s.target - s.a));
-    const turn = Math.max(2.4, 4.6 - radius(s) * .09) * dt;
+    const turn = turnRate(s) * dt;
     s.a += Math.max(-turn, Math.min(turn, diff));
 
-    const fast = s.boost && s.mass > 30;
-    const v = (fast ? BOOST : SPEED) * dt;
+    const frozen = s.fx.frozen > 0;
+    const turbo = !frozen && s.fx.turbo > 0;
+    const fast = !frozen && !turbo && s.boost && s.mass > 30;
+    const v = (frozen ? SPEED * .45 : turbo || fast ? BOOST : SPEED) * dt;
     s.x += Math.cos(s.a) * v; s.y += Math.sin(s.a) * v;
 
     s.walked += v;
@@ -195,6 +370,18 @@ function update(dt){
     if (fast) {
       s.mass -= 14 * dt; s.drop += dt;
       if (s.drop > .12 && s.pts.length) { s.drop = 0; const t = s.pts[s.pts.length - 1]; food.push({x: t.x, y: t.y, v: 1.2, h: s.hue}); }
+    }
+
+    if (s.fx.magnet > 0) {
+      for (const f of food) {
+        const dx = s.x - f.x, dy = s.y - f.y, d = Math.hypot(dx, dy);
+        if (d > 1 && d < radius(s) + 170) { const m = Math.min(d, 420 * dt); f.x += dx / d * m; f.y += dy / d * m; }
+      }
+    }
+
+    if (!s.item && !s.roll) {
+      const i = apples.findIndex(a => Math.hypot(a.x - s.x, a.y - s.y) < radius(s) + 18);
+      if (i >= 0) { apples.splice(i, 1); s.next = rollPower(s); s.roll = 1.2; }
     }
 
     const reach = radius(s) + 12;
@@ -212,22 +399,74 @@ function update(dt){
   for (const s of snakes) {
     if (s.dead) continue;
     const r = radius(s);
-    if (Math.hypot(s.x, s.y) > WORLD - r) { dying.push(s); continue; }
-    hit: for (const o of snakes) {
-      if (o === s || o.dead) continue;
-      const d = r * .55 + radius(o) * .85;
-      for (const p of o.pts) {
-        const dx = p.x - s.x, dy = p.y - s.y;
-        if (dx * dx + dy * dy < d * d) { dying.push(s); break hit; }
-      }
+    if (Math.hypot(s.x, s.y) > WORLD - r) { s.cause = 'Menabrak batas arena'; dying.push(s); continue; }
+    if (s.fx.ghost > 0) continue;
+    const hit = touching(s);
+    if (hit) {
+      if (s.fx.shield > 0) breakShield(s);
+      else { s.cause = `Menabrak tubuh ${hit.name}`; dying.push(s); }
+      continue;
+    }
+    const i = bombs.findIndex(b => b.owner !== s && b.age > .5 && Math.hypot(b.x - s.x, b.y - s.y) < r + 12);
+    if (i >= 0) {
+      const bomb = bombs.splice(i, 1)[0];
+      if (s.fx.shield > 0) breakShield(s);
+      else { explode(s, bomb); if (s === player) toast('TERKENA TNT', 'Sebagian tubuh Anda terpotong'); }
     }
   }
   dying.forEach(kill);
+  bombs.forEach(b => b.age += dt); bombs = bombs.filter(b => b.age < 25);
+  booms.forEach(b => b.t += dt); booms = booms.filter(b => b.t < .5);
+  if (apples.length < APPLES && Math.random() < dt * 3) apples.push(newApple());
 
   snakes = snakes.filter(s => !s.dead || s === player);
-  while (snakes.filter(s => s.isBot).length < BOTS) spawnBot();
+  if (snakes.filter(s => s.isBot).length < BOTS) spawnBot();   // satu per frame
   while (food.length < FOOD) food.push(newFood());
 }
+
+// ubin rumput 512px yang nyambung di semua sisi
+function makeGrass(){
+  const T = 512, c = document.createElement('canvas');
+  c.width = c.height = T;
+  const g = c.getContext('2d');
+  g.fillStyle = '#a9d566'; g.fillRect(0, 0, T, T);
+  // gambar ulang di sisi seberang supaya sambungannya nggak keliatan
+  const wrap = (n, fn) => {
+    for (let i = 0; i < n; i++) {
+      const x = rnd(0, T), y = rnd(0, T), seed = [Math.random(), Math.random(), Math.random()];
+      for (const dx of [-T, 0, T]) for (const dy of [-T, 0, T]) fn(x + dx, y + dy, seed);
+    }
+  };
+  const dot = (x, y, r) => { g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill(); };
+  // bercak terang dan gelap
+  wrap(34, (x, y, [a, b]) => {
+    const r = 30 + a * 60, color = b > .5 ? '194,228,122' : '141,192,78';
+    const grad = g.createRadialGradient(x, y, 0, x, y, r);
+    grad.addColorStop(0, `rgba(${color},.75)`); grad.addColorStop(1, `rgba(${color},0)`);
+    g.fillStyle = grad; dot(x, y, r);
+  });
+  // helai rumput
+  g.lineCap = 'round'; g.lineWidth = 2;
+  wrap(230, (x, y, [a, b]) => {
+    g.strokeStyle = a > .5 ? 'rgba(96,150,52,.55)' : 'rgba(214,240,150,.8)';
+    g.beginPath();
+    for (const k of [-1, 0, 1]) { g.moveTo(x + k * 3, y); g.lineTo(x + k * 6, y - 6 - b * 5 + Math.abs(k) * 2); }
+    g.stroke();
+  });
+  // kerikil
+  wrap(12, (x, y, [a]) => {
+    g.fillStyle = 'rgba(90,130,60,.3)'; dot(x + 1, y + 2, 3 + a * 3);
+    g.fillStyle = '#d9d6bd'; dot(x, y, 3 + a * 3);
+  });
+  // bunga kecil
+  wrap(9, (x, y, [a]) => {
+    g.fillStyle = a > .5 ? '#fffdf2' : '#ffe889';
+    for (let i = 0; i < 5; i++) dot(x + Math.cos(i * 1.256) * 3.5, y + Math.sin(i * 1.256) * 3.5, 2.6);
+    g.fillStyle = '#f0a82c'; dot(x, y, 2);
+  });
+  return c;
+}
+const grass = ctx.createPattern(makeGrass(), 'repeat');
 
 function draw(){
   if (!player.dead) {
@@ -236,32 +475,55 @@ function draw(){
   }
   const z = cam.z;
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-  ctx.fillStyle = '#07080f'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#5b8f4e'; ctx.fillRect(0, 0, W, H);   // luar arena
   ctx.translate(W / 2, H / 2); ctx.scale(z, z); ctx.translate(-cam.x, -cam.y);
 
-  ctx.fillStyle = '#0f1326';
+  ctx.fillStyle = grass;
   ctx.beginPath(); ctx.arc(0, 0, WORLD, 0, Math.PI * 2); ctx.fill();
 
   const hw = W / 2 / z + 40, hh = H / 2 / z + 40;
   const seen = (x, y) => Math.abs(x - cam.x) < hw && Math.abs(y - cam.y) < hh;
 
-  ctx.fillStyle = 'rgba(255,255,255,.07)';
-  for (let x = Math.floor((cam.x - hw) / 60) * 60; x < cam.x + hw; x += 60)
-    for (let y = Math.floor((cam.y - hh) / 60) * 60; y < cam.y + hh; y += 60)
-      if (x * x + y * y < WORLD * WORLD) ctx.fillRect(x, y, 3, 3);
-
   for (const f of food) {
     if (!seen(f.x, f.y)) continue;
-    const r = 2.5 + Math.min(7, Math.sqrt(f.v) * 1.6);
-    ctx.fillStyle = `hsla(${f.h},90%,65%,.22)`;
-    ctx.beginPath(); ctx.arc(f.x, f.y, r * 2, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = `hsl(${f.h},90%,68%)`;
+    const r = 3.5 + Math.min(7, Math.sqrt(f.v) * 1.6);
+    ctx.fillStyle = 'rgba(40,70,20,.28)';
+    ctx.beginPath(); ctx.arc(f.x + 2, f.y + 3, r, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = `hsl(${f.h},85%,56%)`;
     ctx.beginPath(); ctx.arc(f.x, f.y, r, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.75)';
+    ctx.beginPath(); ctx.arc(f.x - r * .3, f.y - r * .3, r * .35, 0, Math.PI * 2); ctx.fill();
+  }
+
+  const now = performance.now() / 1000;
+  for (const a of apples) {
+    if (!seen(a.x, a.y)) continue;
+    const pulse = 1 + Math.sin(now * 5 + a.t) * .12;
+    const glow = ctx.createRadialGradient(a.x, a.y, 4, a.x, a.y, 38 * pulse);
+    glow.addColorStop(0, 'rgba(255,255,255,.95)'); glow.addColorStop(.45, 'rgba(255,214,40,.75)'); glow.addColorStop(1, 'rgba(255,214,40,0)');
+    ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(a.x, a.y, 38 * pulse, 0, Math.PI * 2); ctx.fill();
+    const size = 34 * pulse;
+    ctx.drawImage(APPLE_IMG, a.x - size / 2, a.y - size / 2, size, size);
+  }
+
+  for (const b of bombs) {
+    if (!seen(b.x, b.y)) continue;
+    ctx.fillStyle = 'rgba(40,70,20,.3)'; ctx.beginPath(); ctx.ellipse(b.x + 2, b.y + 16, 17, 7, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.drawImage(TNT_IMG, b.x - 20, b.y - 20, 40, 40);
   }
 
   for (const s of snakes) {
     if (s.dead) continue;
     const r = radius(s);
+    // Hantu tembus pandang, kedip pas mau habis
+    ctx.globalAlpha = s.fx.ghost > 0 ? (s.fx.ghost < 1 && Math.floor(now * 8) % 2 ? .75 : .4) : 1;
+    ctx.fillStyle = 'rgba(40,70,20,.25)';
+    ctx.beginPath();
+    for (let i = 0; i < s.pts.length; i += 2) {
+      const p = s.pts[i];
+      if (seen(p.x, p.y)) { ctx.moveTo(p.x + 4 + r, p.y + 7); ctx.arc(p.x + 4, p.y + 7, r, 0, Math.PI * 2); }
+    }
+    ctx.fill();
     for (let i = s.pts.length - 1; i >= 0; i -= 2) {
       const p = s.pts[i];
       if (!seen(p.x, p.y)) continue;
@@ -277,28 +539,65 @@ function draw(){
       ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(ex, ey, r * .36, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = '#14162a'; ctx.beginPath(); ctx.arc(ex + Math.cos(s.a) * r * .12, ey + Math.sin(s.a) * r * .12, r * .18, 0, Math.PI * 2); ctx.fill();
     }
-    if (s.isBot) {
-      ctx.fillStyle = 'rgba(255,255,255,.65)'; ctx.textAlign = 'center';
-      ctx.font = "700 12px 'Plus Jakarta Sans',system-ui,sans-serif";
-      ctx.fillText(s.name, s.x, s.y - r - 10);
+    ctx.globalAlpha = 1;
+    if (s.fx.magnet > 0) {
+      ctx.fillStyle = 'rgba(120,80,220,.16)';
+      ctx.beginPath(); ctx.arc(s.x, s.y, (r + 170) * (.9 + .1 * Math.sin(now * 8)), 0, Math.PI * 2); ctx.fill();
     }
+    if (s.fx.frozen > 0) {
+      ctx.fillStyle = 'rgba(160,225,255,.65)';
+      ctx.beginPath(); ctx.arc(s.x, s.y, r * 1.5, 0, Math.PI * 2); ctx.fill();
+    }
+    if (s.fx.shield > 0) {
+      ctx.fillStyle = `rgba(58,160,232,${.28 + .1 * Math.sin(now * 6)})`;
+      ctx.beginPath(); ctx.arc(s.x, s.y, r * 1.9, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.fillStyle = '#23401a'; ctx.textAlign = 'center';
+    ctx.font = "800 12px 'Plus Jakarta Sans',system-ui,sans-serif";
+    ctx.fillText(s.name, s.x, s.y - r - 10);
+  }
+
+  for (const b of booms) {
+    ctx.fillStyle = b.ice ? `rgba(150,220,255,${.7 - b.t * 1.4})` : `rgba(255,${160 - b.t * 200},30,${1 - b.t * 2})`;
+    ctx.beginPath(); ctx.arc(b.x, b.y, 20 + b.t * (b.ice ? 800 : 180), 0, Math.PI * 2); ctx.fill();
   }
 }
 
+const esc = t => t.replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+
+let slotShown = '';
+function slot(now){
+  const rolling = player.roll > 0 && !player.dead;
+  const key = player.dead ? null : rolling ? KEYS[Math.floor(now / 90) % KEYS.length] : player.item;
+  const state = `${key}|${rolling}`;
+  if (state === slotShown) return;
+  slotShown = state;
+  const el = $('item');
+  el.className = player.item && !player.dead ? 'ready' : '';
+  el.innerHTML = key ? `${art(ICONS[key], 50)}<span class="lbl">${POWERS[key].label}</span>` : `<i class="kosong"></i><span class="lbl">Kosong</span>`;
+}
+
+const me0 = rank => { const i = rank.indexOf(player); return i < 0 ? '-' : i + 1; };
+
 let hudT = 0;
 function hud(){
+  $('fx').innerHTML = player.dead ? '' : KEYS.filter(k => player.fx[k] > 0 && POWERS[k].dur)
+    .map(k => `<div class="pill">${art(ICONS[k], 24)}${POWERS[k].label} ${Math.ceil(player.fx[k])} dtk</div>`).join('');
   $('len').textContent = Math.floor(player.mass);
   const rank = snakes.filter(s => !s.dead).sort((a, b) => b.mass - a.mass);
+  $('pos').textContent = me0(rank);
   const top = rank.slice(0, 5);
   const me = rank.indexOf(player);
   if (me >= 5) top.push(player);
-  $('board').innerHTML = top.map(s =>
-    `<div class="${s === player ? 'me' : ''}"><span>${rank.indexOf(s) + 1}. ${s.name}</span><span>${Math.floor(s.mass)}</span></div>`).join('');
+  $('board').innerHTML = '<span class="lbl">Papan Peringkat</span>' + top.map(s =>
+    `<div class="${s === player ? 'me' : ''}"><span>${rank.indexOf(s) + 1}</span><span>${esc(s.name)}</span><span>${Math.floor(s.mass)}</span></div>`).join('');
 
   const c = 100, k = 96 / WORLD;
   mctx.clearRect(0, 0, 200, 200);
-  mctx.fillStyle = 'rgba(255,255,255,.1)';
+  mctx.fillStyle = 'rgba(52,24,110,.78)';
   mctx.beginPath(); mctx.arc(c, c, 96, 0, Math.PI * 2); mctx.fill();
+  mctx.fillStyle = '#ff5348';
+  for (const a of apples) { mctx.beginPath(); mctx.arc(c + a.x * k, c + a.y * k, 3, 0, Math.PI * 2); mctx.fill(); }
   for (const s of rank) {
     mctx.fillStyle = s === player ? '#ffe27a' : 'rgba(255,255,255,.45)';
     mctx.beginPath(); mctx.arc(c + s.x * k, c + s.y * k, s === player ? 7 : 4, 0, Math.PI * 2); mctx.fill();
@@ -311,10 +610,17 @@ function gameOver(){
   best = Math.max(best, score);
   try { localStorage.setItem('ular-best', best); } catch (e) {}
   boostKey = boostMouse = boostBtn = false;
+  const rank = 1 + snakes.filter(o => !o.dead && o.mass > score).length;
+  const sec = Math.floor((performance.now() - startedAt) / 1000);
   setTimeout(() => {
-    $('title').textContent = 'Mati!';
-    $('desc').innerHTML = `Panjang lo ${score}<br>Rekor ${best}`;
-    $('playText').textContent = 'Main lagi';
+    $('card').classList.add('over');
+    $('title').textContent = 'Anda Tersingkir';
+    $('desc').textContent = player.cause || '';
+    $('o-len').textContent = score;
+    $('o-best').textContent = best;
+    $('o-rank').textContent = rank;
+    $('o-time').textContent = [Math.floor(sec / 60), sec % 60].map(n => String(n).padStart(2, '0')).join(':');
+    $('playText').textContent = 'MAIN LAGI';
     $('menu').style.display = 'flex';
   }, 600);
 }
@@ -325,6 +631,7 @@ function loop(now){
   // arena tetap jalan di belakang menu
   while (acc >= 1 / 60) { update(1 / 60); acc -= 1 / 60; }
   draw();
+  slot(now);
   if (now - hudT > 150) { hudT = now; hud(); }
   requestAnimationFrame(loop);
 }
@@ -334,8 +641,13 @@ let touchId = null, origin = null;
 addEventListener('mousemove', e => aim = Math.atan2(e.clientY - H / 2, e.clientX - W / 2));
 cv.addEventListener('mousedown', () => boostMouse = true);
 addEventListener('mouseup', () => boostMouse = false);
-addEventListener('keydown', e => { if (e.code === 'Space') { e.preventDefault(); boostKey = true; } });
-addEventListener('keyup', e => { if (e.code === 'Space') boostKey = false; });
+addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT') return;
+  if (e.key === 'Shift') boostKey = true;
+  if (e.code === 'Space') { e.preventDefault(); if (!e.repeat && playing) useItem(player); }
+});
+addEventListener('keyup', e => { if (e.key === 'Shift') boostKey = false; });
+$('item').addEventListener('pointerdown', e => { e.preventDefault(); if (playing) useItem(player); });
 cv.addEventListener('touchstart', e => {
   e.preventDefault();
   if (touchId !== null) return;
@@ -360,9 +672,25 @@ btn.addEventListener('touchstart', setBtn(true), {passive: false});
 btn.addEventListener('touchend', setBtn(false));
 btn.addEventListener('touchcancel', setBtn(false));
 
-$('play').addEventListener('click', () => { reset(); playing = true; $('menu').style.display = 'none'; $('play').blur(); });
+let startedAt = 0;
+// nama disimpan di browser, keisi otomatis pas buka lagi
+const nameInput = $('name');
+try { nameInput.value = localStorage.getItem('ular-name') || ''; } catch (e) {}
+function start(){
+  const name = nameInput.value.trim();
+  if (!name) { nameInput.classList.add('salah'); nameInput.focus(); return; }
+  try { localStorage.setItem('ular-name', name); } catch (e) {}
+  nameInput.blur(); $('play').blur();
+  startedAt = performance.now();
+  reset(); player.name = name; playing = true; $('menu').style.display = 'none';
+}
+$('play').addEventListener('click', start);
+nameInput.addEventListener('input', () => nameInput.classList.remove('salah'));
+nameInput.addEventListener('keydown', e => { if (e.key === 'Enter') start(); });
+$('powers').innerHTML = KEYS.map(k => `<div>${art(ICONS[k], 34)}${POWERS[k].label}</div>`).join('');
 
 reset();
+player.dead = true;   // belum main: arena cuma jadi latar menu
 requestAnimationFrame(loop);
 </script>
 </body>
