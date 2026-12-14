@@ -89,6 +89,21 @@ button{font-family:inherit;border:0;background:none;color:inherit;cursor:pointer
 .card small{display:block;font-size:calc(var(--u) * 2.9);font-weight:600;line-height:1.45;margin-top:calc(var(--u) * 3);color:#a07a55;}
 .cta{margin-top:calc(var(--u) * 5.4);width:100%;padding:calc(var(--u) * 4) 0;border-radius:calc(var(--u) * 5);background:#ff7a00;color:#fff;font-size:calc(var(--u) * 4.2);font-weight:800;box-shadow:0 calc(var(--u) * 1.2) 0 #bd4d00;transition:transform .12s,box-shadow .12s;}
 .cta:active{transform:translateY(calc(var(--u) * 1));box-shadow:0 calc(var(--u) * .2) 0 #bd4d00;}
+.cta:disabled{opacity:.55;}
+.card [hidden]{display:none;}
+.overlay.typing{align-items:flex-start;padding-top:calc(var(--u) * 8);}
+.name{margin-top:calc(var(--u) * 4.4);width:100%;border:0;outline:0;border-radius:calc(var(--u) * 5);background:#ffe6c7;color:#3a1a00;text-align:center;font-family:inherit;font-weight:800;font-size:max(16px,calc(var(--u) * 4.2));padding:calc(var(--u) * 3.6) calc(var(--u) * 3);-webkit-user-select:text;user-select:text;}
+.name::placeholder{color:#b8926a;}
+.name + .cta{margin-top:calc(var(--u) * 3);}
+.sub{margin-top:calc(var(--u) * 3.6);width:100%;padding:calc(var(--u) * 2) 0;color:#a05a20;font-size:calc(var(--u) * 3.6);font-weight:800;}
+.board{list-style:none;margin-top:calc(var(--u) * 3.6);text-align:left;font-size:calc(var(--u) * 3.4);font-weight:700;}
+.board li{display:flex;align-items:center;gap:calc(var(--u) * 2);padding:calc(var(--u) * 1.3) calc(var(--u) * 2.4);border-radius:calc(var(--u) * 2.6);font-variant-numeric:tabular-nums;}
+.board li:nth-child(odd){background:#ffedd5;}
+.board li.me{background:#ff7a00;color:#fff;}
+.board i{font-style:normal;font-weight:800;width:calc(var(--u) * 5);}
+.board span{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;}
+.board b{font-weight:800;}
+.board.empty{text-align:center;color:#a07a55;}
 </style>
 </head>
 <body>
@@ -106,6 +121,9 @@ button{font-family:inherit;border:0;background:none;color:inherit;cursor:pointer
       <button class="ico" id="bMute" aria-label="Suara">
         <svg class="on" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5H4z"/><path d="M15.5 9a4 4 0 010 6M18 6.5a8 8 0 010 11"/></svg>
         <svg class="offi" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5H4z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/></svg>
+      </button>
+      <button class="ico" id="bRank" aria-label="Papan peringkat">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4h10v5a5 5 0 01-10 0V4z"/><path d="M7 6H4a3 3 0 003.4 4M17 6h3a3 3 0 01-3.4 4M12 14v5M8 20h8"/></svg>
       </button>
       <button class="ico" id="bReset" aria-label="Ulang">
         <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 11-2.6-5.9"/><path d="M20 4v5h-5"/></svg>
@@ -134,10 +152,22 @@ button{font-family:inherit;border:0;background:none;color:inherit;cursor:pointer
   </div>
   <div class="overlay hidden" id="ovWin">
     <div class="card">
-      <div class="badge"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+      <div class="badge" id="winBadge"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
       <h1>Semua cincin masuk!</h1>
-      <p id="winTxt">Mantap, timing tombolnya pas.</p>
-      <button class="cta" id="bAgain">Main lagi</button>
+      <p id="winTxt"></p>
+      <form id="saveForm" autocomplete="off">
+        <input class="name" id="iName" maxlength="14" placeholder="Nama kamu" aria-label="Nama" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="done">
+        <button class="cta" id="bSave" type="submit">Simpan skor</button>
+      </form>
+      <ol class="board" id="winBoard" hidden></ol>
+      <button class="sub" id="bAgain">Main lagi</button>
+    </div>
+  </div>
+  <div class="overlay hidden" id="ovRank">
+    <div class="card">
+      <h1>Papan Peringkat</h1>
+      <ol class="board" id="rankBoard"></ol>
+      <button class="cta" id="bClose">Tutup</button>
     </div>
   </div>
 </div>
@@ -277,6 +307,7 @@ const bg = document.createElement('canvas'), bgx = bg.getContext('2d');
 let scale = 1, dpr = 1;
 let rings = [], bubbles = [], specks = [], fx = [], jets = [], ripples = [];
 let T = 0, gx = 0, gy = 1, started = false, count = 0, won = false, winT = 0, flash = 0;
+let runStart = null, presses = 0, result = null, boardOpen = false, run = 0;
 let sa = 0, sv = 0, surf = null, waveAmp = 0;   // permukaan air (sudut, kecepatan sudut)
 
 function shade(hex, amt) {
@@ -299,6 +330,8 @@ function resetGame() {
   RODS.forEach(r => { r.n = 0; r.list = []; });
   rings = []; bubbles = []; fx = []; jets = []; ripples = [];
   count = 0; won = false; winT = 0;
+  runStart = null; presses = 0; result = null; run++;
+  resetWinCard();
   for (let i = 0; i < RING_N; i++) {
     const r = makeRing(i);
     for (let k = 0; k < 60; k++) {
@@ -326,7 +359,9 @@ function flow(x, y, t) {
 
 /* ============ Aksi tombol ============ */
 function push() {
-  if (!started || won) return;
+  if (!started || won || boardOpen) return;
+  if (runStart === null) runStart = T;
+  presses++;
   sfx.press(); buzz(14);
   const power = rand(.82, 1.2), bias = rand(-1, 1);
   jets.push({ t: 0, w: rand(.85, 1.15), lean: bias * 10 });
@@ -491,6 +526,8 @@ function step(dt) {
   // menang?
   if (!won && count === RING_N && rings.every(r => r.state === 2)) {
     won = true; winT = 0; sfx.win();
+    result = { time: Math.round((T - runStart) * 100) / 100, presses };
+    $('winTxt').textContent = `${fmtTime(result.time)} \u00b7 ${result.presses} semprotan`;
     for (let i = 0; i < 110; i++) fx.push({ k: 1, x: rand(0, W), y: rand(-60, -4), vx: rand(-25, 25), vy: rand(30, 120), rot: rand(0, TAU), vr: rand(-8, 8), life: 0, max: 5, c: COLORS[i % COLORS.length], w: rand(4, 8), h: rand(3, 6) });
   }
   if (won) { winT += dt; if (winT > 1.1) $('ovWin').classList.remove('hidden'); }
@@ -692,6 +729,86 @@ function updateHUD() {
   if (free !== lastFree) { $('cFloat').textContent = free; lastFree = free; }
 }
 
+/* ============ Papan peringkat (Supabase, project yang sama dengan jadi-kuda) ============ */
+const SB_URL = 'https://kkrphmvdxxpzdglljoqa.supabase.co';
+const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtrcnBobXZkeHhwemRnbGxqb3FhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTE0NDExODIsImV4cCI6MjEwNzAxNzE4Mn0.eN7KzESeMbd2y-ZGq16G9WvFsYuvFOeHSAC72WPyGR0'; // anon key, memang publik
+const NAME_KEY = 'game_air_name';
+
+async function rpc(fn, body) {
+  const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 10000);
+  try {
+    const res = await fetch(`${SB_URL}/rest/v1/rpc/${fn}`, {
+      method: 'POST', signal: ctl.signal,
+      headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify(body || {})
+    });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    return await res.json();
+  } finally { clearTimeout(to); }
+}
+function fmtTime(s) {
+  const m = Math.floor(s / 60), d = (s - m * 60).toFixed(2).padStart(5, '0').replace('.', ',');
+  return `${m}:${d}`;
+}
+const savedName = () => { try { return localStorage.getItem(NAME_KEY) || ''; } catch (e) { return ''; } };
+function boardNote(el, text) {
+  el.classList.add('empty');
+  const li = document.createElement('li'); li.textContent = text; el.replaceChildren(li);
+}
+async function loadBoard(el, meKey) {
+  el.hidden = false; boardNote(el, 'Memuat\u2026');
+  try {
+    const rows = await rpc('game_air_top');
+    if (!rows.length) return boardNote(el, 'Belum ada skor');
+    el.classList.remove('empty');
+    el.replaceChildren(...rows.map(r => {
+      const li = document.createElement('li');
+      if (r.key === meKey) li.className = 'me';
+      [['i', r.rank], ['span', r.name], ['b', fmtTime(+r.time)]].forEach(([tag, text]) => { const n = document.createElement(tag); n.textContent = text; li.appendChild(n); });
+      return li;
+    }));
+  } catch (e) { boardNote(el, 'Peringkat belum bisa dimuat'); }
+}
+function resetWinCard() {
+  $('winBadge').hidden = false;
+  $('saveForm').hidden = false;
+  $('winBoard').hidden = true;
+  $('iName').value = savedName();
+  $('bSave').disabled = false; $('bSave').textContent = 'Simpan skor';
+  $('ovWin').classList.remove('typing');
+}
+$('saveForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const name = $('iName').value.trim().replace(/\s+/g, ' ');
+  if (!/^\p{L}+( \p{L}+)*$/u.test(name)) { $('iName').value = ''; $('iName').placeholder = 'Huruf saja'; return; }
+  if (!result) return;
+  const myRun = run, btnSave = $('bSave');
+  btnSave.disabled = true; btnSave.textContent = 'Menyimpan\u2026';
+  $('iName').blur();
+  try {
+    const out = await rpc('game_air_submit', { p_name: name, p_time: result.time, p_presses: result.presses });
+    try { localStorage.setItem(NAME_KEY, name); } catch (err) {}
+    if (myRun !== run) return;
+    $('saveForm').hidden = true; $('winBadge').hidden = true;
+    $('winTxt').textContent = out.improved
+      ? `Peringkat ${out.rank} dari ${out.total}`
+      : `Rekor kamu ${fmtTime(+out.best_time)}, peringkat ${out.rank}`;
+    loadBoard($('winBoard'), name.toLowerCase());
+  } catch (err) {
+    if (myRun !== run) return;
+    btnSave.disabled = false; btnSave.textContent = 'Gagal, coba lagi';
+  }
+});
+$('iName').addEventListener('focus', () => $('ovWin').classList.add('typing'));
+$('iName').addEventListener('blur', () => setTimeout(() => $('ovWin').classList.remove('typing'), 200));
+$('bRank').addEventListener('click', () => {
+  $('bRank').blur();
+  boardOpen = true;
+  $('ovRank').classList.remove('hidden');
+  loadBoard($('rankBoard'), savedName().toLowerCase());
+});
+$('bClose').addEventListener('click', () => { boardOpen = false; $('ovRank').classList.add('hidden'); });
+
 /* ============ Ukuran ============ */
 function resize() {
   dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -709,7 +826,7 @@ window.addEventListener('resize', resize);
 let last = performance.now(), acc = 0;
 function frame(now) {
   const dt = Math.min(.07, (now - last) / 1000); last = now;
-  acc += dt;
+  if (!boardOpen) acc += dt;
   let n = 0;
   while (acc >= DT && n++ < 12) { step(DT); acc -= DT; }
   if (n >= 12) acc = 0;
@@ -730,6 +847,7 @@ btn.addEventListener('pointerup', rel); btn.addEventListener('pointercancel', re
 btn.addEventListener('contextmenu', e => e.preventDefault());
 
 window.addEventListener('keydown', e => {
+  if (e.target && e.target.tagName === 'INPUT') return;
   if (e.code === 'Space' || e.code === 'Enter') {
     if (e.target && e.target.tagName === 'BUTTON') return;
     e.preventDefault(); if (!e.repeat) { btn.classList.add('down'); push(); }
