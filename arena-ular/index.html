@@ -55,6 +55,7 @@
   .over h1{font-size:30px;margin-bottom:6px}
   .lead{display:none;font-size:14px;font-weight:600;opacity:.8;margin-bottom:14px}
   .over .lead{display:block}
+  .over #title{font-size:28px}
   .intro{margin-bottom:18px}
   .intro b{display:block;font-size:17px;font-weight:800;color:#d85f0e;margin-bottom:6px}
   .intro p{font-size:14px;font-weight:600;line-height:1.5;opacity:.8}
@@ -71,6 +72,29 @@
     display:flex;align-items:center;justify-content:center;gap:10px;box-shadow:0 6px 0 #a94a0a}
   #play:active{transform:translateY(5px);box-shadow:0 1px 0 #a94a0a}
 
+  .modes{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px}
+  .modes button{padding:10px 4px;border-radius:14px;background:#e8dcc2;color:#26261e;font-size:13px;font-weight:800}
+  .modes button.on{background:#f2711c;color:#fff;box-shadow:0 3px 0 #a94a0a}
+  .modes button:disabled{cursor:default}
+  .modes button:disabled:not(.on){opacity:.45}
+  #tag{font-size:13px;font-weight:600;opacity:.75;margin-bottom:14px}
+  #lobby,#result{display:none}
+  .lobby #lobby,.result #result{display:block}
+  .lobby .intro,.lobby .field,.lobby .mode,#card.lobby #code,.online .solo-only{display:none}
+  .lobby .solo-only{display:block}
+  .over .solo-only{display:none}
+  .lobby #home{display:block}
+  .result .grid{display:none}
+  #share{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;padding:8px;margin-bottom:10px;border-radius:16px;background:#e8dcc2;color:#26261e;font-size:30px;font-weight:800;letter-spacing:.24em}
+  #players{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-bottom:12px}
+  #players span{padding:6px 12px;border-radius:999px;background:rgba(0,0,0,.06);font-size:13px;font-weight:800}
+  #players span.me{background:#ffe38a}
+  #players span svg{vertical-align:-2px;margin-right:5px}
+  #result{margin-bottom:16px}
+  #result div{display:grid;grid-template-columns:22px 1fr auto;gap:8px;align-items:center;padding:6px 10px;border-radius:12px;text-align:left;font-size:14px;font-weight:800}
+  #result div.me{background:#ffe38a}
+  .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
+  #score .hearts{display:flex;gap:3px;height:23px;align-items:center}
   .mode{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;margin-bottom:12px;border-radius:18px;background:#e8dcc2}
   .mode button{padding:10px 4px;border-radius:14px;background:none;color:#26261e;font-size:13px;font-weight:800;opacity:.55}
   .mode button.on{background:#fbf6ea;opacity:1;box-shadow:0 3px 0 rgba(0,0,0,.14)}
@@ -90,8 +114,8 @@
 <body>
 <canvas id="game"></canvas>
 <div class="hud pill" id="score">
-  <div><span class="lbl">Panjang</span><b id="len">0</b></div>
-  <div><span class="lbl">Peringkat</span><b id="pos">-</b></div>
+  <div><span class="lbl" id="l1">Panjang</span><b id="len">0</b></div>
+  <div><span class="lbl" id="l2">Peringkat</span><b id="pos">-</b></div>
 </div>
 <div class="hud pill" id="board"></div>
 <div class="hud" id="fx"></div>
@@ -120,6 +144,13 @@
       <div><span class="lbl">Peringkat</span><b id="o-rank">-</b></div>
       <div><span class="lbl">Waktu</span><b id="o-time">00:00</b></div>
     </div>
+    <div id="result"></div>
+    <div id="lobby">
+      <button id="share" type="button" aria-label="Bagikan kode room"><span id="lobby-code"></span>
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M7.5 7.5 12 3l4.500 4.500M5 12v8h14v-8"/></svg>
+      </button>
+      <div id="players"></div>
+    </div>
     <div class="intro">
       <b>Santap, tumbuh, rebut mahkota!</b>
       <p>Jebak lawan dengan tubuh Anda, sambar apel misteri, dan jadilah ular terpanjang di arena.</p>
@@ -127,6 +158,10 @@
     <div class="mode">
       <button id="m-solo" class="on" type="button">Main Sendiri</button>
       <button id="m-online" type="button">Main Bareng</button>
+    </div>
+    <div class="solo-only">
+      <div class="modes" id="modes"></div>
+      <p id="tag"></p>
     </div>
     <label class="field"><input id="name" maxlength="12" placeholder="Masukkan nama" aria-label="Nama pemain" autocomplete="off"></label>
     <input id="code" maxlength="4" placeholder="Kode room (kosongkan untuk baru)" aria-label="Kode room" autocomplete="off" autocapitalize="characters" spellcheck="false">
@@ -139,21 +174,12 @@
   </div>
 </div>
 
-<script>
+<script type="module">
+import {Game, MODES, TEAMS, POWERS, KEYS, WORLD, SPEED, BOOST, GAP, radius, turnRate} from './game.js';
 const cv = document.getElementById('game'), ctx = cv.getContext('2d');
 const mapCv = document.getElementById('map'), mctx = mapCv.getContext('2d');
 const $ = id => document.getElementById(id);
 
-// ---- pengaturan (gampang diutak-atik) ----
-const WORLD = 2200;        // radius arena
-const BOTS = 14;           // jumlah lawan
-const FOOD = 800;          // jumlah makanan
-const SPEED = 165;         // px per detik
-const BOOST = 310;
-const GAP = 5;             // jarak antar titik badan
-const START = 60;          // massa awal
-
-const APPLES = 14;         // jumlah apel misteri
 const art = (body, n = 48) => `<svg xmlns="http://www.w3.org/2000/svg" width="${n}" height="${n}" viewBox="0 0 48 48">${body}</svg>`;
 const ICONS = {
   turbo: '<g transform="rotate(45 24 24)"><path d="M20 33h8c0 5-2 9-4 13-2-4-4-8-4-13z" fill="#ff8a1f"/><path d="M22 33h4c0 3-1 6-2 8-1-2-2-5-2-8z" fill="#ffe14d"/><path d="M17 20l-7 9v7l9-5z" fill="#e5483d"/><path d="M31 20l7 9v7l-9-5z" fill="#b8332b"/><path d="M24 2c8 6 11 15 8 30H16C13 17 16 8 24 2z" fill="#f7f8fc"/><path d="M24 2c8 6 11 15 8 30h-8z" fill="#cbd3e4"/><path d="M24 2c3 2 5.5 5 7 9H17c1.500-4 4-7 7-9z" fill="#e5483d"/><circle cx="24" cy="19" r="5.5" fill="#2b5f86"/><circle cx="24" cy="19" r="3.5" fill="#6fd0f5"/></g>',
@@ -163,24 +189,14 @@ const ICONS = {
   shield: '<path d="M24 3l18 7v13c0 11-7 18-18 22C13 41 6 34 6 23V10z" fill="#e7b33c"/><path d="M24 8l13 5v10c0 8-5 13-13 17-8-4-13-9-13-17V13z" fill="#3aa0e8"/><path d="M24 8l13 5v10c0 8-5 13-13 17z" fill="#2477c4"/><path d="M24 14l3 6.500 7 1-5 4.800 1.200 7-6.200-3.400-6.200 3.400 1.200-7-5-4.800 7-1z" fill="#fff4bd"/>',
   ice: '<path d="M24 2l19 11v22L24 46 5 35V13z" fill="#7fd6f7"/><path d="M24 2l19 11v22L24 46z" fill="#4db4e3"/><path d="M24 9v30M11 16.500l26 15M11 31.500l26-15M19 11l5 5 5-5M19 37l5-5 5 5M11 23l7-2-2-7M37 25l-7 2 2 7M11 25l7 2-2 7M37 23l-7-2 2-7" fill="none" stroke="#fff" stroke-width="2.800" stroke-linecap="round" stroke-linejoin="round"/>'
 };
-const POWERS = {
-  turbo:  {label: 'Turbo',   dur: 4},
-  ghost:  {label: 'Hantu',   dur: 4},
-  magnet: {label: 'Magnet',  dur: 6},
-  tnt:    {label: 'TNT',     dur: 0},
-  shield: {label: 'Perisai', dur: 10},
-  ice:    {label: 'Beku',    dur: 0}
-};
 const picture = body => { const i = new Image(); i.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(art(body, 96)); return i; };
 const TNT_IMG = picture(ICONS.tnt);
 const APPLE_IMG = picture('<path d="M24 14C19 8 5 9 5 25c0 11 7 20 13 20 3 0 4-2 6-2s3 2 6 2c6 0 13-9 13-20 0-16-14-17-19-11z" fill="#e8362f"/><path d="M24 14c5-6 19-5 19 11 0 11-7 20-13 20-3 0-4-2-6-2z" fill="#c2231f"/><path d="M23 14c0-5 1-8 4-11" fill="none" stroke="#6b4a2b" stroke-width="3.500" stroke-linecap="round"/><path d="M27 9c3-6 9-7 13-5-2 6-8 8-13 5z" fill="#4fb03a"/><path d="M19 24c0-7 11-7 11-1 0 4-6 4-6 9" fill="none" stroke="#fff" stroke-width="4.500" stroke-linecap="round"/><circle cx="24" cy="39" r="2.800" fill="#fff"/>');
-const KEYS = Object.keys(POWERS);
-const NAMES = ['Kenzo','Aluna','Arsya','Kayla','Rafa','Nayla','Zayn','Keisha','Abian','Alisha','Gavin','Shanum','Rayyan','Naura','Azka','Ziva','Athar','Kirana'];
 const rnd = (a, b) => a + Math.random() * (b - a);
-const randomHue = () => (190 + rnd(0, 230)) % 360;   // tanpa hijau, biar nggak nyaru sama rumput
-
 let W, H, DPR;
 let snakes = [], food = [], apples = [], bombs = [], booms = [], player = null, playing = false;
+let local = null, gameMode = 'klasik', zone = WORLD, timeLeft = 0, me = null;   // local = arena di HP (main sendiri / latar menu)
+const nobody = () => ({dead: true, x: 0, y: 0, a: 0, mass: 0, score: 0, lives: 0, fx: {turbo: 0, ghost: 0, magnet: 0, shield: 0, frozen: 0}});
 let cam = {x:0, y:0, z:1};
 let aim = 0, boostKey = false, boostMouse = false, boostBtn = false;
 let best = 0;
@@ -194,274 +210,10 @@ function resize(){
 }
 addEventListener('resize', resize); resize();
 
-function randomPoint(margin){
-  const a = rnd(0, Math.PI * 2), r = Math.sqrt(Math.random()) * (WORLD - margin);
-  return {x: Math.cos(a) * r, y: Math.sin(a) * r};
-}
-
-function newFood(x, y, v){
-  if (x === undefined) { const p = randomPoint(20); x = p.x; y = p.y; }
-  return {x, y, v: v || rnd(1, 3), h: randomHue()};
-}
-
-const radius = s => Math.min(38, 6 + Math.sqrt(s.mass) * .6);
-const turnRate = s => Math.max(2.2, 4.6 - radius(s) * .08);   // makin gede, belok makin lebar
-const newApple = () => ({...randomPoint(120), t: rnd(0, 6)});
-
-function newSnake(name, isBot, mass){
-  let p = randomPoint(300);
-  // jangan spawn nempel pemain
-  for (let i = 0; i < 20 && player && !player.dead && Math.hypot(p.x - player.x, p.y - player.y) < 600; i++) p = randomPoint(300);
-  const a = rnd(0, Math.PI * 2);
-  const s = {name, isBot, x: p.x, y: p.y, a, target: a, mass, hue: randomHue(),
-             pts: [], walked: 0, item: null, roll: 0, next: null, hold: 0, fx: {turbo: 0, ghost: 0, magnet: 0, shield: 0, frozen: 0}, boost: false, dead: false, think: 0, aggro: Math.random(), drop: 0};
-  for (let i = 0; i < mass / 2; i++) s.pts.push({x: p.x - Math.cos(a) * i * GAP, y: p.y - Math.sin(a) * i * GAP});
-  return s;
-}
-
-function spawnBot(){
-  const used = new Set(snakes.map(s => s.name));
-  const free = NAMES.filter(n => !used.has(n));
-  const name = free[Math.floor(Math.random() * free.length)] || 'Bot', mass = rnd(40, 220);
-  for (let i = 0; i < 30; i++) {
-    const s = newSnake(name, true, mass);
-    if (clearSpawn(s)) { snakes.push(s); return; }
-  }
-  // arena lagi penuh, coba lagi di frame berikutnya
-}
-
-// badan bot baru nggak boleh nimpa kepala orang, kepalanya nggak boleh nempel badan orang
-function clearSpawn(s){
-  const near = (pts, h, d) => pts.some(p => Math.hypot(p.x - h.x, p.y - h.y) < d);
-  return snakes.every(o => o.dead || (!near(s.pts, o, 90) && !near(o.pts, s, 140)));
-}
-
-function reset(){
-  snakes = []; player = null;
-  food = Array.from({length: FOOD}, () => newFood());
-  apples = Array.from({length: APPLES}, newApple); bombs = []; booms = [];
-  player = newSnake('Kamu', false, START);
-  player.x = 0; player.y = 0; player.a = player.target = aim = -Math.PI / 2;
-  player.pts = Array.from({length: START / 2}, (_, i) => ({x: 0, y: i * GAP}));
-  snakes.push(player);
-  for (let i = 0; i < BOTS; i++) spawnBot();
-  cam = {x: 0, y: 0, z: 1};
-}
-
-// apakah titik (x,y) bahaya buat ular s
-function blocked(s, x, y, pad){
-  if (Math.hypot(x, y) > WORLD - pad) return true;
-  if (s.fx.ghost > 0) return false;
-  if (bombs.some(b => b.owner !== s && Math.hypot(b.x - x, b.y - y) < pad + 14)) return true;
-  for (const o of snakes) {
-    if (o === s || o.dead || o.fx.ghost > 0) continue;
-    const d = radius(o) + pad;
-    for (let i = 0; i < o.pts.length; i += 2) {
-      const p = o.pts[i];
-      if (Math.abs(p.x - x) < d && Math.abs(p.y - y) < d) return true;
-    }
-  }
-  return false;
-}
-
-function botThink(s){
-  s.think = rnd(.08, .16);
-  s.boost = false;
-  let want = s.target, bestScore = 0;
-  // makanan di dalam lingkaran belok nggak akan kesampaian (bot jadi muter terus), lewati
-  const R = (s.fx.turbo > 0 ? BOOST : SPEED) / turnRate(s), min = Math.max(0, R - radius(s) - 12);
-  const sx = -Math.sin(s.a) * R, sy = Math.cos(s.a) * R;
-  for (const f of food) {
-    const dx = f.x - s.x, dy = f.y - s.y, d = dx * dx + dy * dy;
-    if (d > 350 * 350) continue;
-    if (Math.hypot(dx - sx, dy - sy) < min || Math.hypot(dx + sx, dy + sy) < min) continue;
-    const score = f.v / (d + 900);
-    if (score > bestScore) { bestScore = score; want = Math.atan2(dy, dx); }
-  }
-  // kejar apel kalau slot kosong
-  if (!s.item && !s.roll) {
-    for (const a of apples) {
-      const dx = a.x - s.x, dy = a.y - s.y;
-      if (Math.hypot(dx, dy) < 450 && Math.hypot(dx - sx, dy - sy) >= min && Math.hypot(dx + sx, dy + sy) >= min) { want = Math.atan2(dy, dx); break; }
-    }
-  }
-  if (s.item && botWantsUse(s)) useItem(s);
-  // bot yang agresif nyoba motong jalan pemain
-  if (s.aggro > .65 && player && !player.dead && s.mass > 80) {
-    const tx = player.x + Math.cos(player.a) * 140, ty = player.y + Math.sin(player.a) * 140;
-    const d = Math.hypot(tx - s.x, ty - s.y);
-    if (d > 110 && d < 380) { want = Math.atan2(ty - s.y, tx - s.x); s.boost = true; }
-  }
-  // cari arah aman paling dekat dengan yang dimau
-  const r = radius(s);
-  for (const off of [0, .5, -.5, 1, -1, 1.6, -1.6, 2.4, -2.4, Math.PI]) {
-    const a = want + off;
-    const safe = [40, 80, 125].every(dist => !blocked(s, s.x + Math.cos(a) * dist, s.y + Math.sin(a) * dist, r + 6));
-    if (safe) { s.target = a; if (off) s.boost = false; return; }
-  }
-  s.target = want + Math.PI;
-}
-
-function useItem(s){
-  const key = s.item;
-  if (!key || s.dead) return;
-  s.item = null;
-  if (key === 'ice') {
-    booms.push({x: s.x, y: s.y, t: 0, ice: true});
-    for (const o of snakes) {
-      if (o === s || o.dead || o.fx.shield > 0 || Math.hypot(o.x - s.x, o.y - s.y) > 420) continue;
-      o.fx.frozen = 3;
-      if (o === player) toast('MEMBEKU', `Terkena es dari ${s.name}`);
-    }
-  } else if (key === 'tnt') {
-    const t = s.pts[s.pts.length - 1] || s;
-    bombs.push({x: t.x, y: t.y, owner: s, age: 0});
-    if (bombs.length > 20) bombs.shift();
-  } else s.fx[key] = POWERS[key].dur;
-}
-
-function botWantsUse(s){
-  if (s.hold > 0) return false;
-  if (s.item === 'ice') return snakes.some(o => o !== s && !o.dead && Math.hypot(o.x - s.x, o.y - s.y) < 380);
-  if (s.item === 'turbo') return !blocked(s, s.x + Math.cos(s.a) * 220, s.y + Math.sin(s.a) * 220, radius(s));
-  if (s.item === 'tnt') return s.hold < -5 || snakes.some(o => o !== s && !o.dead && Math.hypot(o.x - s.x, o.y - s.y) < 320);
-  return true;
-}
-
-// peringkat bawah dapet peluang Hantu & Magnet lebih gede
-function rollPower(s){
-  const bigger = snakes.filter(o => !o.dead && o.mass > s.mass).length;
-  const weight = bigger > snakes.length / 2 ? [2, 3, 3, 2, 2, 3] : [3, 1, 1, 3, 2, 1];
-  let n = Math.random() * weight.reduce((a, b) => a + b);
-  return KEYS.find((k, i) => (n -= weight[i]) < 0);
-}
-
-// kepala s nempel badan ular lain?
-function touching(s){
-  const r = radius(s);
-  return snakes.find(o => {
-    if (o === s || o.dead || o.fx.ghost > 0) return false;
-    const d = r * .55 + radius(o) * .85;
-    return o.pts.some(p => (p.x - s.x) ** 2 + (p.y - s.y) ** 2 < d * d);
-  });
-}
-
-// kena TNT: badan kepotong, potongannya jadi makanan
-function explode(s, b){
-  booms.push({x: b.x, y: b.y, t: 0});
-  const lost = s.mass - Math.max(30, s.mass * .6);
-  s.mass -= lost;
-  const tail = s.pts.splice(Math.floor(s.mass / 2));
-  const n = Math.ceil(tail.length / 3);
-  for (let i = 0; i < tail.length; i += 3) food.push({x: tail[i].x + rnd(-10, 10), y: tail[i].y + rnd(-10, 10), v: lost * .7 / n, h: s.hue});
-}
-
-// perisai pecah: dikasih tembus sebentar biar bisa lolos
-function breakShield(s){
-  s.fx.shield = 0; s.fx.ghost = 1;
-  if (s === player) toast('PERISAI PECAH', 'Anda selamat dari satu tabrakan');
-}
-
 function toast(title, sub){
   const el = $('toast');
   $('toast-t').textContent = title; $('toast-s').textContent = sub;
   el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
-}
-
-function kill(s){
-  s.dead = true;
-  const step = 3, value = s.mass * .7 / Math.max(1, Math.ceil(s.pts.length / step));
-  for (let i = 0; i < s.pts.length; i += step) {
-    const p = s.pts[i];
-    food.push({x: p.x + rnd(-8, 8), y: p.y + rnd(-8, 8), v: value, h: s.hue});
-  }
-  if (s === player) gameOver();
-}
-
-function update(dt){
-  for (const s of snakes) {
-    if (s.dead) continue;
-    for (const k in s.fx) if (s.fx[k] > 0) s.fx[k] -= dt;
-    // efek Hantu nggak boleh habis pas lagi di dalem badan orang
-    if (s.fx.ghost <= 0 && s.fx.ghost > -dt * 1.5) { s.fx.ghost = 1; const stuck = touching(s); s.fx.ghost = stuck ? .15 : -1; }
-    if (s.roll > 0 && (s.roll -= dt) <= 0) { s.roll = 0; s.item = s.next; s.hold = rnd(.5, 3); if (s === player) toast(POWERS[s.item].label.toUpperCase(), ''); }
-    else if (s.item) s.hold -= dt;
-    if (s.isBot) { s.think -= dt; if (s.think <= 0) botThink(s); }
-    else { s.target = aim; s.boost = boostKey || boostMouse || boostBtn; }
-
-    const diff = Math.atan2(Math.sin(s.target - s.a), Math.cos(s.target - s.a));
-    const turn = turnRate(s) * dt;
-    s.a += Math.max(-turn, Math.min(turn, diff));
-
-    const frozen = s.fx.frozen > 0;
-    const turbo = !frozen && s.fx.turbo > 0;
-    const fast = !frozen && !turbo && s.boost && s.mass > 30;
-    const v = (frozen ? SPEED * .45 : turbo || fast ? BOOST : SPEED) * dt;
-    s.x += Math.cos(s.a) * v; s.y += Math.sin(s.a) * v;
-
-    s.walked += v;
-    while (s.walked >= GAP) {
-      s.walked -= GAP;
-      s.pts.unshift({x: s.x - Math.cos(s.a) * s.walked, y: s.y - Math.sin(s.a) * s.walked});
-    }
-    const max = Math.floor(s.mass / 2);
-    while (s.pts.length > max) s.pts.pop();
-
-    if (fast) {
-      s.mass -= 14 * dt; s.drop += dt;
-      if (s.drop > .12 && s.pts.length) { s.drop = 0; const t = s.pts[s.pts.length - 1]; food.push({x: t.x, y: t.y, v: 1.2, h: s.hue}); }
-    }
-
-    if (s.fx.magnet > 0) {
-      for (const f of food) {
-        const dx = s.x - f.x, dy = s.y - f.y, d = Math.hypot(dx, dy);
-        if (d > 1 && d < radius(s) + 170) { const m = Math.min(d, 420 * dt); f.x += dx / d * m; f.y += dy / d * m; }
-      }
-    }
-
-    if (!s.item && !s.roll) {
-      const i = apples.findIndex(a => Math.hypot(a.x - s.x, a.y - s.y) < radius(s) + 18);
-      if (i >= 0) { apples.splice(i, 1); s.next = rollPower(s); s.roll = 1.2; }
-    }
-
-    const reach = radius(s) + 12;
-    for (let i = food.length - 1; i >= 0; i--) {
-      const f = food[i], dx = f.x - s.x, dy = f.y - s.y;
-      if (Math.abs(dx) < reach && Math.abs(dy) < reach && dx * dx + dy * dy < reach * reach) {
-        s.mass += f.v;
-        food[i] = food[food.length - 1]; food.pop();
-      }
-    }
-  }
-
-  // tabrakan
-  const dying = [];
-  for (const s of snakes) {
-    if (s.dead) continue;
-    const r = radius(s);
-    if (Math.hypot(s.x, s.y) > WORLD - r) { s.cause = 'Menabrak batas arena'; dying.push(s); continue; }
-    if (s.fx.ghost > 0) continue;
-    const hit = touching(s);
-    if (hit) {
-      if (s.fx.shield > 0) breakShield(s);
-      else { s.cause = `Menabrak tubuh ${hit.name}`; dying.push(s); }
-      continue;
-    }
-    const i = bombs.findIndex(b => b.owner !== s && b.age > .5 && Math.hypot(b.x - s.x, b.y - s.y) < r + 12);
-    if (i >= 0) {
-      const bomb = bombs.splice(i, 1)[0];
-      if (s.fx.shield > 0) breakShield(s);
-      else { explode(s, bomb); if (s === player) toast('TERKENA TNT', 'Sebagian tubuh Anda terpotong'); }
-    }
-  }
-  dying.forEach(kill);
-  bombs.forEach(b => b.age += dt); bombs = bombs.filter(b => b.age < 25);
-  booms.forEach(b => b.t += dt); booms = booms.filter(b => b.t < .5);
-  if (apples.length < APPLES && Math.random() < dt * 3) apples.push(newApple());
-
-  snakes = snakes.filter(s => !s.dead || s === player);
-  if (snakes.filter(s => s.isBot).length < BOTS) spawnBot();   // satu per frame
-  while (food.length < FOOD) food.push(newFood());
 }
 
 // ubin rumput 512px yang nyambung di semua sisi
@@ -537,10 +289,13 @@ function pointLeader(){
 }
 
 function draw(){
-  leader = snakes.reduce((top, s) => !s.dead && (!top || s.mass > top.mass) ? s : top, null);
+  const by = gameMode === 'zona' ? 'score' : 'mass';
+  leader = gameMode === 'tim' ? null : snakes.reduce((top, s) => !s.dead && (!top || s[by] > top[by]) ? s : top, null);
   if (!player.dead) {
     const z = Math.max(.55, 1.05 - radius(player) * .018) * Math.max(.7, Math.min(1, Math.min(W, H) / 700));
     cam.x = player.x; cam.y = player.y; cam.z += (z - cam.z) * .05;
+  } else if (playing && gameMode !== 'klasik' && leader) {
+    cam.x += (leader.x - cam.x) * .08; cam.y += (leader.y - cam.y) * .08;
   }
   const z = cam.z;
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
@@ -552,6 +307,13 @@ function draw(){
 
   const hw = W / 2 / z + 40, hh = H / 2 / z + 40;
   const seen = (x, y) => Math.abs(x - cam.x) < hw && Math.abs(y - cam.y) < hh;
+
+  if (zone < WORLD) {
+    ctx.fillStyle = 'rgba(190,40,40,.32)';
+    ctx.beginPath(); ctx.arc(0, 0, WORLD, 0, Math.PI * 2); ctx.arc(0, 0, zone, 0, Math.PI * 2, true); ctx.fill();
+    ctx.strokeStyle = '#ff5348'; ctx.lineWidth = 8;
+    ctx.beginPath(); ctx.arc(0, 0, zone, 0, Math.PI * 2); ctx.stroke();
+  }
 
   for (const f of food) {
     if (!seen(f.x, f.y)) continue;
@@ -629,7 +391,7 @@ function draw(){
   for (const s of snakes) {
     if (s.dead || !seen(s.x, s.y)) continue;
     const y = s.y - radius(s) - 20 / z, w = ctx.measureText(s.name).width + 18 / z, h = 25 / z;
-    ctx.fillStyle = 'rgba(10,22,16,.18)';
+    ctx.fillStyle = gameMode === 'tim' ? TEAMS[s.team].color : 'rgba(10,22,16,.18)';
     ctx.beginPath();
     if (ctx.roundRect) ctx.roundRect(s.x - w / 2, y - h / 2, w, h, h / 2); else ctx.rect(s.x - w / 2, y - h / 2, w, h);
     ctx.fill();
@@ -661,55 +423,125 @@ function slot(now){
   el.innerHTML = key ? `${art(ICONS[key], 50)}<span class="lbl">${POWERS[key].label}</span>` : `<i class="kosong"></i><span class="lbl">Kosong</span>`;
 }
 
-const me0 = rank => { const i = rank.indexOf(player); return i < 0 ? '-' : i + 1; };
+const HEART = '<svg width="17" height="17" viewBox="0 0 24 24" fill="#ff5a5f"><path d="M12 21C5 16 2 12.500 2 8.500A5.200 5.200 0 0 1 12 6a5.200 5.200 0 0 1 10 2.500C22 12.500 19 16 12 21z"/></svg>';
+const clock = sec => [Math.floor(sec / 60), sec % 60].map(n => String(n).padStart(2, '0')).join(':');
+const teamDot = t => `<i class="dot" style="background:${TEAMS[t].color}"></i>`;
+const crownSvg = n => `<svg width="${n}" height="${n}" viewBox="0 0 24 24">${CROWN}</svg>`;
 
 let hudT = 0;
 function hud(){
   $('fx').innerHTML = player.dead ? '' : KEYS.filter(k => player.fx[k] > 0 && POWERS[k].dur)
     .map(k => `<div class="pill">${art(ICONS[k], 24)}${POWERS[k].label} ${Math.ceil(player.fx[k])} dtk</div>`).join('');
-  $('len').textContent = Math.floor(player.mass);
-  const rank = snakes.filter(s => !s.dead).sort((a, b) => b.mass - a.mass);
-  $('pos').textContent = me0(rank);
+
+  const value = s => Math.floor(gameMode === 'zona' || gameMode === 'mahkota' ? s.score : s.mass);
+  const rank = snakes.filter(s => !s.dead || gameMode === 'zona' || gameMode === 'mahkota').sort((a, b) => value(b) - value(a));
+  const mine = rank.indexOf(player);
+
+  // dua angka kiri atas, beda tiap mode
+  let first = ['Panjang', Math.floor(player.mass)], second = ['Peringkat', mine < 0 ? '-' : mine + 1];
+  if (gameMode === 'zona') { first = ['Poin', Math.floor(player.score)]; second = ['Nyawa', `<span class="hearts">${HEART.repeat(Math.max(0, player.lives)) || '-'}</span>`]; }
+  if (gameMode === 'mahkota') { first = ['Mahkota', `${Math.floor(player.score)} dtk`]; second = ['Panjang', Math.floor(player.mass)]; }
+  if (gameMode === 'tim') {
+    const sum = t => Math.floor(snakes.reduce((n, s) => n + (s.team === t && !s.dead ? s.mass : 0), 0));
+    [first, second] = [0, 1].map(t => [TEAMS[t].name + (player.team === t ? ' (Anda)' : ''), teamDot(t) + sum(t)]);
+  }
+  $('l1').textContent = first[0]; $('len').innerHTML = first[1];
+  $('l2').textContent = second[0]; $('pos').innerHTML = second[1];
+
   const top = rank.slice(0, 5);
-  const me = rank.indexOf(player);
-  if (me >= 5) top.push(player);
-  $('board').innerHTML = '<span class="lbl">Papan Peringkat</span>' + top.map(s =>
-    `<div class="${s === player ? 'me' : ''}"><span class="rank">${s === rank[0] ? `<svg width="15" height="15" viewBox="0 0 24 24">${CROWN}</svg>` : rank.indexOf(s) + 1}</span><span>${esc(s.name)}</span><span>${Math.floor(s.mass)}</span></div>`).join('');
+  if (mine >= 5) top.push(player);
+  $('board').innerHTML = `<span class="lbl">${gameMode === 'klasik' ? 'Papan Peringkat' : 'Sisa ' + clock(timeLeft)}</span>` + top.map(s =>
+    `<div class="${s === player ? 'me' : ''}"><span class="rank">${s === rank[0] && gameMode !== 'tim' ? crownSvg(15) : rank.indexOf(s) + 1}</span><span>${gameMode === 'tim' ? teamDot(s.team) : ''}${esc(s.name)}</span><span>${value(s)}</span></div>`).join('');
 
   const c = 100, k = 96 / WORLD;
   mctx.clearRect(0, 0, 200, 200);
   mctx.fillStyle = 'rgba(10,22,16,.3)';
   mctx.beginPath(); mctx.arc(c, c, 96, 0, Math.PI * 2); mctx.fill();
+  if (zone < WORLD) { mctx.strokeStyle = '#ff5348'; mctx.lineWidth = 6; mctx.beginPath(); mctx.arc(c, c, zone * k, 0, Math.PI * 2); mctx.stroke(); }
   mctx.fillStyle = '#ff5348';
   for (const a of apples) { mctx.beginPath(); mctx.arc(c + a.x * k, c + a.y * k, 3, 0, Math.PI * 2); mctx.fill(); }
   for (const s of rank) {
-    mctx.fillStyle = s === player ? '#ffe27a' : 'rgba(255,255,255,.45)';
+    if (s.dead) continue;
+    mctx.fillStyle = s === player ? '#ffe27a' : gameMode === 'tim' ? TEAMS[s.team].color : 'rgba(255,255,255,.45)';
     mctx.beginPath(); mctx.arc(c + s.x * k, c + s.y * k, s === player ? 7 : 4, 0, Math.PI * 2); mctx.fill();
   }
-  if (rank[0]) drawCrown(mctx, c + rank[0].x * k, c + rank[0].y * k - 8, 24);
+  if (leader) drawCrown(mctx, c + leader.x * k, c + leader.y * k - 8, 24);
 }
 
-function gameOver(){
-  const score = Math.floor(player.mass);
-  const rank = 1 + snakes.filter(o => !o.dead && o.mass > score).length;
-  showOver(player.cause, score, rank, Math.floor((performance.now() - startedAt) / 1000));
-}
 function showOver(cause, score, rank, sec){
   playing = false;
   best = Math.max(best, score);
   try { localStorage.setItem('ular-best', best); } catch (e) {}
   boostKey = boostMouse = boostBtn = false;
   setTimeout(() => {
-    $('card').classList.add('over');
+    card('over');
     $('title').textContent = 'Anda Tersingkir';
     $('desc').textContent = cause || '';
     $('o-len').textContent = score;
     $('o-best').textContent = best;
     $('o-rank').textContent = rank;
-    $('o-time').textContent = [Math.floor(sec / 60), sec % 60].map(n => String(n).padStart(2, '0')).join(':');
+    $('o-time').textContent = clock(sec);
     $('playText').textContent = 'MAIN LAGI';
+    $('home').textContent = 'Menu Utama';
     $('menu').style.display = 'flex';
   }, 600);
+}
+
+// hasil ronde (Zona Maut, Raja Mahkota, Tim)
+let lastResult = null;
+function showResult(r, myId){
+  playing = false; lastResult = r;
+  boostKey = boostMouse = boostBtn = false;
+  const i = r.rows.findIndex(x => x.id === myId), mine = r.rows[i];
+  let title, desc;
+  if (r.mode === 'tim') {
+    const [red, blue] = r.teams, win = red === blue ? -1 : red > blue ? 0 : 1;
+    title = win < 0 ? 'Seri' : mine && mine.team === win ? 'Tim Anda Menang' : `Tim ${TEAMS[win].name} Menang`;
+    desc = `Merah ${red} \u2022 Biru ${blue}`;
+  } else {
+    title = i === 0 ? 'Anda Juara' : `${r.rows[0].name} Juara`;
+    desc = i < 0 ? '' : `Anda di peringkat ${i + 1}`;
+  }
+  const unit = r.mode === 'mahkota' ? ' dtk' : '';
+  const rows = r.rows.slice(0, 5);
+  if (i >= 5) rows.push(mine);
+  $('result').innerHTML = rows.map(x => `<div class="${x.id === myId ? 'me' : ''}"><span>${x === r.rows[0] && r.mode !== 'tim' ? crownSvg(18) : r.rows.indexOf(x) + 1}</span><span>${r.mode === 'tim' ? teamDot(x.team) : ''}${esc(x.name)}</span><span>${x.score}${unit}</span></div>`).join('');
+  card('over result');
+  $('title').textContent = title;
+  $('desc').textContent = desc;
+  $('playText').textContent = online || net ? 'RUANG TUNGGU' : 'MAIN LAGI';
+  $('home').textContent = 'Menu Utama';
+  $('play').disabled = false;
+  $('menu').style.display = 'flex';
+}
+function card(state){
+  $('card').classList.remove('over', 'result', 'lobby');
+  if (state) $('card').classList.add(...state.split(' '));
+}
+function hideMenu(){ card(''); $('menu').style.display = 'none'; }
+
+// salin keadaan arena di HP ke variabel yang digambar
+function sync(){
+  ({snakes, food, apples, bombs, booms, zone} = local);
+  timeLeft = Math.ceil(local.left);
+}
+// arena latar di belakang menu
+function background(){
+  local = new Game('klasik'); gameMode = 'klasik'; player = nobody(); playing = false;
+  sync();
+}
+function stepLocal(dt){
+  if (playing) local.input(player.id, aim, boostKey || boostMouse || boostBtn);
+  const was = player.dead;
+  local.step(dt);
+  sync();
+  if (!playing) return;
+  if (was && !player.dead) aim = player.a;    // muncul lagi: arah ikut badan baru
+  for (const e of local.drain()) if (e.to === player.id) {
+    if (e.msg.t === 'toast') toast(e.msg.title, e.msg.sub);
+    if (e.msg.t === 'dead') showOver(e.msg.cause, e.msg.len, e.msg.rank, e.msg.sec);
+  }
+  if (local.over) showResult(local.over, player.id);
 }
 
 let last = performance.now(), acc = 0;
@@ -717,7 +549,7 @@ function loop(now){
   const dt = Math.min(.1, (now - last) / 1000); last = now;
   // arena tetap jalan di belakang menu
   if (online) { netStep(dt, now); acc = 0; }
-  else for (acc += dt; acc >= 1 / 60; acc -= 1 / 60) update(1 / 60);
+  else for (acc += dt; acc >= 1 / 60; acc -= 1 / 60) stepLocal(1 / 60);
   draw();
   slot(now);
   pointLeader();
@@ -761,20 +593,45 @@ btn.addEventListener('touchstart', setBtn(true), {passive: false});
 btn.addEventListener('touchend', setBtn(false));
 btn.addEventListener('touchcancel', setBtn(false));
 
-let startedAt = 0;
 // nama disimpan di browser, keisi otomatis pas buka lagi
 const nameInput = $('name');
 try { nameInput.value = localStorage.getItem('ular-name') || ''; } catch (e) {}
 function start(){
+  // tombol yang sama dipakai di ruang tunggu dan layar hasil
+  if ($('card').classList.contains('lobby')) return send({t: 'start'});
+  if (net && $('card').classList.contains('result')) return showLobby(net.lobby);
   const name = nameInput.value.trim();
-  if (!name) { nameInput.classList.add('salah'); nameInput.focus(); return; }
+  if (!name) { card(''); nameInput.classList.add('salah'); nameInput.focus(); return; }
   try { localStorage.setItem('ular-name', name); } catch (e) {}
   nameInput.blur(); codeInput.blur(); $('play').blur();
   $('err').textContent = '';
   if (mode === 'online') return joinRoom(name);
-  startedAt = performance.now();
-  reset(); player.name = name; playing = true; $('menu').style.display = 'none';
+  local = new Game(soloMode); gameMode = soloMode;
+  player = local.addPlayer(name); aim = player.a; playing = true;
+  cam = {x: player.x, y: player.y, z: cam.z};
+  sync(); hideMenu();
 }
+
+// ---- pilihan mode ----
+const TAGS = {
+  klasik: 'Santap, tumbuh, rebut mahkota.',
+  zona: 'Tiga nyawa, arena terus menyempit.',
+  mahkota: 'Kuasai mahkota selama 60 detik.',
+  tim: 'Merah lawan Biru, adu total panjang.'
+};
+let soloMode = 'klasik';
+try { const m = localStorage.getItem('ular-mode'); if (MODES[m]) soloMode = m; } catch (e) {}
+function paintModes(value, locked){
+  $('modes').innerHTML = Object.entries(MODES).map(([k, m]) => `<button type="button" data-m="${k}" class="${k === value ? 'on' : ''}"${locked ? ' disabled' : ''}>${m.label}</button>`).join('');
+  $('tag').textContent = TAGS[value];
+}
+$('modes').addEventListener('click', e => {
+  const m = e.target.dataset.m;
+  if (!m) return;
+  if ($('card').classList.contains('lobby')) return send({t: 'mode', mode: m});
+  soloMode = m; paintModes(m);
+  try { localStorage.setItem('ular-mode', m); } catch (err) {}
+});
 
 // ---- main bareng ----
 // server jadi wasit; HP cuma kirim arah dan menggambar hasilnya
@@ -804,7 +661,7 @@ function busy(v){
   else if (!$('card').classList.contains('over')) playLabel();
 }
 const send = msg => { if (net && net.ws.readyState === 1) net.ws.send(JSON.stringify(msg)); };
-function usePower(){ if (online) send({t: 'use'}); else useItem(player); }
+function usePower(){ if (online) send({t: 'use'}); else local.useItem(player); }
 
 function joinRoom(name){
   // sudah di room (main lagi): cukup masuk ulang
@@ -838,24 +695,60 @@ function leaveRoom(){
 }
 // kembali ke menu awal, arena lawan komputer jadi latarnya lagi
 function toMenu(message){
-  const wasOnline = !!net;
   leaveRoom();
+  background();
+  card('');
   busy(false);
-  if (wasOnline || $('card').classList.contains('over')) { reset(); player.dead = true; playing = false; }
-  $('card').classList.remove('over');
   $('title').textContent = 'Arena Ular';
+  paintModes(soloMode);
   setMode(mode);
   $('err').textContent = message || '';
   $('menu').style.display = 'flex';
 }
-$('home').addEventListener('click', () => toMenu());
+$('home').addEventListener('click', () => {
+  // pembuat room yang mau ganti mode Klasik: semua balik ke ruang tunggu
+  if ($('home').dataset.lobby) { delete $('home').dataset.lobby; return send({t: 'end'}); }
+  toMenu();
+});
+
+function showLobby(m){
+  if (!m) return;
+  const host = m.you === 0;
+  if (online) background();
+  online = false; playing = false; busy(false);
+  net.lobby = m; lastResult = null;
+  card('lobby');
+  $('title').textContent = 'Ruang Tunggu';
+  $('lobby-code').textContent = net.code;
+  $('players').innerHTML = m.players.map((n, i) => `<span class="${i === m.you ? 'me' : ''}">${i === 0 ? crownSvg(14) : ''}${esc(n)}</span>`).join('');
+  paintModes(m.mode, !host || m.running);
+  $('playText').textContent = m.running ? 'RONDE BERLANGSUNG' : host ? 'MULAI' : 'MENUNGGU PEMBUAT ROOM';
+  $('play').disabled = !host || m.running;
+  $('home').textContent = 'Keluar';
+  delete $('home').dataset.lobby;
+  $('room').style.display = 'none';
+  $('menu').style.display = 'flex';
+}
 
 function receive(m){
   if (m.t === 'full') return toMenu('Room sudah penuh (maksimal 8 pemain)');
   if (m.t === 'toast') return toast(m.title, m.sub);
-  if (m.t === 'dead') { player.dead = true; return showOver(m.cause, m.len, m.rank, m.sec); }
+  if (m.t === 'lobby') {
+    net.lobby = m; net.id = null;
+    // hasil ronde dibiarkan tampil sampai pemainnya sendiri menutup
+    if ($('card').classList.contains('result') && !m.running) return;
+    return showLobby(m);
+  }
+  if (m.t === 'over') { online = false; background(); $('room').style.display = 'none'; return showResult(m, m.you); }
+  if (m.t === 'dead') {
+    player.dead = true;
+    showOver(m.cause, m.len, m.rank, m.sec);
+    if (net.lobby && net.lobby.you === 0) setTimeout(() => { $('home').textContent = 'Ganti Mode'; $('home').dataset.lobby = 1; }, 650);
+    return;
+  }
   if (m.t === 'welcome') {
     net.id = m.id; net.byId = new Map(); net.food = new Map(m.food.map(foodOf));
+    gameMode = m.mode;
     m.bodies.forEach(addBody);
     applyState(m);
     food = [...net.food.values()];
@@ -863,15 +756,15 @@ function receive(m){
     aim = player.a;
     online = true; playing = true; busy(false);
     cam = {x: player.x, y: player.y, z: cam.z};
-    $('menu').style.display = 'none';
+    delete $('home').dataset.lobby;
+    hideMenu();
     $('room-code').textContent = net.code; $('room').style.display = 'flex';
   } else if (m.t === 's' && online) {
     for (const f of m.add) net.food.set(...foodOf(f));
     for (const [id, x, y] of m.move) { const f = net.food.get(id); if (f) { f.x = x; f.y = y; } }
     for (const id of m.gone) net.food.delete(id);
     food = [...net.food.values()];
-    // cuma ular yang belum dikenal; kalau ditimpa, objek pemain jadi beda dan hilang dari layar
-    for (const b of m.bodies) if (!net.byId.has(b.id)) addBody(b);
+    m.bodies.forEach(addBody);
     applyState(m);
   }
 }
@@ -879,29 +772,35 @@ const foodOf = ([id, x, y, v, h]) => [id, {x, y, v, h}];
 function addBody(b){
   const pts = [];
   for (let i = 0; i < b.pts.length; i += 2) pts.push({x: b.pts[i], y: b.pts[i + 1]});
-  net.byId.set(b.id, {id: b.id, name: b.name, hue: b.hue, isBot: b.bot, pts, x: null, y: 0, a: 0, dead: false, item: null, roll: 0, fx: {turbo: 0, ghost: 0, magnet: 0, shield: 0, frozen: 0}});
+  // ular yang sudah dikenal (muncul lagi) diperbarui di tempat, biar objek pemain tetap sama
+  const old = net.byId.get(b.id);
+  if (old) return Object.assign(old, {pts, x: null});
+  net.byId.set(b.id, {id: b.id, name: b.name, hue: b.hue, team: b.team, isBot: b.bot, pts, x: null, y: 0, a: 0, dead: false, item: null, roll: 0, score: 0, lives: 0, fx: {turbo: 0, ghost: 0, magnet: 0, shield: 0, frozen: 0}});
 }
 function applyState(m){
   const now = performance.now(), here = new Set();
-  for (const [id, x, y, a, mass, boost, turbo, ghost, magnet, shield, frozen, item, rolling] of m.s) {
+  for (const [id, x, y, a, mass, boost, turbo, ghost, magnet, shield, frozen, item, rolling, score, lives, dead] of m.s) {
     const s = net.byId.get(id);
     if (!s) continue;
     here.add(id);
-    Object.assign(s, {sx: x, sy: y, sa: a, mass, boost: !!boost, item, roll: rolling ? 1 : 0, at: now});
+    const revived = s.dead && !dead;
+    Object.assign(s, {sx: x, sy: y, sa: a, mass, boost: !!boost, item, roll: rolling ? 1 : 0, score, lives, dead: !!dead, at: now});
     s.fx = {turbo, ghost, magnet, shield, frozen};
-    if (s.x === null) { s.x = x; s.y = y; s.a = a; }
+    if (s.x === null || revived) { s.x = x; s.y = y; s.a = a; if (s.id === net.id) aim = a; }
   }
-  for (const id of net.byId.keys()) if (!here.has(id)) net.byId.delete(id);
-  snakes = [...net.byId.values()];
+  for (const id of net.byId.keys()) if (!here.has(id) && id !== net.id) net.byId.delete(id);
+  snakes = [...net.byId.values()].filter(s => here.has(s.id));
   apples = m.apples.map(([x, y, t]) => ({x, y, t}));
   bombs = m.bombs.map(([x, y]) => ({x, y}));
   booms = m.booms.map(([x, y, t, ice]) => ({x, y, t, ice}));
+  zone = m.zone; timeLeft = m.left;
 }
 
 const angle = (to, from) => Math.atan2(Math.sin(to - from), Math.cos(to - from));
 // di antara kiriman server, ular digerakkan sendiri supaya mulus
 function netStep(dt, now){
   for (const s of snakes) {
+    if (s.dead) continue;
     const v = s.fx.frozen > 0 ? SPEED * .45 : s.fx.turbo > 0 || (s.boost && s.mass > 30) ? BOOST : SPEED;
     if (s === player && !player.dead) {
       // ular sendiri langsung belok tanpa nunggu server
@@ -934,13 +833,15 @@ function netStep(dt, now){
   }
 }
 
-$('room').addEventListener('click', async () => {
+async function share(){
   const url = `${location.origin}${location.pathname}?room=${net.code}`;
   try {
     if (navigator.share) await navigator.share({title: 'Arena Ular', text: `Kode room: ${net.code}`, url});
     else { await navigator.clipboard.writeText(url); toast('TAUTAN DISALIN', ''); }
   } catch (e) {}
-});
+}
+$('room').addEventListener('click', share);
+$('share').addEventListener('click', share);
 // aplikasi ditinggal lama: putuskan, biar jatah server nggak kepakai
 let away = 0;
 document.addEventListener('visibilitychange', () => {
@@ -956,8 +857,8 @@ $('play').addEventListener('click', start);
 nameInput.addEventListener('input', () => nameInput.classList.remove('salah'));
 nameInput.addEventListener('keydown', e => { if (e.key === 'Enter') start(); });
 
-reset();
-player.dead = true;   // belum main: arena cuma jadi latar menu
+background();
+paintModes(soloMode);
 requestAnimationFrame(loop);
 </script>
 </body>

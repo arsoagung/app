@@ -1,5 +1,5 @@
-// Pintu masuk server: tiap kode room = satu Durable Object (wasitnya).
-import { Game, MAX_PLAYERS } from './game.js';
+// Pintu masuk server: tiap kode room = satu Durable Object (ruang tunggu sekaligus wasit).
+import { Game, MODES, MAX_PLAYERS } from '../../arena-ular/game.js';
 
 const TICK = 1000 / 30;      // wasit ngitung 30x per detik
 const SEND_EVERY = 2;        // kirim keadaan arena 15x per detik
@@ -20,8 +20,9 @@ export default {
 
 export class Room {
   constructor() {
-    this.game = null;
-    this.sockets = new Map();   // socket -> {id, count, since}
+    this.sockets = new Map();   // socket -> {name, id, count, since}; urutan masuk = urutan jadi pembuat room
+    this.mode = 'klasik';
+    this.game = null;           // null = lagi di ruang tunggu
     this.timer = null;
     this.frame = 0;
   }
@@ -29,12 +30,15 @@ export class Room {
   async fetch() {
     const [client, server] = Object.values(new WebSocketPair());
     server.accept();
-    this.sockets.set(server, { id: null, count: 0, since: Date.now() });
+    this.sockets.set(server, { name: null, id: null, count: 0, since: Date.now() });
     server.addEventListener('message', e => this.message(server, e.data));
     server.addEventListener('close', () => this.leave(server));
     server.addEventListener('error', () => this.leave(server));
     return new Response(null, { status: 101, webSocket: client });
   }
+
+  members() { return [...this.sockets].filter(([, c]) => c.name !== null); }
+  isHost(ws) { return this.members()[0]?.[0] === ws; }
 
   message(ws, data) {
     const c = this.sockets.get(ws);
@@ -48,12 +52,22 @@ export class Room {
     if (!msg) return;
 
     if (msg.t === 'join') {
-      this.start();
-      const me = c.id && this.game.get(c.id);
-      if (me && !me.dead) return;
-      if (!me && this.game.humans().length >= MAX_PLAYERS) return this.send(ws, { t: 'full' });
-      c.id = this.game.addPlayer(msg.name).id;
-      this.send(ws, this.game.welcome(c.id));
+      if (c.name === null) {
+        if (this.members().length >= MAX_PLAYERS) return this.send(ws, { t: 'full' });
+        c.name = String(msg.name || '').replace(/[\u0000-\u001f]/g, '').trim().slice(0, 12) || 'Pemain';
+      }
+      // Klasik yang lagi jalan boleh langsung nimbrung; mode ronde nunggu ronde berikutnya
+      if (this.game && !this.game.rounds) return this.enter(ws, c);
+      this.lobby();
+    } else if (c.name === null) {
+      return;
+    } else if (msg.t === 'mode') {
+      if (!this.game && this.isHost(ws) && Object.hasOwn(MODES, msg.mode)) { this.mode = msg.mode; this.lobby(); }
+    } else if (msg.t === 'start') {
+      if (!this.game && this.isHost(ws)) this.start();
+    } else if (msg.t === 'end') {
+      // pembuat room balikin semua ke ruang tunggu (buat ganti mode)
+      if (this.game && this.isHost(ws)) this.stop();
     } else if (!this.game || !c.id) {
       return;
     } else if (msg.t === 'in') {
@@ -67,20 +81,49 @@ export class Room {
     try { ws.send(JSON.stringify(obj)); } catch { this.leave(ws); }
   }
 
+  lobby() {
+    const list = this.members(), players = list.map(([, c]) => c.name);
+    list.forEach(([ws, c], i) => {
+      if (!c.id) this.send(ws, { t: 'lobby', mode: this.mode, players, you: i, running: !!this.game });
+    });
+  }
+
+  enter(ws, c) {
+    const me = c.id && this.game.get(c.id);
+    if (me && !me.dead) return;
+    c.id = this.game.addPlayer(c.name).id;
+    this.send(ws, this.game.welcome(c.id));
+  }
+
   start() {
-    if (this.timer) return;
-    this.game = new Game();
+    this.game = new Game(this.mode);
     this.frame = 0;
+    const list = this.members();
+    const ids = list.map(([, c]) => c.id = this.game.addPlayer(c.name).id);
+    list.forEach(([ws], i) => this.send(ws, this.game.welcome(ids[i])));
     this.timer = setInterval(() => this.tick(), TICK);
   }
 
+  stop() {
+    clearInterval(this.timer);
+    this.timer = null;
+    this.game = null;
+    for (const c of this.sockets.values()) c.id = null;
+    this.lobby();
+  }
+
   tick() {
-    this.game.step(TICK / 1000);
-    for (const ev of this.game.drain()) {
+    const game = this.game;
+    game.step(TICK / 1000);
+    for (const ev of game.drain()) {
       for (const [ws, c] of this.sockets) if (c.id === ev.to) this.send(ws, ev.msg);
     }
+    if (game.over) {
+      for (const [ws, c] of this.sockets) if (c.id) this.send(ws, { t: 'over', you: c.id, ...game.over });
+      return this.stop();
+    }
     if (++this.frame % SEND_EVERY) return;
-    const snap = JSON.stringify(this.game.snapshot());
+    const snap = JSON.stringify(game.snapshot());
     for (const [ws, c] of this.sockets) {
       if (!c.id) continue;
       try { ws.send(snap); } catch { this.leave(ws); }
@@ -92,11 +135,8 @@ export class Room {
     if (!c) return;
     this.sockets.delete(ws);
     if (this.game && c.id) this.game.removePlayer(c.id);
-    // room kosong: matiin, biar nggak makan jatah
-    if (![...this.sockets.values()].some(x => x.id)) {
-      clearInterval(this.timer);
-      this.timer = null;
-      this.game = null;
-    }
+    // nggak ada lagi yang main: matiin, biar nggak makan jatah
+    if (this.game && !this.members().some(([, x]) => x.id)) return this.stop();
+    if (c.name !== null) this.lobby();
   }
 }

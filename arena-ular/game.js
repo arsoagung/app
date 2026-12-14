@@ -1,16 +1,21 @@
-// Aturan main Arena Ular versi server. Angka dan logikanya sama dengan arena-ular/index.html,
-// bedanya: pemain bisa lebih dari satu dan nggak ada urusan gambar.
+// Aturan main Arena Ular. Satu file dipakai dua tempat: Main Sendiri (di HP) dan server Main Bareng.
 export const MAX_PLAYERS = 8;
-const SNAKES = 15;          // total ular di arena, slot kosong diisi bot
-const WORLD = 2200;
+export const WORLD = 2200;
 const FOOD = 800;
 const APPLES = 14;
-const SPEED = 165;
-const BOOST = 310;
-const GAP = 5;
+export const SPEED = 165;
+export const BOOST = 310;
+export const GAP = 5;
 const START = 60;
+export const MODES = {
+  klasik:  {label: 'Klasik',       snakes: 15},
+  zona:    {label: 'Zona Maut',    snakes: 15, time: 180, lives: 3},
+  mahkota: {label: 'Raja Mahkota', snakes: 15, time: 180, goal: 60},
+  tim:     {label: 'Tim 4 vs 4',   snakes: 8,  time: 180}
+};
+export const TEAMS = [{name: 'Merah', hue: 8, color: '#e5483d'}, {name: 'Biru', hue: 214, color: '#2f7de1'}];
 const NAMES = ['Kenzo','Aluna','Arsya','Kayla','Rafa','Nayla','Zayn','Keisha','Abian','Alisha','Gavin','Shanum','Rayyan','Naura','Azka','Ziva','Athar','Kirana'];
-const POWERS = {
+export const POWERS = {
   turbo:  {label: 'Turbo',   dur: 4},
   ghost:  {label: 'Hantu',   dur: 4},
   magnet: {label: 'Magnet',  dur: 6},
@@ -18,26 +23,30 @@ const POWERS = {
   shield: {label: 'Perisai', dur: 10},
   ice:    {label: 'Beku',    dur: 0}
 };
-const KEYS = Object.keys(POWERS);
+export const KEYS = Object.keys(POWERS);
 const rnd = (a, b) => a + Math.random() * (b - a);
 const randomHue = () => (190 + rnd(0, 230)) % 360;
-const radius = s => Math.min(38, 6 + Math.sqrt(s.mass) * .6);
-const turnRate = s => Math.max(2.2, 4.6 - radius(s) * .08);
+export const radius = s => Math.min(38, 6 + Math.sqrt(s.mass) * .6);
+export const turnRate = s => Math.max(2.2, 4.6 - radius(s) * .08);
 const r1 = n => Math.round(n * 10) / 10;
 
 export class Game {
-  constructor() {
+  constructor(mode = 'klasik') {
+    this.mode = MODES[mode] ? mode : 'klasik';
+    this.cfg = MODES[this.mode];
+    this.rounds = this.mode !== 'klasik';
+    this.zone = WORLD; this.left = this.cfg.time || 0; this.over = null;
     this.snakes = []; this.bombs = []; this.booms = []; this.events = [];
     this.nextId = 1; this.foodId = 1; this.time = 0;
     this.fresh = [];                 // ular yang baru muncul, badannya perlu dikirim utuh
     this.food = Array.from({length: FOOD}, () => this.newFood());
     this.apples = Array.from({length: APPLES}, () => this.newApple());
     this.sent = new Map(this.food.map(f => [f.id, f.x + ',' + f.y]));
-    while (this.snakes.length < SNAKES) if (!this.spawnBot()) break;
+    while (this.snakes.length < this.cfg.snakes) if (!this.spawnBot()) break;
   }
 
   randomPoint(margin) {
-    const a = rnd(0, Math.PI * 2), r = Math.sqrt(Math.random()) * (WORLD - margin);
+    const a = rnd(0, Math.PI * 2), r = Math.sqrt(Math.random()) * Math.max(100, this.zone - margin);
     return {x: Math.cos(a) * r, y: Math.sin(a) * r};
   }
   newFood(x, y, v, h) {
@@ -49,14 +58,16 @@ export class Game {
   get(id) { return this.snakes.find(s => s.id === id); }
   humans() { return this.snakes.filter(s => !s.isBot && !s.dead); }
 
-  newSnake(name, isBot, mass) {
+  newSnake(name, isBot, mass, team) {
     let p = this.randomPoint(300);
     // jangan spawn nempel pemain
     for (let i = 0; i < 20 && this.humans().some(h => Math.hypot(p.x - h.x, p.y - h.y) < 600); i++) p = this.randomPoint(300);
     const a = rnd(0, Math.PI * 2);
     const s = {id: this.nextId++, name, isBot, x: p.x, y: p.y, a, target: a, mass, hue: randomHue(), pts: [], walked: 0,
                item: null, roll: 0, next: null, hold: 0, fx: {turbo: 0, ghost: 0, magnet: 0, shield: 0, frozen: 0},
-               boost: false, dead: false, think: 0, aggro: Math.random(), drop: 0, born: this.time};
+               boost: false, dead: false, think: 0, aggro: Math.random(), drop: 0, born: this.time,
+               score: 0, lives: this.cfg.lives || 0, wait: 0, team: null};
+    if (this.mode === 'tim') { s.team = team ?? this.weakTeam(); s.hue = TEAMS[s.team].hue; }
     for (let i = 0; i < mass / 2; i++) s.pts.push({x: p.x - Math.cos(a) * i * GAP, y: p.y - Math.sin(a) * i * GAP});
     return s;
   }
@@ -66,10 +77,16 @@ export class Game {
     const near = (pts, h, d) => pts.some(p => Math.hypot(p.x - h.x, p.y - h.y) < d);
     return this.snakes.every(o => o.dead || (!near(s.pts, o, 90) && !near(o.pts, s, 140)));
   }
-  place(name, isBot, mass, force) {
+  // tim yang anggotanya lebih sedikit
+  weakTeam(humansOnly) {
+    const n = [0, 1].map(t => this.snakes.filter(s => s.team === t && (!humansOnly || !s.isBot)).length);
+    return n[0] === n[1] ? (Math.random() < .5 ? 0 : 1) : n[0] < n[1] ? 0 : 1;
+  }
+  friends(a, b) { return this.mode === 'tim' && a.team === b.team; }
+  place(name, isBot, mass, force, team) {
     let s;
     for (let i = 0; i < 30; i++) {
-      s = this.newSnake(name, isBot, mass);
+      s = this.newSnake(name, isBot, mass, team);
       if (this.clearSpawn(s)) break;
       if (i === 29 && !force) return null;
     }
@@ -86,12 +103,13 @@ export class Game {
     let name = String(raw || '').replace(/[\u0000-\u001f]/g, '').trim().slice(0, 12) || 'Pemain';
     const old = this.snakes.filter(s => !s.dead).map(s => s.name);
     for (let i = 2; old.includes(name); i++) name = name.replace(/ \d+$/, '').slice(0, 10) + ' ' + i;
-    // kasih tempat: keluarkan satu bot (yang paling kecil)
-    if (this.snakes.length >= SNAKES) {
-      const bot = this.snakes.filter(s => s.isBot).sort((a, b) => a.mass - b.mass)[0];
+    // tim: pemain dibagi rata. Kasih tempat dengan mengeluarkan satu bot (yang paling kecil)
+    const team = this.mode === 'tim' ? this.weakTeam(true) : undefined;
+    if (this.snakes.length >= this.cfg.snakes) {
+      const bot = this.snakes.filter(s => s.isBot && (team === undefined || s.team === team)).sort((a, b) => a.mass - b.mass)[0];
       if (bot) this.snakes.splice(this.snakes.indexOf(bot), 1);
     }
-    return this.place(name, false, START, true);
+    return this.place(name, false, START, true, team);
   }
   removePlayer(id) {
     const s = this.get(id);
@@ -112,11 +130,13 @@ export class Game {
 
   // apakah titik (x,y) bahaya buat ular s
   blocked(s, x, y, pad){
-    if (Math.hypot(x, y) > WORLD - pad) return true;
+    // di luar zona tetap boleh jalan (buat balik ke dalam), batas kerasnya cuma tepi arena
+    const edge = Math.hypot(s.x, s.y) > this.zone - radius(s) - 20 ? WORLD : this.zone;
+    if (Math.hypot(x, y) > edge - pad) return true;
     if (s.fx.ghost > 0) return false;
-    if (this.bombs.some(b => b.owner !== s && Math.hypot(b.x - x, b.y - y) < pad + 14)) return true;
+    if (this.bombs.some(b => b.owner !== s && !this.friends(b.owner, s) && Math.hypot(b.x - x, b.y - y) < pad + 14)) return true;
     for (const o of this.snakes) {
-      if (o === s || o.dead || o.fx.ghost > 0) continue;
+      if (o === s || o.dead || o.fx.ghost > 0 || this.friends(o, s)) continue;
       const d = radius(o) + pad;
       for (let i = 0; i < o.pts.length; i += 2) {
         const p = o.pts[i];
@@ -148,13 +168,16 @@ export class Game {
       }
     }
     if (s.item && this.botWantsUse(s)) this.useItem(s);
-    // bot yang agresif nyoba motong jalan pemain terdekat
-    const near = this.humans().sort((p, q) => Math.hypot(p.x - s.x, p.y - s.y) - Math.hypot(q.x - s.x, q.y - s.y))[0];
-    if (s.aggro > .65 && near && s.mass > 80) {
+    // bot yang agresif nyoba motong jalan: pemain terdekat, atau si raja di mode Mahkota
+    const king = this.mode === 'mahkota' ? this.leader() : null;
+    const near = king && king !== s ? king : this.humans().filter(h => !this.friends(h, s)).sort((p, q) => Math.hypot(p.x - s.x, p.y - s.y) - Math.hypot(q.x - s.x, q.y - s.y))[0];
+    if (s.aggro > (king ? .4 : .65) && near && s.mass > (king ? 40 : 80)) {
       const tx = near.x + Math.cos(near.a) * 140, ty = near.y + Math.sin(near.a) * 140;
       const d = Math.hypot(tx - s.x, ty - s.y);
       if (d > 110 && d < 380) { want = Math.atan2(ty - s.y, tx - s.x); s.boost = true; }
     }
+    // keburu di luar zona: pulang dulu
+    if (Math.hypot(s.x, s.y) > this.zone - 140) want = Math.atan2(-s.y, -s.x);
     // cari arah aman paling dekat dengan yang dimau
     const r = radius(s);
     for (const off of [0, .5, -.5, 1, -1, 1.6, -1.6, 2.4, -2.4, Math.PI]) {
@@ -172,7 +195,7 @@ export class Game {
     if (key === 'ice') {
       this.booms.push({x: s.x, y: s.y, t: 0, ice: true});
       for (const o of this.snakes) {
-        if (o === s || o.dead || o.fx.shield > 0 || Math.hypot(o.x - s.x, o.y - s.y) > 420) continue;
+        if (o === s || o.dead || o.fx.shield > 0 || this.friends(o, s) || Math.hypot(o.x - s.x, o.y - s.y) > 420) continue;
         o.fx.frozen = 3;
         this.toast(o, 'MEMBEKU', `Terkena es dari ${s.name}`);
       }
@@ -203,7 +226,7 @@ export class Game {
   touching(s){
     const r = radius(s);
     return this.snakes.find(o => {
-      if (o === s || o.dead || o.fx.ghost > 0) return false;
+      if (o === s || o.dead || o.fx.ghost > 0 || this.friends(o, s)) return false;
       const d = r * .55 + radius(o) * .85;
       return o.pts.some(p => (p.x - s.x) ** 2 + (p.y - s.y) ** 2 < d * d);
     });
@@ -233,10 +256,66 @@ export class Game {
       const p = s.pts[i];
       this.food.push(this.newFood(p.x + rnd(-8, 8), p.y + rnd(-8, 8), value, s.hue));
     }
-    if (!left) this.tell(s, {t: 'dead', cause: s.cause || '', len: Math.floor(s.mass), rank, sec: Math.floor(this.time - s.born)});
+    if (left) return;
+    if (!this.rounds) return this.tell(s, {t: 'dead', cause: s.cause || '', len: Math.floor(s.mass), rank, sec: Math.floor(this.time - s.born)});
+    s.wait = 3;
+    if (this.mode === 'zona') s.lives--;
+    if (this.mode === 'zona' && s.lives <= 0) this.toast(s, 'NYAWA HABIS', s.cause || '');
+    else this.toast(s, 'TERSINGKIR', this.mode === 'zona' ? `Sisa nyawa ${s.lives}` : s.cause || '');
+  }
+
+  revive(s) {
+    let n;
+    for (let i = 0; i < 30; i++) { n = this.newSnake(s.name, s.isBot, s.isBot ? rnd(60, 110) : START, s.team); if (this.clearSpawn(n)) break; }
+    this.nextId--;
+    const {id, score, lives, born, team, hue, aggro} = s;
+    Object.assign(s, n, {id, score, lives, born, team, hue, aggro, input: n.a});
+    s.fx.ghost = 1.5;           // kebal sebentar setelah muncul
+    this.fresh.push(s);
+  }
+
+  // si nomor satu menurut aturan mode
+  leader() {
+    const by = this.mode === 'zona' ? s => s.score : s => s.mass;
+    return this.snakes.reduce((top, s) => !s.dead && (!top || by(s) > by(top)) ? s : top, null);
+  }
+
+  finish() {
+    if (this.mode === 'zona') {
+      const alive = this.snakes.filter(s => s.lives > 0);
+      alive.forEach(s => s.score += alive.length === 1 ? 200 : 100);
+    }
+    const value = s => Math.floor(this.mode === 'tim' ? (s.dead ? 0 : s.mass) : s.score);
+    const rows = this.snakes.map(s => ({id: s.id, name: s.name, team: s.team, score: value(s)})).sort((a, b) => b.score - a.score);
+    const teams = this.mode === 'tim' ? [0, 1].map(t => rows.filter(r => r.team === t).reduce((n, r) => n + r.score, 0)) : null;
+    this.over = {mode: this.mode, rows, teams};
+  }
+
+  // aturan khusus mode yang pakai ronde
+  round(dt) {
+    this.left = Math.max(0, this.left - dt);
+    if (this.mode === 'zona') {
+      const gone = this.cfg.time - this.left;
+      this.zone = WORLD - (WORLD - 500) * Math.max(0, Math.min(1, (gone - 20) / 150));
+      for (const s of this.snakes) {
+        if (s.dead || Math.hypot(s.x, s.y) <= this.zone) continue;
+        s.mass -= 25 * dt;
+        if (s.mass <= 15) { s.cause = 'Kehabisan tenaga di luar zona'; this.kill(s); }
+      }
+    }
+    if (this.mode === 'mahkota') { const k = this.leader(); if (k) k.score += dt; }
+    for (const s of this.snakes) {
+      if (s.dead && (this.mode !== 'zona' || s.lives > 0) && (s.wait -= dt) <= 0) this.revive(s);
+    }
+    const humans = this.snakes.filter(s => !s.isBot);
+    let done = this.left <= 0;
+    if (this.mode === 'zona') done ||= this.snakes.filter(s => s.lives > 0).length <= 1 || (humans.length > 0 && humans.every(s => s.lives <= 0));
+    if (this.mode === 'mahkota') done ||= this.snakes.some(s => s.score >= this.cfg.goal);
+    if (done) this.finish();
   }
 
   step(dt) {
+    if (this.over) return;
     this.time += dt;
     for (const s of this.snakes) {
       if (s.dead) continue;
@@ -288,6 +367,7 @@ export class Game {
         const f = this.food[i], dx = f.x - s.x, dy = f.y - s.y;
         if (Math.abs(dx) < reach && Math.abs(dy) < reach && dx * dx + dy * dy < reach * reach) {
           s.mass += f.v;
+          if (this.mode === 'zona') s.score += f.v;
           this.food[i] = this.food[this.food.length - 1]; this.food.pop();
         }
       }
@@ -303,36 +383,51 @@ export class Game {
       const hit = this.touching(s);
       if (hit) {
         if (s.fx.shield > 0) this.breakShield(s);
-        else { s.cause = `Menabrak tubuh ${hit.name}`; dying.push(s); }
+        else { s.cause = `Menabrak tubuh ${hit.name}`; s.by = hit; dying.push(s); }
         continue;
       }
-      const i = this.bombs.findIndex(b => b.owner !== s && b.age > .5 && Math.hypot(b.x - s.x, b.y - s.y) < r + 12);
+      const i = this.bombs.findIndex(b => b.owner !== s && !this.friends(b.owner, s) && b.age > .5 && Math.hypot(b.x - s.x, b.y - s.y) < r + 12);
       if (i >= 0) {
         const bomb = this.bombs.splice(i, 1)[0];
         if (s.fx.shield > 0) this.breakShield(s);
         else { this.explode(s, bomb); this.toast(s, 'TERKENA TNT', 'Sebagian tubuh Anda terpotong'); }
       }
     }
-    dying.forEach(s => this.kill(s));
+    dying.forEach(s => {
+      // bikin lawan nabrak badan sendiri dapat bonus
+      if (this.mode === 'zona' && s.by && !s.by.dead) { s.by.score += 50; this.toast(s.by, 'LAWAN TUMBANG', `${s.name} menabrak Anda, +50 poin`); }
+      s.by = null;
+      this.kill(s);
+    });
     this.bombs.forEach(b => b.age += dt); this.bombs = this.bombs.filter(b => b.age < 25);
     this.booms.forEach(b => b.t += dt); this.booms = this.booms.filter(b => b.t < .5);
     if (this.apples.length < APPLES && Math.random() < dt * 3) this.apples.push(this.newApple());
 
-    this.snakes = this.snakes.filter(s => !s.dead);
-    if (this.snakes.length < SNAKES) this.spawnBot();   // satu per frame
-    while (this.food.length < FOOD) this.food.push(this.newFood());
+    if (!this.rounds) {
+      this.snakes = this.snakes.filter(s => !s.dead);
+    } else this.round(dt);
+    if (this.snakes.length < this.cfg.snakes) this.spawnBot();   // satu per frame
+    let want = FOOD;
+    if (this.zone < WORLD) {
+      // makanan dan apel ikut masuk ke dalam zona
+      this.food = this.food.filter(f => Math.hypot(f.x, f.y) < this.zone + 60);
+      this.apples = this.apples.filter(a => Math.hypot(a.x, a.y) < this.zone);
+      want = Math.round(200 + 600 * (this.zone / WORLD) ** 2);
+    }
+    while (this.food.length < want) this.food.push(this.newFood());
     // room bisa hidup lama, jangan sampai makanan numpuk terus
     if (this.food.length > FOOD * 2) this.food.splice(0, this.food.length - FOOD * 2);
   }
 
   // ---- yang dikirim ke HP ----
-  body(s) { return {id: s.id, name: s.name, hue: Math.round(s.hue), bot: s.isBot, pts: s.pts.flatMap(p => [Math.round(p.x), Math.round(p.y)])}; }
+  body(s) { return {id: s.id, name: s.name, hue: Math.round(s.hue), bot: s.isBot, team: s.team, pts: s.pts.flatMap(p => [Math.round(p.x), Math.round(p.y)])}; }
   pack(f) { return [f.id, Math.round(f.x), Math.round(f.y), r1(f.v), Math.round(f.h)]; }
   state() {
     return {
-      // id, x, y, arah, massa, ngebut, turbo, hantu, magnet, perisai, beku, item, lagi diacak
+      // id, x, y, arah, massa, ngebut, turbo, hantu, magnet, perisai, beku, item, lagi diacak, poin, nyawa, mati
       s: this.snakes.map(s => [s.id, r1(s.x), r1(s.y), Math.round(s.a * 100) / 100, r1(s.mass), s.boost ? 1 : 0,
-          ...['turbo', 'ghost', 'magnet', 'shield', 'frozen'].map(k => r1(Math.max(0, s.fx[k]))), s.item, s.roll > 0 ? 1 : 0]),
+          ...['turbo', 'ghost', 'magnet', 'shield', 'frozen'].map(k => r1(Math.max(0, s.fx[k]))), s.item, s.roll > 0 ? 1 : 0, Math.floor(s.score), s.lives, s.dead ? 1 : 0]),
+      zone: Math.round(this.zone), left: Math.ceil(this.left),
       apples: this.apples.map(a => [Math.round(a.x), Math.round(a.y), r1(a.t)]),
       bombs: this.bombs.map(b => [Math.round(b.x), Math.round(b.y)]),
       booms: this.booms.map(b => [Math.round(b.x), Math.round(b.y), r1(b.t), b.ice ? 1 : 0])
@@ -340,7 +435,7 @@ export class Game {
   }
   // paket pertama buat pemain baru: semuanya utuh
   welcome(id) {
-    return {t: 'welcome', id, world: WORLD, food: this.food.map(f => this.pack(f)), bodies: this.snakes.map(s => this.body(s)), ...this.state()};
+    return {t: 'welcome', id, mode: this.mode, food: this.food.map(f => this.pack(f)), bodies: this.snakes.map(s => this.body(s)), ...this.state()};
   }
   // paket rutin: cuma perubahan makanan dan ular baru, biar hemat kuota internet
   snapshot() {
