@@ -402,6 +402,12 @@ function capture(r, rod) {
   updateHUD();
 }
 
+function release(r, rod) {
+  rod.list.pop(); rod.n--; count--;
+  r.state = 0; r.rod = null; r.py = r.y; r.vx = rand(-30, 30);
+  r.wx = rand(-3, 3); r.wy = rand(-3, 3);
+}
+
 /* ============ Fisika ============ */
 function step(dt) {
   T += dt;
@@ -469,7 +475,7 @@ function step(dt) {
       const dx = r.x - rod.x;
       const aligned = Math.abs(r.ny) > .6;
       const centered = Math.abs(dx) < HOLE - TIP_R + 4.6;
-      if (aligned && centered && r.y < TIP_Y + 2) {
+      if (runStart !== null && aligned && centered && r.y < TIP_Y + 2) {   // baru bisa masuk setelah semprotan pertama
         if (r.py < TIP_Y && r.y >= TIP_Y && r.vy > 0) { capture(r, rod); caught = true; break; }
         continue;   // melayang tepat di atas ujung batang: lubang pas, tidak ada tabrakan
       }
@@ -505,9 +511,17 @@ function step(dt) {
     }
   }
 
+  // HP dibalik: cincin meluncur ke ujung batang lalu lepas, yang paling atas duluan
+  const inverted = !won && gy < -.35;
+  if (inverted) for (const rod of RODS) {
+    for (const r of rod.list) { r.state = 1; r.vy += 900 * gy * dt; r.y += r.vy * dt; }
+    let top;
+    while ((top = rod.list[rod.list.length - 1]) && top.y < TIP_Y - 1) release(top, rod);
+  }
+
   // cincin yang sudah tersangkut: meluncur turun ke dasar batang
   for (const r of rings) {
-    if (r.state !== 1) continue;
+    if (inverted || r.state !== 1) continue;
     const rod = r.rod, kk = Math.min(1, 14 * dt);
     r.x += (rod.x - r.x) * kk;
     r.nx += (0 - r.nx) * kk; r.ny += (-.96 - r.ny) * kk; r.nz += (.28 - r.nz) * kk; norm3(r);
